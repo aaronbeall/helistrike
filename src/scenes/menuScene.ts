@@ -34,6 +34,7 @@ import { buildCraftPreviewOverlay, type CraftPreviewOverlay } from "../ui/craftP
 import { applyEdgeLight, clearEdgeLight } from "../render/edgeLight";
 import { setGlitchPipeline } from "../render/glitch";
 import { MenuDebugMenu } from "./menuDebugMenu";
+import { preloadModes, showModes } from "../ui/modeMenu";
 
 // —— Ring carousel tuning: shared by both the craft strip and the map strip. ——
 const RING_SPACING = 85;
@@ -82,23 +83,26 @@ const MENU_BACKDROPS = [
 export class MenuScene extends Phaser.Scene {
   /** Texture key of this visit's backdrop (loaded on first use, then cached). */
   private backdropKey = "";
+  private nextScreen: "modes" | "skirmish" | "tests" = "modes";
 
   constructor() {
     super("menu");
   }
 
   preload(): void {
+    if (this.nextScreen === "modes") preloadModes(this);
+    if (this.backdropKey && this.textures.exists(this.backdropKey)) return;
     const file = MENU_BACKDROPS[Math.floor(Math.random() * MENU_BACKDROPS.length)]!;
     this.backdropKey = `menu_backdrop:${file}`;
     if (!this.textures.exists(this.backdropKey)) this.load.image(this.backdropKey, file);
   }
 
   create(): void {
+    const screen = this.nextScreen;
+    this.nextScreen = "modes";
     const { width: w, height: h } = this.scale;
     this.cameras.main.setBackgroundColor("#1c1812");
     this.input.setDefaultCursor("default");
-    ensureMissionPreviews(this.textures);
-    ensureExhaustGlow(this.textures);
     if (this.textures.exists(this.backdropKey)) {
       const bg = this.add.image(w / 2, h / 2, this.backdropKey).setDepth(0);
       const sx = w / bg.width;
@@ -126,10 +130,12 @@ export class MenuScene extends Phaser.Scene {
         repeat: -1,
         ease: "Sine.InOut",
       });
-      this.events.on(Phaser.Scenes.Events.UPDATE, () => {
+      const drift = () => {
         bg.x = Phaser.Math.Linear(bg.x, w / 2 + parallaxTargetX, 0.04);
         bg.y = Phaser.Math.Linear(bg.y, h / 2 + parallaxTargetY, 0.04);
-      });
+      };
+      this.events.on(Phaser.Scenes.Events.UPDATE, drift);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, drift));
     }
 
     // —— Ambient atmosphere: drifting battlefield smoke + embers (same fx art as in-mission). ——
@@ -220,6 +226,18 @@ export class MenuScene extends Phaser.Scene {
       onComplete: () => setGlitchPipeline(this.cameras.main, false),
     });
 
+    if (screen === "modes") {
+      showModes(this, (target) => {
+        if (rigsAnyOpen(this)) return;
+        this.nextScreen = target;
+        this.scene.restart();
+      });
+      installRigHotkeys(this);
+      return;
+    }
+    ensureMissionPreviews(this.textures);
+    ensureExhaustGlow(this.textures);
+
     /** Hover feedback: scale toward `restScale() * mul` on pointerover, back to `restScale()` on pointerout. */
     const hoverPunch = (
       target: Phaser.GameObjects.GameObject & { scale: number },
@@ -235,7 +253,7 @@ export class MenuScene extends Phaser.Scene {
     };
 
     const title = this.add
-      .text(w / 2, 42, "HELISTRIKE", {
+      .text(w / 2, 42, "SKIRMISH", {
         fontFamily: "Black Ops One, Impact, sans-serif",
         fontSize: "42px",
         color: "#e8b84a",
@@ -478,7 +496,9 @@ export class MenuScene extends Phaser.Scene {
       craftFocusOverlay?.destroy();
       craftFocusOverlay = buildCraftPreviewOverlay(this, craftCards[craftIndex]!.art, craft);
     };
-    this.events.on(Phaser.Scenes.Events.UPDATE, () => craftFocusOverlay?.reposition());
+    const reposition = () => craftFocusOverlay?.reposition();
+    this.events.on(Phaser.Scenes.Events.UPDATE, reposition);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, reposition));
 
     // —— Craft-strip info zone: FLIGHT PROFILE, a stat per row. ——
     // FIREPOWER uses craftFirepowerRating (ammoScale, boosted by standout burst weapons) rather
@@ -600,6 +620,7 @@ export class MenuScene extends Phaser.Scene {
     };
     const debugMenu = new MenuDebugMenu(this, { toggle: toggleStatScales, on: () => vizVisible });
     debugMenu.setup();
+    if (screen === "tests") debugMenu.toggle(true);
     this.input.keyboard?.on("keydown-FORWARD_SLASH", () => {
       if (fieldManual.isOpen) return;
       debugMenu.toggle();
@@ -744,10 +765,17 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-H", () => {
       if (!debugMenu.open) fieldManual.toggle();
     });
-    this.input.keyboard?.on("keydown-ESC", () => {
+    const back = () => {
+      if (deploying || rigsAnyOpen(this)) return;
       if (debugMenu.open) debugMenu.toggle(false);
       else if (fieldManual.isOpen) fieldManual.close();
-    });
+      else this.scene.restart();
+    };
+    this.input.keyboard?.on("keydown-ESC", back);
+    this.add.text(26, 28, "<  MODES  [ESC]", {
+      fontFamily: "Share Tech Mono, monospace", fontSize: "17px", color: "#e8b84a",
+      backgroundColor: "#1c1812", padding: { x: 10, y: 6 },
+    }).setDepth(4).setInteractive({ useHandCursor: true }).on("pointerdown", back);
 
     const weaponX = moreInfoX0 + boxPadX;
     this.add
