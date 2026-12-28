@@ -1,6 +1,7 @@
 import { generateWorld, type WorldGenProfile } from "./world";
+import { registerShapeImage, type ShapeImage } from "./shapeImage";
 
-type Req = { seed: number; tiles: (ImageData | null)[]; profile: WorldGenProfile };
+type Req = { seed: number; tiles: (ImageData | null)[]; profile: WorldGenProfile; shapeImage?: ShapeImage };
 
 const ctx = self as unknown as {
   onmessage: ((ev: MessageEvent<Req>) => void) | null;
@@ -8,6 +9,8 @@ const ctx = self as unknown as {
 };
 
 ctx.onmessage = (ev: MessageEvent<Req>) => {
+  const spec = ev.data.profile.shapeImage;
+  if (spec && ev.data.shapeImage) registerShapeImage(spec, ev.data.shapeImage);
   const world = generateWorld(ev.data.seed, ev.data.tiles, (t, label) => {
     ctx.postMessage({ type: "progress", t, label });
   }, ev.data.profile);

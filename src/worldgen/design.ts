@@ -1,0 +1,160 @@
+import type { Settlement } from "./settlements";
+import type { HvSpec, Spawn } from "./world";
+import { SCALE, TEX, WORLD } from "./dims";
+import type { UnitKind } from "../sim/roster";
+
+export type Point = { x: number; y: number };
+export type Anchor =
+  | Point
+  | { from: string; dx?: number; dy?: number }
+  | { feature: Settlement["kind"] | "peak" | "shore"; nearest?: string; index?: number };
+export interface Group {
+  id: string;
+  at: string;
+  kind: UnitKind;
+  count?: number;
+  formation?: "line" | "column" | "ring";
+  spacing?: number;
+  angle?: number;
+  reserve?: boolean;
+  route?: string[];
+}
+export type Objective = { id: string; label: string; after?: string; limit?: number } & (
+  | { type: "destroy" | "intercept"; group: string }
+  | { type: "hold" | "enter" | "clear"; at: string; radius: number; seconds?: number; maxAgl?: number }
+);
+export type Trigger = {
+  when:
+    | { objective: string }
+    | { dead: string }
+    | { enter: string; radius: number }
+    | { time: number }
+    | { timer: string };
+  radio?: string;
+  spawn?: string;
+  timer?: { id: string; seconds: number };
+};
+export interface Design {
+  title: string;
+  briefing: string;
+  anchors: Record<string, Anchor>;
+  start: string;
+  stamps: { at: string; radius: number; flatten?: boolean; clearBuildings?: boolean; foliage?: number }[];
+  groups: Group[];
+  objectives: Objective[];
+  triggers: Trigger[];
+  defense?: { base: string; entries: string[]; interval: number; breachRadius: number };
+}
+export interface Layout {
+  plan: Design;
+  points: Record<string, Point>;
+  placements: Record<string, Spawn[]>;
+}
+export function position(g: Group, center: Point, i: number): Point {
+  const n = g.count ?? 1,
+    gap = g.spacing ?? 52;
+  const ring = g.formation === "ring";
+  const a = (g.angle ?? 0) + (ring ? (i * Math.PI * 2) / n : g.formation === "column" ? Math.PI / 2 : 0);
+  const d = ring ? gap : (i - (n - 1) / 2) * gap;
+  return { x: center.x + Math.cos(a) * d, y: center.y + Math.sin(a) * d };
+}
+
+export function layOut(
+  plan: Design,
+  spawn: Point,
+  settlements: Settlement[],
+  height: Float32Array,
+  water: Float32Array,
+  raw: Float32Array,
+  spawns: Spawn[],
+  hv: HvSpec[]
+): Layout {
+  const points: Record<string, Point> = Object.assign(Object.create(null), { spawn });
+  const pending = new Set<string>();
+  function resolve(id: string): Point {
+    if (points[id]) return points[id]!;
+    const a = plan.anchors[id];
+    if (!a || pending.has(id)) throw Error("Missing or circular anchor " + id);
+    pending.add(id);
+    let p: Point;
+    if ("from" in a) {
+      const origin = resolve(a.from);
+      p = { x: origin.x + (a.dx ?? 0), y: origin.y + (a.dy ?? 0) };
+    } else if ("feature" in a) {
+      const origin = resolve(a.nearest ?? "spawn");
+      const dist = (q: Point) => Math.hypot(q.x - origin.x, q.y - origin.y);
+      const candidates: Point[] = settlements.filter((s) => s.kind === a.feature);
+      if (a.feature === "shore" || a.feature === "peak") {
+        for (let y = 32; y < TEX - 32; y += 6)
+          for (let x = 32; x < TEX - 32; x += 6) {
+            const j = y * TEX + x;
+            if (water[j]! >= 0) continue;
+            const around = [j - 6, j + 6, j - TEX * 6, j + TEX * 6];
+            if (
+              a.feature === "shore"
+                ? around.some((k) => water[k]! >= 0)
+                : around.every((k) => height[k]! < height[j]!) && height[j]! > 0.5
+            )
+              candidates.push({ x: x * SCALE, y: y * SCALE });
+          }
+      }
+      const hit = candidates.sort((l, r) => dist(l) - dist(r))[a.index ?? 0];
+      if (!hit) throw Error(id + " needs " + a.feature);
+      p = { x: hit.x, y: hit.y };
+    } else p = a;
+    if (![p.x, p.y].every((v) => Number.isFinite(v) && v >= 60 && v <= WORLD - 60)) throw Error(id + " outside map");
+    pending.delete(id);
+    return (points[id] = p);
+  }
+  if (Object.hasOwn(plan.anchors, "spawn")) throw Error("The generated spawn anchor is reserved");
+  for (const id of Object.keys(plan.anchors)) resolve(id);
+  resolve(plan.start);
+  for (const stamp of plan.stamps) {
+    const p = resolve(stamp.at),
+      r = stamp.radius;
+    if (stamp.foliage != null && !(stamp.foliage >= 0 && stamp.foliage <= 1))
+      throw Error("Foliage fraction must be 0 to 1");
+    if (!(r > 0 && r <= WORLD)) throw Error("Invalid stamp radius");
+    if (stamp.clearBuildings)
+      for (const s of settlements) {
+        if (s.kind !== "bridge")
+          s.parts = s.parts.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) > r + Math.max(b.w, b.l) / 2);
+      }
+    if (!stamp.flatten) continue;
+    const center = Math.floor(p.y / SCALE) * TEX + Math.floor(p.x / SCALE);
+    if (water[center]! >= 0) throw Error(stamp.at + " is underwater");
+    for (let y = Math.max(0, Math.floor((p.y - r - 32) / SCALE)); y < Math.min(TEX, (p.y + r + 32) / SCALE); y++)
+      for (let x = Math.max(0, Math.floor((p.x - r - 32) / SCALE)); x < Math.min(TEX, (p.x + r + 32) / SCALE); x++) {
+        const j = y * TEX + x,
+          d = Math.hypot(x * SCALE - p.x, y * SCALE - p.y);
+        if (d > r + 32) continue;
+        if (water[j]! >= 0) {
+          if (d <= r) throw Error(stamp.at + " overlaps water");
+          continue;
+        }
+        const t = Math.min(1, (r + 32 - d) / 32);
+        height[j] += (height[center]! - height[j]!) * t;
+        raw[j] += (raw[center]! - raw[j]!) * t;
+      }
+  }
+  const placements: Record<string, Spawn[]> = Object.create(null);
+  for (const g of plan.groups) {
+    if (!g.id || placements[g.id] || !Number.isInteger(g.count ?? 1) || (g.count ?? 1) < 1 || (g.count ?? 1) > 256)
+      throw Error("Invalid group " + g.id);
+    const list: Spawn[] = (placements[g.id] = []);
+    const objective = plan.objectives.find((o) => "group" in o && o.group === g.id);
+    for (const id of g.route ?? []) resolve(id);
+    for (let i = 0; i < (g.count ?? 1); i++) {
+      const p = position(g, resolve(g.at), i);
+      list.push({ ...p, kind: g.kind, angle: g.angle, hv: objective?.id, group: g.id });
+    }
+    if (!g.reserve) spawns.push(...list);
+  }
+  for (const o of plan.objectives) {
+    const target = "group" in o ? placements[o.group]?.[0] : undefined;
+    const p = "at" in o ? resolve(o.at) : target;
+    if (!p) throw Error("Missing target " + o.id);
+    hv.push({ id: o.id, name: o.label, kind: "objective", x: p.x, y: p.y });
+  }
+  return { plan, points, placements };
+}

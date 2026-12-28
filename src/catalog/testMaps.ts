@@ -1,4 +1,5 @@
 /** Dev test maps: fixed seed + map + craft, optional test cluster (launch with `?test=<id>`; perf runner scenarios use these). */
+import { DESIGNED_MAPS } from "./designedMaps";
 import type { CraftKind } from "../sim/crafts";
 import type { MissionKind, MissionSpec } from "../sim/mission";
 import type { UnitKind } from "../sim/roster";
@@ -73,6 +74,7 @@ export const TEST_STRESS: TestScatter[] = [
 const DESERT = { mission: "desert_flats", seed: 1337, profile: { settlement: 0 }, craft: "apache" } as const;
 
 export const TEST_MAPS: TestMap[] = [
+  ...DESIGNED_MAPS,
   { ...DESERT, id: "desert_empty", label: "Desert, no forces", forces: "none" },
   { ...DESERT, id: "desert_cluster", label: "Desert, 120-unit cluster ahead", forces: TEST_CLUSTER_120 },
   { ...DESERT, id: "desert_cluster_cyber", label: "Desert cluster, CyberHawk (Starscream, Tesla)", craft: "cyberhawk", forces: TEST_CLUSTER_120 },
@@ -117,4 +119,28 @@ export const TEST_MAPS: TestMap[] = [
     profile: { settlement: 0 },
     craft: "apache",
   },
+  // Image map shapes (experimental): the image sets the silhouette, generation fills in the rest.
+  imageMap("img_twin_isles", "Image shape: two mountain islands across a strait, islets", "island_chain", "twin_isles", "color"),
+  imageMap("img_river_fork", "Image shape: valley between ridgelines, river forking to a western bay", "river_run", "river_fork", "color"),
+  imageMap("img_horseshoe_bay", "Image shape: horseshoe ridge around a southern bay with an island", "coastal_strike", "horseshoe_bay", "color"),
+  imageMap("img_crater_plateau", "Image shape (heightmap): plateau with crater lakes, canyon to a western sea", "highland_siege", "crater_plateau", "height"),
 ];
+
+/** Test map on an image shape (`public/maps/<image>.png`); the image replaces the preset's shape, landforms and trunk rivers. */
+function imageMap(id: string, label: string, mission: MissionKind, image: string, mode: "color" | "height"): TestMap {
+  return {
+    id,
+    label,
+    mission,
+    seed: 7,
+    profile: {
+      shapeImage: { url: `maps/${image}.png`, mode },
+      landBias: 0,
+      edgeFalloff: 0,
+      warp: 0.4,
+      mainRivers: 0,
+      landforms: { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 },
+    },
+    craft: "apache",
+  };
+}

@@ -1,5 +1,7 @@
+import { layOut, type Design, type Layout } from "./design";
 import { fbm } from "./noise";
 import { baseHeight, makeShape, type MapShape, type ShapeField } from "./shape";
+import { imageShapeField, loadShapeImage, shapeImageOf, type ShapeImage, type ShapeImageSpec } from "./shapeImage";
 import { applyDunes, applyLandforms, type Landforms } from "./landforms";
 import { lookColor, themedTiles, themeOf, waterBandLooks, type TerrainTheme, type ThemeSpec } from "./theme";
 import { Rng } from "../util/rng";
@@ -23,12 +25,13 @@ export type HvKind = "bunker" | "radar" | "tower" | "fob" | "lookout" | "officer
 export interface HvSpec {
   id: string;
   name: string;
-  kind: HvKind;
+  kind: HvKind | "objective";
   x: number;
   y: number;
 }
 
 export interface Spawn {
+  group?: string;
   kind: UnitKind;
   x: number;
   y: number;
@@ -100,6 +103,7 @@ export interface Road {
 }
 
 export interface WorldData {
+  layout?: Layout;
   seed: number;
   missionId: string;
   theme: TerrainTheme;
@@ -132,6 +136,7 @@ export const OBJECTIVE_SITINGS: { id: ObjectiveSiting; label: string; descriptio
 ];
 
 export interface WorldGenProfile {
+  design?: Design;
   id: string;
   /** Positive values expose more land; negative values produce more open water. */
   landBias: number;
@@ -141,6 +146,8 @@ export interface WorldGenProfile {
   edgeFalloff: number;
   /** Macro land/sea silhouette the noise details. */
   shape: MapShape;
+  /** Image silhouette instead of `shape` (experimental; decoded before generation). */
+  shapeImage?: ShapeImageSpec;
   /** Domain warp strength (0 = none): twists ridges and coastlines. */
   warp: number;
   /** Terrain palette + tiles + doodads (visual only). */
@@ -534,6 +541,16 @@ export interface Relief {
   hint: { x: number; y: number };
 }
 
+/** The profile's macro shape: its image when one is set and decoded, else the procedural shape. */
+function shapeFieldOf(profile: WorldGenProfile, seed: number): ShapeField {
+  const spec = profile.shapeImage;
+  if (!spec) return makeShape(profile.shape, seed);
+  const img = shapeImageOf(spec);
+  if (img) return imageShapeField(img, spec);
+  console.warn(`[worldgen] shape image ${spec.url} not loaded; using shape "${profile.shape}"`);
+  return makeShape(profile.shape, seed);
+}
+
 /** Pre-river terrain: shape + noise heights, landform stamps, trunk rivers. Shared by world gen and the terrain rig. */
 export function buildRelief(
   seed: number,
@@ -546,7 +563,7 @@ export function buildRelief(
   const moisture = new Float32Array(withMoisture ? TEX * TEX : 0);
   const biome = new Uint8Array(TEX * TEX);
   onProgress?.(0.02, "relief");
-  const field = makeShape(profile.shape, seed);
+  const field = shapeFieldOf(profile, seed);
   for (let y = 0; y < TEX; y++) {
     if (y % 150 === 0) onProgress?.(0.02 + (y / TEX) * 0.28, "relief");
     for (let x = 0; x < TEX; x++) {
@@ -575,7 +592,7 @@ const PREVIEW_RELIEF = 1.6;
 export function paintTerrainPreview(seed: number, profile: WorldGenProfile, n: number): ImageData {
   const height = new Float32Array(n * n);
   const biome = new Uint8Array(n * n);
-  const field = makeShape(profile.shape, seed);
+  const field = shapeFieldOf(profile, seed);
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) height[y * n + x] = baseHeight(x / n, y / n, seed, profile, field, 0);
   }
@@ -883,10 +900,10 @@ export function generateWorld(
   onProgress?.(0.82, "terrain paint");
   const theme = themeOf(profile.theme);
   const mouth = riverMouthBlend(biome);
-  const terrain = paintTerrain(raw, biome, seed, theme, themedTiles(theme, tiles), bankT, onProgress, lake, mouth, shore);
-  onProgress?.(0.96, "force laydown");
-  const { spawnX, spawnY } = findSpawn(height, biome, rng, field.spawnX, field.spawnY);
-  const { hv, spawns } = placeForces(height, biome, rng, spawnX, spawnY, profile, field.keep);
+
+
+  let { spawnX, spawnY } = findSpawn(height, biome, rng, field.spawnX, field.spawnY);
+  const { hv, spawns } = profile.design ? { hv: [] as HvSpec[], spawns: [] as Spawn[] } : placeForces(height, biome, rng, spawnX, spawnY, profile, field.keep);
   const settlements = placeSettlements({
     tex: TEX,
     scale: SCALE,
@@ -903,21 +920,50 @@ export function generateWorld(
     dryOnly: !profile.waterSites,
     occupied: spawns.filter((sp) => !UNIT_SPECS[sp.kind].aerial).map((sp) => ({ x: sp.x, y: sp.y, r: footprintR(sp.kind) + 8 })),
   });
-  const roads = makeRoads(hv, spawns, height, biome, rng, profile.roadDensity, settlements);
+  // Bridge-relative sites need their crossing network before anchor resolution.
+  const earlyRoads = profile.design && Object.values(profile.design.anchors).some(a => "feature" in a && a.feature === "bridge")
+    ? makeRoads([{id:"spawn",x:spawnX,y:spawnY}], [], height, biome, rng, profile.roadDensity, settlements) : undefined;
+  if (earlyRoads) settlements.push(...placeBridges(earlyRoads,height,water));
+  const layout = profile.design && layOut(profile.design, { x: spawnX, y: spawnY }, settlements, height, water, raw, spawns, hv);
+  if (layout) {
+    const p = layout.points[layout.plan.start]!;
+    spawnX = p.x;
+    spawnY = p.y;
+  }
+  const terrain = paintTerrain(raw, biome, seed, theme, themedTiles(theme, tiles), bankT, onProgress, lake, mouth, shore);
+  onProgress?.(0.96, "roads");
+  const defense = layout?.plan.defense;
+  const hubs = defense && layout ? [layout.plan.groups.find(g => g.id === defense.base)?.at, ...defense.entries]
+    .map(id => {
+      if (!id || !layout.points[id]) throw Error("Missing defense base or entry " + id);
+      return { id, ...layout.points[id]! };
+    }) : hv;
+  const roads = earlyRoads ?? makeRoads(hubs, spawns, height, biome, rng, profile.roadDensity, settlements);
   roads.push(...townStreets(settlements, water));
-  const bridges = placeBridges(roads, height, water);
+  const bridges = earlyRoads ? [] : placeBridges(roads, height, water);
   settlements.push(...bridges);
-  spawns.push(...bridgeSpawns(bridges, spawns, seed));
+  if (!layout) spawns.push(...bridgeSpawns(bridges, spawns, seed));
   // Road sprites stamp on the main-thread canvas (worker has no document canvas).
   // Keep trees / rocks off settlement footprints.
   const doodads = growFoliage(placeDoodads(biome, rng, theme), biome, theme, profile.foliage, seed).filter(
     (d) => !settlements.some((st) => st.parts.some((p) => Math.hypot(d.x - p.x, d.y - p.y) < Math.max(p.w, p.l) * 0.6 + 6))
   );
+  if (layout) for (const stamp of layout.plan.stamps) {
+    const p = layout.points[stamp.at]!;
+    const keep = stamp.foliage ?? 0;
+    for (let i = doodads.length - 1; i >= 0; i--) {
+      const d = doodads[i]!;
+      if (Math.hypot(d.x-p.x,d.y-p.y) <= stamp.radius && rng.next() >= keep) {
+        doodads[i] = doodads[doodads.length-1]!;
+        doodads.pop();
+      }
+    }
+  }
   const trees = doodads.filter((d) => d.kind === "tree" || d.kind.startsWith("tree_") || d.kind === "pine" || d.kind === "palm").map((d) => ({ x: d.x, y: d.y }));
   const rocks = doodads.filter((d) => d.kind === "rock" || d.kind === "boulder" || d.kind === "snowrock").map((d) => ({ x: d.x, y: d.y }));
 
   onProgress?.(0.97, "laydown");
-  return { seed, missionId: profile.id, theme: theme.id, height, water, biome, settlements, spawnX, spawnY, hv, spawns, trees, rocks, doodads, roads, terrain };
+  return { layout, seed, missionId: profile.id, theme: theme.id, height, water, biome, settlements, spawnX, spawnY, hv, spawns, trees, rocks, doodads, roads, terrain };
 }
 
 export function imageDataToCanvas(img: ImageData): HTMLCanvasElement {
@@ -942,6 +988,18 @@ export function generateWorldAsync(
   tiles: (ImageData | null)[],
   onProgress?: WorldProgress,
   profile: WorldGenProfile = DEFAULT_WORLD_PROFILE
+): Promise<WorldData> {
+  const spec = profile.shapeImage;
+  if (spec) return loadShapeImage(spec).then((img) => runWorldWorker(seed, tiles, onProgress, profile, img));
+  return runWorldWorker(seed, tiles, onProgress, profile);
+}
+
+function runWorldWorker(
+  seed: number,
+  tiles: (ImageData | null)[],
+  onProgress: WorldProgress | undefined,
+  profile: WorldGenProfile,
+  shapeImage?: ShapeImage
 ): Promise<WorldData> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./world.worker.ts", import.meta.url), { type: "module" });
@@ -969,7 +1027,7 @@ export function generateWorldAsync(
     worker.onmessageerror = (ev) => fail(ev.data ?? "world worker messageerror");
     worker.onerror = (err) => fail(err.message || err);
     try {
-      worker.postMessage({ seed, tiles, profile });
+      worker.postMessage({ seed, tiles, profile, shapeImage });
     } catch (err) {
       fail(err);
     }
@@ -2703,7 +2761,7 @@ const ROAD_SPUR_SITES = new Map<UnitKind, { water: number }>([
  * Paths use river-style momentum (stiffer, contour-biased) for smoothness.
  */
 function makeRoads(
-  hv: HvSpec[],
+  hv: Pick<HvSpec,"id"|"x"|"y">[],
   spawns: Spawn[],
   height: Float32Array,
   biome: Uint8Array,
@@ -2801,7 +2859,7 @@ function waterAtTex(biome: Uint8Array, tx: number, ty: number): boolean {
 
 function nearestTrunkAttach(
   roads: Road[],
-  hv: HvSpec[],
+  hv: Pick<HvSpec,"id"|"x"|"y">[],
   x: number,
   y: number
 ): { x: number; y: number; dist: number; fromId: string } | null {

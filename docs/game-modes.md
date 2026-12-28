@@ -2,6 +2,8 @@
 
 Planning only; nothing here is implemented beyond what "Today" says.
 
+The detailed plan (decisions on the open questions below, all 21 campaign missions, Rogue fleet rules, Last Stand, mission map design, build order) is in [`modes-plan.md`](modes-plan.md), with wireframes in [`modes-plan.html`](modes-plan.html).
+
 | Mode | Missions | Between missions | Progress |
 |---|---|---|---|
 | Random Skirmish | One procedurally generated mission | — | None (per mission) |

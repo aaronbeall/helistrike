@@ -9,6 +9,7 @@
     "bench": "node scripts/bench.mjs",
     "bench:history": "node scripts/bench-history.mjs",
     "bench:report": "node scripts/bench-report.mjs",
+    "maps:check": "node scripts/maps-check.mjs",
     "spatial:check": "node scripts/spatial-check.mjs"
   },
   "dependencies": {

@@ -89,6 +89,23 @@ export class Minimap {
       else mobile.push(u);
     }
     for (const u of mobile) this.mark(u, cx, cy, px, py, s);
+    const designed = this.s.designed;
+    if (designed) {
+      const { plan, points } = designed.layout;
+      const base = plan.defense && designed.live(plan.defense.base);
+      if (base) {
+        const dx = (base.x-px)*s, dy = (base.y-py)*s;
+        const k = Math.min(1, rimR/Math.max(1,Math.hypot(dx,dy)));
+        this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,7,0x68ffff);
+      }
+      for (const o of plan.objectives) {
+        if (!("at" in o) || this.s.completedHv.has(o.id) || (o.after && !this.s.completedHv.has(o.after))) continue;
+        const p = points[o.at]!, dx = (p.x-px)*s, dy = (p.y-py)*s;
+        const k = Math.min(1, rimR/Math.max(1,Math.hypot(dx,dy)));
+        this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,6,0x68ffff);
+        if (k === 1) strokeCircleFast(g,cx+dx,cy+dy,o.radius*s,2,0x68ffff,0.9);
+      }
+    }
     for (const u of hv) this.hvArrows(u, cx + (u.x - px) * s, cy + (u.y - py) * s, s);
     for (const r of this.s.remotes) {
       if (r.detonate || r.dock) continue;

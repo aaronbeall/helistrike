@@ -120,7 +120,7 @@ export class RemoteFleet {
 | Small vector icons (UI pills, HUD gauges) | `render/icons` (`drawIcon(g, name, …)`, `IconName`; triangles only, safe per frame) |
 | Debug text overlay | `ui/domText` (DOM, not Phaser `Text`: no canvas raster / texture upload) |
 | Dev rig (overlay tool, cycled with `` ` ``) | `src/rigs/…`, registered in `rigs.ts` |
-| Map silhouette / domain warp | `src/worldgen/shape.ts` |
+| Map silhouette / domain warp | `src/worldgen/shape.ts`; image silhouettes (profile `shapeImage`, experimental) in `src/worldgen/shapeImage.ts`, see `docs/image-maps.md` |
 | Terrain palette, tiles, decor per theme | `src/worldgen/theme.ts` |
 | Landform stamps (mesas, craters, volcanoes, dunes) | `src/worldgen/landforms.ts` |
 | Towns (+ street grid), ports, airfields, dams, farms, oil fields, power lines, bridges | `src/worldgen/settlements.ts` (kinds in `UNIT_STRUCTURES` spawn as units, the rest are terrain decor prints: art in `src/art/decorArt.ts`) |

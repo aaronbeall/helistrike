@@ -33,6 +33,7 @@ import { FieldManual } from "../ui/fieldManual";
 import { buildCraftPreviewOverlay, type CraftPreviewOverlay } from "../ui/craftPreview";
 import { applyEdgeLight, clearEdgeLight } from "../render/edgeLight";
 import { setGlitchPipeline } from "../render/glitch";
+import { startDevLaunch, testMapLaunch } from "./devLaunch";
 import { MenuDebugMenu } from "./menuDebugMenu";
 import { preloadModes, showModes } from "../ui/modeMenu";
 
@@ -229,6 +230,7 @@ export class MenuScene extends Phaser.Scene {
     if (screen === "modes") {
       showModes(this, (target) => {
         if (rigsAnyOpen(this)) return;
+        if (typeof target !== "string") return startDevLaunch(this,testMapLaunch(target));
         this.nextScreen = target;
         this.scene.restart();
       });

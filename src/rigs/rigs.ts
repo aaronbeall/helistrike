@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { MissionScene } from "../scenes/missionScene";
 import { BalanceRig } from "./balanceRig";
 import { CombatRig } from "./combatRig";
 import { ArtGenRig } from "./artGenRig";
@@ -7,6 +8,14 @@ import { SpriteRig } from "./spriteRig";
 import { TerrainRig } from "./terrainRig";
 import { syncRigSystemCursor } from "./rigUi";
 import { spritePivot } from "../art/sprites";
+
+export function installMapEditor(from: MissionScene): void {
+  from.input.keyboard?.on("keydown-F8", (e: KeyboardEvent) => {
+    if (!e.repeat && !from.over && !rigsAnyOpen(from) && !from.uiOverlayOpen()) {
+      void import("./mapEditor").then(m => m.openMapEditor(from));
+    }
+  });
+}
 
 /**
  * Overlay scene for sprite / roster / combat / art-gen / balance / terrain rigs.

@@ -933,11 +933,18 @@ export class MissionCamera {
     g.lineBetween(vx, by, vx, by - tick);
     g.lineBetween(bx, by, bx - tick, by);
     g.lineBetween(bx, by, bx, by - tick);
+    const designed = this.s.designed;
+    const base = designed?.layout.plan.defense && designed.live(designed.layout.plan.defense.base);
+    if (base) {
+      g.lineStyle(u(3),0x68ffff,1);
+      g.strokeCircle(base.x,base.y,u(14));
+    }
     for (const spec of this.s.world.hv) {
-      const unit = this.s.units.find((q) => q.hv === spec.id);
+      if (designed && !designed.active(spec.id) && !this.s.completedHv.has(spec.id)) continue;
+      const unit = this.s.designed ? this.s.designed.target(spec.id) : this.s.units.find((q) => q.hv === spec.id);
       const x = unit ? unit.x : spec.x;
       const y = unit ? unit.y : spec.y;
-      const dead = !unit || unit.dead;
+      const dead = this.s.designed ? this.s.completedHv.has(spec.id) : !unit || unit.dead;
       g.fillStyle(dead ? 0x6a6a60 : 0xff5a3a, 1);
       g.fillCircle(x, y, u(7));
       g.lineStyle(u(2), 0xe8b84a, 0.9);
@@ -970,18 +977,18 @@ export class MissionCamera {
     for (let i = 0; i < this.mapHvLabels.length; i++) {
       const t = this.mapHvLabels[i]!;
       const spec = this.s.world.hv[i];
-      if (!spec) {
+      if (!spec || (this.s.designed && !this.s.designed.active(spec.id) && !this.s.completedHv.has(spec.id))) {
         t.setVisible(false);
         continue;
       }
-      const unit = this.s.units.find((q) => q.hv === spec.id);
+      const unit = this.s.designed ? this.s.designed.target(spec.id) : this.s.units.find((q) => q.hv === spec.id);
       const x = unit ? unit.x : spec.x;
       const y = unit ? unit.y : spec.y;
-      const dead = !unit || unit.dead;
-      const kind = String(spec.kind ?? "HV").toUpperCase();
+      const dead = this.s.designed ? this.s.completedHv.has(spec.id) : !unit || unit.dead;
+      const kind = this.s.designed ? "OBJECTIVE" : String(spec.kind ?? "HV").toUpperCase();
       const status = dead
-        ? "DESTROYED"
-        : `ACTIVE  ${(Math.max(0, (unit.health / unit.max) * 100) | 0)}%`;
+        ? (this.s.designed ? "COMPLETE" : "DESTROYED")
+        : !unit ? "ACTIVE" : `ACTIVE  ${(Math.max(0, (unit.health / unit.max) * 100) | 0)}%`;
       setTextColor(t, dead ? "#8a8470" : "#ffe08a")
         .setVisible(true)
         .setScrollFactor(1)

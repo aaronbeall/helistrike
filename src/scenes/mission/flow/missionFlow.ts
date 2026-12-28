@@ -254,7 +254,7 @@ export class MissionFlow {
     }
   }
 
-  end(win: boolean): void {
+  end(win: boolean, reason = "AIRCRAFT DOWN"): void {
     this.s.stats.finish(win ? "succeeded" : "failed");
     if (win) {
       // May already be over from mission-success lockout during the stinger.
@@ -296,7 +296,7 @@ export class MissionFlow {
     this.stingerQueue = [];
     this.stingerDone = undefined;
     this.presentStinger({
-      title: "AIRCRAFT DOWN",
+      title: reason,
       detail: "R  RESTART      ESC  MENU",
       color: 0xff6a3a,
       // Hold until restart / menu — effectively persistent.

@@ -30,7 +30,7 @@ export function devLaunchFromUrl(): DevLaunch | undefined {
   const q = new URLSearchParams(globalThis.location?.search ?? "");
   const cheats = new Set((q.get("cheats") ?? "").split(","));
   const flags = { ammo: cheats.has("ammo"), god: cheats.has("god") };
-  const test = TEST_MAPS.find((t) => t.id === q.get("test"));
+  const test = TEST_MAPS.find((t) => t.id === (q.get("test") ?? q.get("campaign") ?? q.get("arena")));
   if (test) return { ...testMapLaunch(test), cheats: flags };
   const mission = q.get("mission");
   if (!mission || !(mission in MISSIONS)) return undefined;

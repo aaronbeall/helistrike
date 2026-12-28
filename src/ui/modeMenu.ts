@@ -1,4 +1,6 @@
 import type Phaser from "phaser";
+import { FIRST_LIGHT, CROSSROADS } from "../catalog/designedMaps";
+import type { TestMap } from "../catalog/testMaps";
 
 const modes = [
   ["STORY CAMPAIGN", "blackhawk-cinematic-v3", "Fly 21 missions across\nthree sectors to stop the\nVanta Consortium."],
@@ -14,7 +16,7 @@ export function preloadModes(scene: Phaser.Scene): void {
   }
 }
 
-export function showModes(scene: Phaser.Scene, open: (target: "skirmish" | "tests") => void): void {
+export function showModes(scene: Phaser.Scene, open: (target: "skirmish" | "tests" | TestMap) => void): void {
   const label = (x: number, y: number, text: string, size: number, color: string, heading = false) =>
     scene.add.text(x, y, text, {
       fontFamily: heading ? "Black Ops One, Impact, sans-serif" : "Share Tech Mono, monospace",
@@ -29,6 +31,7 @@ export function showModes(scene: Phaser.Scene, open: (target: "skirmish" | "test
   };
   modes.forEach(([title, art, description], index) => {
     const x = 60 + index * 294;
+    const prototype = index === 0 ? FIRST_LIGHT : index === 2 ? CROSSROADS : undefined;
     const active = title === "SKIRMISH";
     const panel = scene.add.rectangle(x, 195, 278, 390, 0x16140f, 0.96).setOrigin(0).setDepth(2);
     panel.setStrokeStyle(active ? 3 : 1, active ? 0xe8b84a : 0x766d56);
@@ -38,18 +41,20 @@ export function showModes(scene: Phaser.Scene, open: (target: "skirmish" | "test
     if (!active) photo.setTint(0xbab4a6);
     label(x + 16, 377, title, 23, active ? gold : "#fff0cd", true);
     label(x + 16, 416, description, 17, "#d6cebe");
-    if (active) {
-      const bar = scene.add.rectangle(x + 139, 548, 246, 42, 0xe8b84a).setDepth(3);
-      label(x + 139, 548, "SET UP MISSION  >", 18, "#19150e").setOrigin(0.5);
+    if (active || prototype) {
+      const bar = scene.add.rectangle(x + 139, 548, 246, 42, active ? 0xe8b84a : 0xceb98d).setDepth(3);
+      if (prototype) label(x + 16, 502, "PLAYABLE PROTOTYPE", 13, gold).setLetterSpacing(2);
+      label(x + 139, 548, prototype ? prototype.profile!.design!.title + "  >" : "SET UP MISSION  >", 18, "#19150e").setOrigin(0.5);
       panel.setInteractive({ useHandCursor: true })
         .on("pointerover", () => bar.setFillStyle(0xffda82))
-        .on("pointerout", () => bar.setFillStyle(0xe8b84a))
-        .on("pointerdown", () => play());
+        .on("pointerout", () => bar.setFillStyle(active ? 0xe8b84a : 0xceb98d))
+        .on("pointerdown", () => prototype ? open(prototype) : play());
     } else {
       label(x + 16, 539, "IN DEVELOPMENT", 15, "#beb59f").setLetterSpacing(2);
     }
   });
   label(60, 623, "[ENTER]  SKIRMISH", 17, "#fff0cd");
+  label(640, 623, "[F8]  MAP EDITOR DURING FLIGHT", 16, "#d6cebe").setOrigin(0.5,0);
   label(1220, 623, "[/]  TEST MAPS", 17, gold).setOrigin(1, 0)
     .setInteractive({ useHandCursor: true }).on("pointerdown", () => open("tests"));
   scene.input.keyboard?.on("keydown-ENTER", play);

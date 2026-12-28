@@ -1,0 +1,109 @@
+import { deckCells } from "../render/deckCells";
+import { groundZ, isWater, WORLD, type WorldData } from "../worldgen/world";
+import { isAerial, isGroundVehicle, isWaterCraft, specOf } from "./roster";
+import { hullOf } from "./navigation";
+import { navMode, NavGrid } from "./navGrid";
+import type { Point } from "../worldgen/design";
+
+export function designGrid(world: WorldData): NavGrid {
+  const grid = new NavGrid(world);
+  let decks = 0;
+  for (const s of world.settlements)
+    for (const p of s.parts) {
+      if (p.kind === "bridge" || p.kind === "bridge_steel") {
+        grid.setDeck(deckCells(grid, { kind: p.kind, x: p.x, y: p.y, angle: p.rot }), decks++);
+      }
+    }
+  if (decks) grid.rebuildLand();
+  return grid;
+}
+
+export function checkDesign(world: WorldData, grid = designGrid(world)): void {
+  if (!world.layout) throw Error("No mission layout");
+  const { plan, points, placements } = world.layout;
+  const point = (id: string) => {
+    if (!Object.hasOwn(points, id)) throw Error("Unknown anchor " + id);
+    return points[id]!;
+  };
+  const group = (id: string) => {
+    const g = plan.groups.find((g) => g.id === id);
+    if (!g) throw Error("Unknown group " + id);
+    return g;
+  };
+  function dry(id: string, p: Point) {
+    if (isWater(world, p.x, p.y)) throw Error(id + " in water");
+    const z = groundZ(world, p.x, p.y);
+    for (const dx of [-10, 10])
+      for (const dy of [-10, 10]) {
+        if (Math.abs(z - groundZ(world, p.x + dx, p.y + dy)) > 10) throw Error(id + " on cliff");
+      }
+  }
+  dry(plan.start, point(plan.start));
+  function route(kind: Parameters<typeof specOf>[0], from: Point, ids: string[]) {
+    if (!isGroundVehicle(kind)) throw Error(kind + " requires a ground vehicle for routes");
+    const h = hullOf(specOf(kind)),
+      mode = navMode(h.underwater ? "seabed" : "land", h.maxGrade);
+    const region = grid.region(mode, grid.cellAt(from.x, from.y));
+    for (const id of ids) {
+      const p = point(id);
+      dry(id, p);
+      if (region < 0 || grid.region(mode, grid.cellAt(p.x, p.y)) !== region) throw Error("No route to " + id);
+    }
+  }
+  for (const g of plan.groups) {
+    if (g.angle != null && !Number.isFinite(g.angle)) throw Error("Invalid heading " + g.id);
+    if (g.formation && !["line", "column", "ring"].includes(g.formation)) throw Error("Invalid formation " + g.id);
+    if (!specOf(g.kind)) throw Error("Unknown unit " + g.kind);
+    for (const p of placements[g.id]!) {
+      if (![p.x, p.y].every((v) => v >= 60 && v <= WORLD - 60)) throw Error(g.id + " outside map");
+      if (isWaterCraft(g.kind)) {
+        if (!isWater(world, p.x, p.y)) throw Error(g.id + " needs water");
+      } else if (!isAerial(g.kind)) dry(g.id, p);
+      if (g.route) route(g.kind, p, g.route);
+    }
+  }
+  const ids = new Set<string>();
+  if (!plan.defense && !plan.objectives.length) throw Error("Add an objective");
+  for (const o of plan.objectives) {
+    if (!o.id || ids.has(o.id) || (o.after && !ids.has(o.after)))
+      throw Error("Duplicate or out-of-order objective " + o.id);
+    if (!["hold", "enter", "intercept", "destroy", "clear"].includes(o.type)) throw Error("Unknown objective " + o.id);
+    if (o.limit != null && !(o.limit > 0)) throw Error("Invalid time limit " + o.id);
+    if (o.type === "hold" && (!((o.seconds ?? 1) > 0) || (o.maxAgl ?? 1) < 0)) throw Error("Invalid hold " + o.id);
+    ids.add(o.id);
+    if ("group" in o) {
+      const g = group(o.group);
+      if (o.type === "intercept" && !g.route?.length) throw Error("Intercept requires a route");
+      if (g.reserve && !plan.triggers.some((t) => t.spawn === g.id)) throw Error("Unscheduled target " + g.id);
+    } else {
+      point(o.at);
+      if (!(o.radius > 0)) throw Error("Invalid zone " + o.id);
+    }
+  }
+  for (const t of plan.triggers) {
+    if (t.spawn && !group(t.spawn).reserve) throw Error("Spawn requires a reserve group");
+    const w = t.when;
+    if ("enter" in w && !(w.radius > 0)) throw Error("Invalid trigger radius");
+    if ("time" in w && !(w.time >= 0)) throw Error("Invalid trigger time");
+    if (t.timer && !(t.timer.seconds >= 0)) throw Error("Invalid timer");
+    if ("enter" in w) point(w.enter);
+    if ("dead" in w) group(w.dead);
+    if ("objective" in w && !ids.has(w.objective)) throw Error("Unknown objective " + w.objective);
+    if ("timer" in w && !plan.triggers.some((t) => t.timer?.id === w.timer)) throw Error("Unknown timer " + w.timer);
+  }
+  const d = plan.defense;
+  if (d) {
+    const base = group(d.base);
+    if (base.reserve || !d.entries.length || !(d.interval > 0 && d.breachRadius > 0)) throw Error("Invalid defense");
+    if (plan.objectives.length) throw Error("Defense uses the command post instead of a finite objective list");
+    if (!specOf(base.kind).neutral || !specOf(base.kind).building || (base.count ?? 1) !== 1)
+      throw Error("Defense requires one neutral command building");
+    for (const id of d.entries) {
+      const p = point(id);
+      dry(id, p);
+      if (Math.hypot(p.x - point(base.at).x, p.y - point(base.at).y) <= d.breachRadius)
+        throw Error("Entry inside base " + id);
+      route("tank", p, [base.at]);
+    }
+  }
+}

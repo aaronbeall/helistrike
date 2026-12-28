@@ -485,7 +485,15 @@ export class UnitSim {
     let drive = false;
     let wantX = u.x;
     let wantY = u.y;
-    if (combat) {
+    const orders = u.orders;
+    const waypoint = orders?.path[orders.index];
+    if (orders && waypoint) {
+      if (this.s.player.phase !== "flight") return;
+      wantX = waypoint.x;
+      wantY = waypoint.y;
+      drive = true;
+      if (Math.hypot(wantX-u.x,wantY-u.y) < 50) orders.index++;
+    } else if (combat) {
       if (vision > 0 && dist < this.s.targeting.enemyScaledReach(REACT_VEHICLE, vision, h) && h.phase === "flight") {
         u.orbit += 0.24 * dt;
         const ring = 350 + (u.id % 5) * 28;

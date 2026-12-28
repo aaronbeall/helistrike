@@ -6,6 +6,8 @@ import Phaser from "phaser";
 import { FieldBars } from "./mission/hud/fieldBars";
 import { WaypointHud } from "./mission/hud/waypointHud";
 import { RemoteStatusHud } from "./mission/hud/remoteStatusHud";
+import { DesignedMission } from "./mission/flow/designedMission";
+import type { DevLaunch } from "./devLaunch";
 import { MissionFlow } from "./mission/flow/missionFlow";
 import { MissionStats } from "./mission/flow/missionStats";
 import { MissionCamera } from "./mission/camera/camera";
@@ -64,7 +66,7 @@ import { Craft, craftCameraEdgeLocked } from "../sim/craft";
 import { ensureAllArtGenAnims } from "../art/artGen";
 import { craftComposite, craftExhaustFlameHue, craftExhaustMounts, craftGunOrigin, craftOf, craftPreviewExhaustTint } from "../sim/crafts";
 import { missionOf } from "../sim/mission";
-import { rigsAnyOpen, installRigHotkeys } from "../rigs/rigs";
+import { rigsAnyOpen, installRigHotkeys, installMapEditor } from "../rigs/rigs";
 import { ensureEdgeLightPipeline } from "../render/edgeLight";
 import { setGlitchPipeline } from "../render/glitch";
 import { setShockPipeline } from "../render/shockFx";
@@ -125,6 +127,8 @@ export class MissionScene extends Phaser.Scene {
   camera = new MissionCamera(this);
   // flow
   flow = new MissionFlow(this);
+  designed?: DesignedMission;
+  launch?: DevLaunch;
   stats = new MissionStats(this);
   /** Cheats requested by a dev URL launch. */
   private launchCheats: { ammo: boolean; god: boolean } | undefined;
@@ -209,8 +213,10 @@ export class MissionScene extends Phaser.Scene {
     super("mission");
   }
 
-  init(data: { world?: WorldData; cheats?: { ammo: boolean; god: boolean } }): void {
+  init(data: { dev?: DevLaunch; world?: WorldData; cheats?: { ammo: boolean; god: boolean } }): void {
     this.launchCheats = data.cheats;
+    this.launch = data.dev;
+    this.designed = undefined;
     this.over = false;
     this.flow.reset();
     this.stats.reset();
@@ -292,12 +298,14 @@ export class MissionScene extends Phaser.Scene {
     this.spawnUnits();
     this.createFx();
     this.bindInput();
+    installMapEditor(this);
     this.createHud();
     this.initCamera();
     this.debugMenu.setup();
     this.help.setup();
     this.flow.setupExitMenu();
     this.setupHudCam();
+    if (this.world.layout) this.designed = new DesignedMission(this,this.world.layout);
     if (this.launchCheats?.ammo) this.debugMenu.setInfAmmo(true);
     if (this.launchCheats?.god) this.debugMenu.setNoDamage(true);
     // Dev builds: read-only handle for the perf runner / console.
@@ -726,7 +734,7 @@ export class MissionScene extends Phaser.Scene {
     });
     this.input.keyboard!.addKey("R").on("down", () => {
       if (this.relief.open && !this.over) this.relief.nudgeRot(1);
-      else if (this.over) this.scene.start("load");
+      else if (this.over) this.scene.start("load", { dev: this.launch });
     });
     const bumpTime = (dir: number) => {
       if (rigsAnyOpen(this)) return;
@@ -1373,6 +1381,22 @@ export class MissionScene extends Phaser.Scene {
     this.countermeasures.tickCloakFx();
     this.postFx.tick(wallDt);
 
+    if (this.designed) this.designed.tick(mapPause ? 0 : dt);
+    else this.checkSkirmishObjectives();
+    if (this.player.phase === "dead") {
+      if (!this.destruction.playerCrashStarted) this.destruction.beginPlayerCrash();
+      else if (this.destruction.playerCrashLanded && this.destruction.playerCrashEndT < 0) {
+        this.destruction.playerCrashSimmerT -= wallDt;
+        if (this.destruction.playerCrashSimmerT <= 0) this.destruction.playerCrashEndT = 0.55;
+      } else if (this.destruction.playerCrashLanded && this.destruction.playerCrashEndT >= 0) {
+        this.destruction.playerCrashEndT -= wallDt;
+        if (this.destruction.playerCrashEndT <= 0) this.flow.end(false);
+      }
+    }
+    if (perfOn && !mapPause) this.perf.recordSample(dms, performance.now() - perfSceneStart);
+  }
+
+  private checkSkirmishObjectives(): void {
     let hvAlive = false;
     let completedTarget: { x: number; y: number; z?: number } | undefined;
     for (const h of this.world.hv) {
@@ -1418,19 +1442,6 @@ export class MissionScene extends Phaser.Scene {
         () => this.flow.end(true),
         "dramatic"
       );
-    }
-    if (this.player.phase === "dead") {
-      if (!this.destruction.playerCrashStarted) this.destruction.beginPlayerCrash();
-      else if (this.destruction.playerCrashLanded && this.destruction.playerCrashEndT < 0) {
-        this.destruction.playerCrashSimmerT -= wallDt;
-        if (this.destruction.playerCrashSimmerT <= 0) this.destruction.playerCrashEndT = 0.55;
-      } else if (this.destruction.playerCrashLanded && this.destruction.playerCrashEndT >= 0) {
-        this.destruction.playerCrashEndT -= wallDt;
-        if (this.destruction.playerCrashEndT <= 0) this.flow.end(false);
-      }
-    }
-    if (perfOn && !mapPause) {
-      this.perf.recordSample(dms, performance.now() - perfSceneStart);
     }
   }
 
@@ -1499,7 +1510,8 @@ export class MissionScene extends Phaser.Scene {
     this.prompts.syncDockAglAlert();
     this.threatHud.sync();
 
-    this.cornerHud.syncObjectivesHud();
+    if (this.designed) this.designed.syncHud();
+    else this.cornerHud.syncObjectivesHud();
     this.cornerHud.layoutUpperRightHud();
     this.runStatsHud.sync();
     this.weaponHud.draw();
@@ -1536,14 +1548,16 @@ export class MissionScene extends Phaser.Scene {
     const g = this.hvGfx;
     let used = 0;
     for (const spec of this.world.hv) {
-      const u = this.units.find((q) => q.hv === spec.id);
-      if (!u || u.dead) continue;
-      const vis = this.fireControl.unitOnHud(u, pad);
+      if (this.designed && !this.designed.active(spec.id)) continue;
+      const u = this.designed ? this.designed.target(spec.id) : this.units.find((q) => q.hv === spec.id);
+      if (!this.designed && (!u || u.dead)) continue;
+      const marker = u ?? spec;
+      const vis = this.fireControl.unitOnHud(marker, pad);
       let ax: number;
       let ay: number;
       let ang: number;
       if (vis.on) {
-        const above = (radius(u.kind) + heightOf(u.kind) * 0.35) * cam.zoom + 18;
+        const above = u ? (radius(u.kind) + heightOf(u.kind) * 0.35) * cam.zoom + 18 : 18;
         ax = vis.sx;
         ay = Math.max(pad, vis.sy - above);
         ang = Math.PI / 2;
@@ -1567,7 +1581,7 @@ export class MissionScene extends Phaser.Scene {
       const label = this.hvArrowLabels[used++];
       if (!label) continue;
       const look = this.camera.camLookWorld();
-      const dist = Math.hypot(u.x - look.x, u.y - look.y) | 0;
+      const dist = Math.hypot(marker.x - look.x, marker.y - look.y) | 0;
       let lx: number;
       let ly: number;
       let ox: number;

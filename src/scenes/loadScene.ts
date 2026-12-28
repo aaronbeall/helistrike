@@ -19,6 +19,7 @@ import { markTipShown, tipShownCounts } from "../persist/tipHistory";
 import { ensureExhaustGlow, extractBiomeTiles, FX_VARIANTS, spriteUvPos } from "../art/sprites";
 import { missionOf } from "../sim/mission";
 import { applyDevForces, type DevLaunch } from "./devLaunch";
+import { checkDesign } from "../sim/checkDesign";
 import { generateWorldAsync, type WorldData } from "../worldgen/world";
 
 export class LoadScene extends Phaser.Scene {
@@ -224,7 +225,8 @@ export class LoadScene extends Phaser.Scene {
         await waitFrame();
         if (!this.scene.isActive()) return;
         if (dev) applyDevForces(world, dev);
-        this.scene.start("mission", { world, cheats: dev?.cheats });
+        if (world.layout) checkDesign(world);
+        this.scene.start("mission", { world, dev, cheats: dev?.cheats });
       };
       const profile = dev?.profile ? { ...mission.profile, ...dev.profile } : mission.profile;
       generateWorldAsync(seed, tiles, (t, label) => drawBar(t, label), profile)
@@ -233,8 +235,9 @@ export class LoadScene extends Phaser.Scene {
           // Never fall back to sync generateWorld on the main thread — that freezes the UI
           // (Chrome "Page Unresponsive") exactly at whatever stage the worker died on.
           console.error("[boot] world worker failed", err);
-          sub.setText("WORLD GEN FAILED  ·  SEE CONSOLE");
-          drawBar(this.loadU, "failed");
+          sub.setText("MAP ERROR  /  " + String(err).slice(0,90) + "  /  ESC MENU");
+          this.input.keyboard?.once("keydown-ESC", () => this.scene.start("menu"));
+
         });
     });
   }

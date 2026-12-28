@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HeliStrike Campaign Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column of plan text, with wide wireframe "screens" (16:9 game frames) that scroll sideways on phones. */
+:root {
+  --bg: #eef1f2;
+  --paper: #f8faf9;
+  --ink: #17242b;
+  --muted: #56666e;
+  --line: #c5d0d3;
+  --accent: #b5650f;
+  --accent-soft: #f3e2cc;
+  --wire-bg: #e3e9ea;
+  --wire-box: #f6f8f8;
+  --wire-ink: #33464f;
+  --wire-line: #9aabb1;
+  --wire-hot: #b5650f;
+  --ok: #2f7a4b;
+  --warn: #a86a00;
+  --new: #8a3b2c;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181c; --paper: #172126; --ink: #dfe7e9; --muted: #95a6ad; --line: #2b3a41;
+    --accent: #e39a45; --accent-soft: #3a2a17;
+    --wire-bg: #1b262b; --wire-box: #223139; --wire-ink: #c3d1d6; --wire-line: #4d626b; --wire-hot: #e39a45;
+    --ok: #6cc08a; --warn: #e0b04f; --new: #e08a76;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181c; --paper: #172126; --ink: #dfe7e9; --muted: #95a6ad; --line: #2b3a41;
+  --accent: #e39a45; --accent-soft: #3a2a17;
+  --wire-bg: #1b262b; --wire-box: #223139; --wire-ink: #c3d1d6; --wire-line: #4d626b; --wire-hot: #e39a45;
+  --ok: #6cc08a; --warn: #e0b04f; --new: #e08a76;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 980px; margin: 0 auto; }
+.prose { max-width: 68ch; }
+h1, h2, h3, h4 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 19px; font-weight: 600; }
+h4 { font-size: 15px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.muted { color: var(--muted); }
+code { font: 13px var(--mono); background: var(--wire-bg); padding: 1px 5px; border-radius: 3px; }
+
+nav.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  border-bottom: 1px solid var(--line); margin-bottom: 32px;
+}
+nav.top .wrap { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-block: 12px; align-items: center; }
+nav.top .brand { font: 700 15px var(--display); letter-spacing: 0.06em; margin-right: auto; }
+nav.top a { font: 500 13px var(--mono); text-decoration: none; color: var(--muted); letter-spacing: 0.04em; }
+nav.top a:hover { color: var(--accent); }
+
+header.hero { display: grid; gap: 14px; padding-block: 8px 28px; }
+header.hero p { font-size: 17px; max-width: 64ch; color: var(--muted); }
+
+section { display: grid; gap: 20px; padding-block: 36px; border-top: 1px solid var(--line); }
+.stack { display: grid; gap: 12px; }
+
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mode { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.mode .tag { font: 500 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 720px) { .modes { grid-template-columns: 1fr; } }
+
+.decisions { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow: hidden; }
+.decision { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.decision:first-child { border-top: 0; }
+.decision .q { font-weight: 600; }
+@media (max-width: 640px) { .decision { grid-template-columns: 1fr; gap: 4px; } }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-top: 1px solid var(--line); }
+thead th { border-top: 0; font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--wire-bg); white-space: nowrap; }
+td.n { font: 500 13px var(--mono); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.name { font-weight: 600; white-space: nowrap; }
+tr.boss td { background: var(--accent-soft); }
+.unlock { font: 500 12px var(--mono); color: var(--accent); white-space: nowrap; }
+
+.sectors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sector { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.sector dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 4px 0 0; font-size: 13.5px; }
+.sector dt { font: 500 11px/1.9 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sector dd { margin: 0; }
+@media (max-width: 760px) { .sectors { grid-template-columns: 1fr; } }
+
+.pill { display: inline-block; font: 500 11px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--ok); } .pill.part { color: var(--warn); } .pill.new { color: var(--new); }
+
+/* —— Wireframes —— */
+figure.wf { margin: 0; display: grid; gap: 8px; }
+figure.wf figcaption { font-size: 14px; color: var(--muted); max-width: 72ch; }
+figure.wf figcaption b { color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; margin-right: 6px; }
+.wf-scroll { overflow-x: auto; padding-bottom: 4px; }
+.screen {
+  width: 760px; height: 428px; position: relative; flex: none;
+  background: var(--wire-bg); color: var(--wire-ink);
+  border: 2px solid var(--wire-line); border-radius: 8px; overflow: hidden;
+  font: 12px/1.35 var(--mono);
+  background-image: linear-gradient(var(--wire-line) 1px, transparent 1px), linear-gradient(90deg, var(--wire-line) 1px, transparent 1px);
+  background-size: 38px 38px; background-position: -1px -1px;
+}
+.screen::after { content: ""; position: absolute; inset: 0; background: var(--wire-bg); opacity: 0.82; pointer-events: none; z-index: 0; }
+.screen > * { position: relative; z-index: 1; }
+.abs { position: absolute; }
+.box { background: var(--wire-box); border: 1.5px solid var(--wire-line); border-radius: 4px; padding: 8px; }
+.box.hot { border-color: var(--wire-hot); }
+.box.dash { border-style: dashed; background: transparent; }
+.ttl { font: 700 13px var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
+.big { font: 700 22px var(--display); letter-spacing: 0.06em; }
+.lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+.btn { display: inline-block; border: 1.5px solid var(--wire-ink); border-radius: 3px; padding: 4px 10px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.btn.hot { border-color: var(--wire-hot); color: var(--wire-hot); }
+.img { background: repeating-linear-gradient(45deg, transparent 0 7px, var(--wire-line) 7px 8px); border: 1.5px solid var(--wire-line); border-radius: 3px; display: grid; place-items: center; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+.img span { background: var(--wire-box); padding: 2px 6px; }
+.bar { height: 6px; border: 1px solid var(--wire-line); border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--wire-ink); opacity: 0.6; }
+.bar.hot i { background: var(--wire-hot); opacity: 1; }
+.row { display: flex; gap: 8px; align-items: center; }
+.col { display: grid; gap: 6px; align-content: start; }
+.star { color: var(--wire-hot); letter-spacing: 2px; }
+.lock { opacity: 0.45; }
+.note {
+  position: absolute; z-index: 2; font: 500 10.5px/1.3 var(--body); background: var(--accent); color: var(--paper);
+  padding: 3px 6px; border-radius: 3px; max-width: 170px;
+}
+svg.map { position: absolute; inset: 0; width: 100%; height: 100%; }
+svg .ln { stroke: var(--wire-line); stroke-width: 2; fill: none; }
+svg .ln.done { stroke: var(--wire-ink); }
+svg .nd { fill: var(--wire-box); stroke: var(--wire-ink); stroke-width: 1.5; }
+svg .nd.hot { stroke: var(--wire-hot); stroke-width: 2.5; }
+svg .nd.lockd { stroke: var(--wire-line); stroke-dasharray: 3 3; }
+svg .nd.boss { fill: var(--wire-box); stroke: var(--wire-hot); stroke-width: 2; }
+svg .tx { fill: var(--wire-ink); font: 600 10px var(--mono); }
+svg .tx.h { fill: var(--wire-hot); }
+svg .land { fill: var(--wire-box); stroke: var(--wire-line); stroke-width: 1.5; }
+
+.phases { display: grid; gap: 10px; }
+.phase { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.phase .p { font: 700 13px var(--display); letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+.phase ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 600px) { .phase { grid-template-columns: 1fr; gap: 4px; } }
+ul.tight { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+<style>
+.modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 860px) { .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .modes { grid-template-columns: 1fr; } }
+pre.code { margin: 0; overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; font: 12.5px/1.55 var(--mono); color: var(--ink); }
+pre.code .c { color: var(--muted); }
+ol.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+ol.steps li::before { content: counter(s); font: 700 18px/1.2 var(--display); color: var(--accent); }
+ol.steps li b { display: block; font-family: var(--display); font-weight: 600; font-size: 15px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.changed { display: inline-block; font: 500 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 3px 5px; margin-left: 8px; vertical-align: 2px; }
+</style>
+
+<nav class="top">
+  <div class="wrap">
+    <span class="brand">HELISTRIKE · MODES PLAN</span>
+    <a href="#decisions">Decisions</a>
+    <a href="#campaign">Campaign</a>
+    <a href="#rogue">Rogue</a>
+    <a href="#laststand">Last Stand</a>
+    <a href="#maps">Mission maps</a>
+    <a href="#systems">Systems</a>
+    <a href="#build">Build order</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">Design plan · v2 · builds on docs/game-modes.md</span>
+  <h1>Campaign, Rogue and Last Stand</h1>
+  <p>Four ways to play on one mission engine. The campaign is 21 designed missions across three sectors played in order. Rogue is a 60–90 minute run of generated missions flown from a carrier or forward base, where every aircraft you lose stays lost. Last Stand is endless waves against your base. Skirmish stays as it is today.</p>
+</header>
+
+<div class="modes">
+  <div class="mode">
+    <span class="tag">Designed · 21 missions</span>
+    <h3>Story Campaign</h3>
+    <p>3 sectors played in order, 7 missions each. Every mission unlocks a craft, and the next one is built around it.</p>
+  </div>
+  <div class="mode">
+    <span class="tag">Generated · one run</span>
+    <h3>Rogue Operation</h3>
+    <p>3 acts on a branching map. Launch with your whole fleet; the run ends when the last aircraft is lost.</p>
+  </div>
+  <div class="mode">
+    <span class="tag">Arena · endless</span>
+    <h3>Last Stand</h3>
+    <p>Defend a base against growing waves. Score and best wave per arena and craft.</p>
+  </div>
+  <div class="mode">
+    <span class="tag">Generated · one mission</span>
+    <h3>Skirmish</h3>
+    <p>Today's mode, plus the debrief screen and the new objective types.</p>
+  </div>
+</div>
+
+<!-- ———————————————— DECISIONS ———————————————— -->
+<section id="decisions">
+  <div class="stack prose">
+    <span class="eyebrow">Recommended answers</span>
+    <h2>The open questions, decided</h2>
+    <p class="muted">These answer the open questions in docs/game-modes.md, with your changes in this version marked. Each answer leans on what the engine already does.</p>
+  </div>
+  <div class="decisions">
+    <div class="decision"><div class="q">Sector order <span class="changed">Changed</span></div><div>Sectors unlock in order: beating a sector's boss opens the next one. Craft unlocks build up across the whole campaign, so Sector 2 starts with everything from Sector 1. Each boss unlocks the next sector's starting craft.</div></div>
+    <div class="decision"><div class="q">Mission count</div><div>7 per sector (6 + boss), 21 in total. That sits in the 10–20 missions comparable games advertise at $9.99, and spreads 19 craft at about one per mission.</div></div>
+    <div class="decision"><div class="q">Weapons and loadouts</div><div>A craft's existing weapon presets (<code>catalog/weaponPresets</code>) come with it. No separate weapon unlocks in the campaign; the craft is the reward.</div></div>
+    <div class="decision"><div class="q">Story delivery</div><div>Briefing card with a portrait and 3–5 lines of text, radio lines in mission triggered by events, the existing stingers, and a one-line debrief tag that sets up the next mission. No cutscenes.</div></div>
+    <div class="decision"><div class="q">Bosses</div><div>One big multi-part unit per sector, built from parts we already have (pop-off turrets, hulk break-apart, battleship hulls). Each has destructible sections, then a core.</div></div>
+    <div class="decision"><div class="q">Replay and medals</div><div>Any finished mission can be replayed with any craft unlocked so far. Three medals per mission: complete, under par time, and a bonus objective. Medals unlock paint schemes.</div></div>
+    <div class="decision"><div class="q">Unlock tracks <span class="changed">Changed</span></div><div>Three separate tracks: campaign unlocks belong to the campaign, rogue research belongs to rogue, and neither carries into the other. Skirmish and Last Stand offer a starter set of 3 plus anything unlocked in either track.</div></div>
+    <div class="decision"><div class="q">Rogue fleet <span class="changed">Changed</span></div><div>Every mission launches from a carrier or a forward base (FOB) with your whole fleet aboard, each aircraft repaired and rearmed. Crash one and you launch the next from the deck. An aircraft lost in a mission is gone from the fleet for good.</div></div>
+    <div class="decision"><div class="q">Rogue run end <span class="changed">Changed</span></div><div>The run ends when the fleet is empty, or with a win when the Act 3 boss falls. The base can't be destroyed, so there is no base health bar or threat meter.</div></div>
+    <div class="decision"><div class="q">Rogue abort <span class="changed">Changed</span></div><div>Land on the deck and choose End mission. You keep the pay from kills and objectives so far but miss the completion bonus, which is the largest part of the pay. The node is marked aborted, and you can pick another node in the same row or restock first.</div></div>
+    <div class="decision"><div class="q">Run length</div><div>Fixed: 3 acts of 3 rows plus a boss, about 12 missions of 5–8 minutes. Rogue missions use 1–2 objectives in a compact operating area.</div></div>
+    <div class="decision"><div class="q">Last Stand base</div><div>You defend a base, a FOB on land arenas and a carrier on sea arenas. The game ends when its command post falls or you run out of airframes.</div></div>
+    <div class="decision"><div class="q">Difficulty</div><div>Chosen when you start a campaign, a run or a Last Stand. The campaign can change it between missions, and medals record the difficulty. A run locks it. In Last Stand it sets the starting wave and how fast waves grow.</div></div>
+  </div>
+</section>
+
+<!-- ———————————————— CAMPAIGN ———————————————— -->
+<section id="campaign">
+  <div class="stack prose">
+    <span class="eyebrow">Story campaign</span>
+    <h2>Operation Black Sun</h2>
+    <p>You fly for Talon Wing, a small coalition strike unit. The Vanta Consortium, a private military company, has taken over a border region and is moving crates of strange crystal out of it. Talon Wing follows the crates through three sectors in order, from river valleys to desert test ranges to an alien site under a volcano. The story stays light: a commander, a few rival pilots on the radio, and a reveal at the end of each sector that leads into the next.</p>
+  </div>
+
+  <div class="sectors">
+    <div class="sector">
+      <span class="eyebrow">Sector 1 · open at start</span>
+      <h3>Green Line</h3>
+      <p>Break Vanta's hold on the river valleys and the coast. Conventional war against militia, armor and boats.</p>
+      <dl>
+        <dt>Theaters</dt><dd>River Run, Autumn Lakes, Coastal Strike, Island Chain</dd>
+        <dt>Starter</dt><dd>Apache</dd>
+        <dt>Unlocks</dt><dd>Little Bird, Cobra, Black Hawk, Chinook, Osprey</dd>
+        <dt>Boss</dt><dd>Ironclad, a river dreadnought → unlocks Viper</dd>
+        <dt>Reveal</dt><dd>The Ironclad's hold is full of crystal, bound for the desert.</dd>
+      </dl>
+    </div>
+    <div class="sector">
+      <span class="eyebrow">Sector 2 · after Ironclad</span>
+      <h3>Dust Belt</h3>
+      <p>Follow the shipments to desert ranges and arctic labs, where Vanta tests weapons built from what it found.</p>
+      <dl>
+        <dt>Theaters</dt><dd>Desert Flats, Golden Scar, Highland Siege</dd>
+        <dt>Arrives with</dt><dd>Viper, plus all Sector 1 craft</dd>
+        <dt>Unlocks</dt><dd>Warthog, Lightning II, Gunship, Reaper, Stealth Hawk</dd>
+        <dt>Boss</dt><dd>Crawler, a mobile launch platform → unlocks Cyber Hawk</dd>
+        <dt>Reveal</dt><dd>The Crawler's warhead is not human-made. Its source is a volcano in the south.</dd>
+      </dl>
+    </div>
+    <div class="sector">
+      <span class="eyebrow">Sector 3 · after Crawler</span>
+      <h3>Black Sun</h3>
+      <p>Push through the swamp delta and up the volcano to the excavation, where Vanta wakes something it can't control.</p>
+      <dl>
+        <dt>Theaters</dt><dd>Blackwater Delta, Molten Peak, Xeno's Staircase</dd>
+        <dt>Arrives with</dt><dd>Cyber Hawk, plus 12 earlier craft</dd>
+        <dt>Unlocks</dt><dd>Murder Hornet, Wraith, Marauder, Leviathan</dd>
+        <dt>Boss</dt><dd>The Warden, an alien construct → unlocks Prometheus</dd>
+        <dt>Epilogue</dt><dd>Flying Circus → unlocks Red Baron</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h3>Missions</h3>
+    <p class="muted prose">Each mission's objective shows off the craft unlocked just before it. Later missions can still be flown in any unlocked craft. The objective column names the shared types listed under Systems.</p>
+  </div>
+
+  <div class="stack">
+    <h4>Sector 1 · Green Line</h4>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Mission</th><th>Theater</th><th>Objective</th><th>Built for</th><th>Unlocks</th></tr></thead>
+        <tbody>
+          <tr><td class="n">1</td><td class="name">First Light</td><td>River Run</td><td>Destroy: radar and SAM pickets to open the valley. Teaches flight, aim, pop-up and terrain cover.</td><td>Apache</td><td class="unlock">Little Bird</td></tr>
+          <tr><td class="n">2</td><td class="name">Low and Fast</td><td>Autumn Lakes</td><td>Infiltrate: reach a lakeside lodge under the forest canopy and kill the officer before he flees.</td><td>Little Bird</td><td class="unlock">Cobra</td></tr>
+          <tr><td class="n">3</td><td class="name">Bridge Out</td><td>River Run</td><td>Stop convoy: an armored column heads for a town. Kill it before it crosses; bonus for no civilian losses.</td><td>Cobra</td><td class="unlock">Black Hawk</td></tr>
+          <tr><td class="n">4</td><td class="name">Dustoff</td><td>Autumn Lakes</td><td>Rescue: land at a downed crew's position, hold while they board, fly them back to the pad.</td><td>Black Hawk</td><td class="unlock">Chinook</td></tr>
+          <tr><td class="n">5</td><td class="name">Heavy Lift</td><td>Coastal Strike</td><td>Escort: drop Humvees from the cargo bay and cover them while they take the port.</td><td>Chinook</td><td class="unlock">Osprey</td></tr>
+          <tr><td class="n">6</td><td class="name">Island Hopper</td><td>Island Chain</td><td>Destroy: outposts spread across islands, at long range, under naval patrols.</td><td>Osprey</td><td class="unlock">Green Line paint</td></tr>
+          <tr class="boss"><td class="n">7</td><td class="name">Ironclad</td><td>Coastal Strike</td><td>Boss: a dreadnought steams along the coast with escorts. Break its turrets, then its engine core.</td><td>Any</td><td class="unlock">Viper · Sector 2</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h4>Sector 2 · Dust Belt</h4>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Mission</th><th>Theater</th><th>Objective</th><th>Built for</th><th>Unlocks</th></tr></thead>
+        <tbody>
+          <tr><td class="n">1</td><td class="name">Sand Curtain</td><td>Desert Flats</td><td>Destroy: a radar network guarded by scout helicopters.</td><td>Viper</td><td class="unlock">Warthog</td></tr>
+          <tr><td class="n">2</td><td class="name">Can Opener</td><td>Golden Scar</td><td>Clear zone: destroy every armored vehicle in the rift floor.</td><td>Warthog</td><td class="unlock">Lightning II</td></tr>
+          <tr><td class="n">3</td><td class="name">Shell Game</td><td>Desert Flats</td><td>Timed strike: four SAM sites relocate in 4 minutes. Hit them all before they move.</td><td>Lightning II</td><td class="unlock">Gunship</td></tr>
+          <tr><td class="n">4</td><td class="name">Overwatch</td><td>Golden Scar</td><td>Defend: a friendly convoy crosses the savanna. Orbit it and call artillery on ambushes.</td><td>Gunship</td><td class="unlock">Reaper</td></tr>
+          <tr><td class="n">5</td><td class="name">Cold Trail</td><td>Highland Siege</td><td>Hunt: mobile launchers hide in the snow and move. Find them with thermal and kill them.</td><td>Reaper</td><td class="unlock">Stealth Hawk</td></tr>
+          <tr><td class="n">6</td><td class="name">Ghost Lab</td><td>Highland Siege</td><td>Infiltrate: destroy a research lab without being spotted. An alarm brings reinforcements.</td><td>Stealth Hawk</td><td class="unlock">Dust Belt paint</td></tr>
+          <tr class="boss"><td class="n">7</td><td class="name">Crawler</td><td>Desert Flats</td><td>Boss: a tracked launch platform rolls toward its firing point under heavy air defense. Stop it before it gets there.</td><td>Any</td><td class="unlock">Cyber Hawk · Sector 3</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h4>Sector 3 · Black Sun</h4>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Mission</th><th>Theater</th><th>Objective</th><th>Built for</th><th>Unlocks</th></tr></thead>
+        <tbody>
+          <tr><td class="n">1</td><td class="name">Blackwater</td><td>Blackwater Delta</td><td>Stop convoy: crystal barges move down the channels. Sink them before they reach the sea.</td><td>Cyber Hawk</td><td class="unlock">Murder Hornet</td></tr>
+          <tr><td class="n">2</td><td class="name">Hornet's Nest</td><td>Blackwater Delta</td><td>Clear zone: camps hidden under heavy jungle canopy.</td><td>Murder Hornet</td><td class="unlock">Wraith</td></tr>
+          <tr><td class="n">3</td><td class="name">Ash Road</td><td>Molten Peak</td><td>Destroy: roadblocks up the volcano's slopes, on the ground.</td><td>Wraith</td><td class="unlock">Marauder</td></tr>
+          <tr><td class="n">4</td><td class="name">Drop Zone</td><td>Molten Peak</td><td>Defend: drop a ground team at the crater rim and hold the dig site until they secure it.</td><td>Marauder</td><td class="unlock">Leviathan</td></tr>
+          <tr><td class="n">5</td><td class="name">Sky Fortress</td><td>Xeno's Staircase</td><td>Destroy: fortified pyramids, with wingmen in support.</td><td>Leviathan</td><td class="unlock">Black Sun paint</td></tr>
+          <tr><td class="n">6</td><td class="name">Awakening</td><td>Xeno's Staircase</td><td>Extract: the site's defenses wake up. Reach the evacuation point before the timer runs out.</td><td>Any</td><td class="unlock">—</td></tr>
+          <tr class="boss"><td class="n">7</td><td class="name">The Warden</td><td>Xeno's Staircase</td><td>Boss: shield pylons on the pyramids protect a floating core. Take down the pylons, then the core.</td><td>Any</td><td class="unlock">Prometheus</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted prose"><b>Epilogue, Flying Circus:</b> opens after the Warden. It's a dogfight over River Run in the biplane and unlocks Red Baron. That accounts for all 19 playable craft. Craft and weapon names here are today's working names; the trademark-safe store names come later.</p>
+  </div>
+
+  <div class="stack"><h3>Campaign screens</h3></div>
+
+  <!-- WF1 Mode select -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:20px"><div class="big">HELISTRIKE</div><div class="lbl">Main menu</div></div>
+      <div class="abs box hot col" style="left:24px;top:84px;width:170px;height:250px">
+        <span class="ttl">Story campaign</span>
+        <div class="img" style="height:70px"><span>sector art</span></div>
+        <span>Sector 1 · 3 / 7</span>
+        <div class="bar hot"><i style="width:43%"></i></div>
+        <span class="lbl">Dust Belt locked</span>
+        <span class="btn hot" style="justify-self:start;margin-top:auto">Continue</span>
+      </div>
+      <div class="abs box col" style="left:206px;top:84px;width:170px;height:250px">
+        <span class="ttl">Rogue operation</span>
+        <div class="img" style="height:70px"><span>act map art</span></div>
+        <span>Run · Act 1, row 3</span>
+        <span>Fleet 4 · $ 3,120</span>
+        <span class="lbl">Research 6 / 19</span>
+        <span class="btn" style="justify-self:start;margin-top:auto">Resume run</span>
+      </div>
+      <div class="abs box col" style="left:388px;top:84px;width:170px;height:250px">
+        <span class="ttl">Last stand</span>
+        <div class="img" style="height:70px"><span>arena art</span></div>
+        <span>Best wave 14</span>
+        <span>Score 48,210</span>
+        <span class="lbl">Delta Base · Apache</span>
+        <span class="btn" style="justify-self:start;margin-top:auto">Play</span>
+      </div>
+      <div class="abs box col" style="left:570px;top:84px;width:166px;height:250px">
+        <span class="ttl">Skirmish</span>
+        <div class="img" style="height:70px"><span>theater carousel</span></div>
+        <span>One generated mission</span>
+        <span class="lbl">Today's mission select</span>
+        <span class="btn" style="justify-self:start;margin-top:auto">Set up</span>
+      </div>
+      <div class="abs row" style="left:24px;top:360px;gap:10px">
+        <span class="btn">Settings</span><span class="btn">Field manual</span><span class="btn">Stats</span><span class="btn">Quit</span>
+      </div>
+      <div class="note" style="left:120px;top:66px">Continue opens the next unplayed mission</div>
+    </div></div>
+    <figcaption><b>Mode select.</b> Replaces today's single mission menu with four entry tiles, each showing enough progress that you know what you'll get. Today's mission select becomes the Skirmish setup screen unchanged.</figcaption>
+  </figure>
+
+  <!-- WF2 Sector map -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs row" style="left:20px;top:16px;gap:6px">
+        <span class="btn hot">1 · Green Line</span><span class="btn lock">2 · Dust Belt 🔒</span><span class="btn lock">3 · Black Sun 🔒</span>
+        <span class="lbl" style="margin-left:12px">Difficulty · Veteran</span>
+      </div>
+      <div class="abs box" style="left:20px;top:56px;width:480px;height:352px;padding:0">
+        <svg class="map" viewBox="0 0 480 352" aria-label="Sector route">
+          <path class="land" d="M10 300 C 60 250, 40 180, 90 150 S 160 60, 230 70 S 330 30, 380 90 S 470 120, 466 200 S 420 330, 330 340 S 120 345, 10 300 Z"/>
+          <path class="ln done" d="M60 290 L130 230 L120 150 L210 120"/>
+          <path class="ln" d="M210 120 L300 90 L370 150 L410 250"/>
+          <circle class="nd" cx="60" cy="290" r="13"/><text class="tx" x="55" y="294">1</text>
+          <circle class="nd" cx="130" cy="230" r="13"/><text class="tx" x="125" y="234">2</text>
+          <circle class="nd" cx="120" cy="150" r="13"/><text class="tx" x="115" y="154">3</text>
+          <circle class="nd hot" cx="210" cy="120" r="15"/><text class="tx h" x="205" y="124">4</text>
+          <circle class="nd lockd" cx="300" cy="90" r="13"/><text class="tx" x="295" y="94">5</text>
+          <circle class="nd lockd" cx="370" cy="150" r="13"/><text class="tx" x="365" y="154">6</text>
+          <rect class="nd boss" x="394" y="234" width="32" height="32" rx="3"/><text class="tx h" x="399" y="254">BOSS</text>
+          <text class="tx h" x="44" y="318">★★★</text><text class="tx h" x="114" y="258">★★</text><text class="tx h" x="104" y="178">★</text>
+        </svg>
+      </div>
+      <div class="abs box col" style="left:516px;top:56px;width:224px;height:352px">
+        <span class="lbl">Mission 4</span>
+        <span class="ttl">Dustoff</span>
+        <div class="img" style="height:92px"><span>map preview</span></div>
+        <span>Autumn Lakes · Rescue</span>
+        <span class="lbl">Medals</span>
+        <span>☐ Complete<br>☐ Under 9:00<br>☐ Bonus: no crew lost</span>
+        <span class="lbl">Built for</span><span>Black Hawk (new)</span>
+        <span class="btn hot" style="justify-self:start;margin-top:auto">Briefing ›</span>
+      </div>
+      <div class="note" style="left:250px;top:10px">Next sector opens when this boss falls</div>
+    </div></div>
+    <figcaption><b>Sector map.</b> One route per sector over a silhouette of its land, with medals on played nodes. Locked sector tabs say what opens them. The side panel shows the selected mission, so replaying an earlier one is two clicks.</figcaption>
+  </figure>
+
+  <!-- WF3 Briefing -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Green Line · Mission 4</div><div class="big">DUSTOFF</div></div>
+      <div class="abs box row" style="left:24px;top:84px;width:400px;height:128px;align-items:start;gap:12px">
+        <div class="img" style="width:84px;height:104px;flex:none"><span>portrait</span></div>
+        <div class="col">
+          <span class="ttl">Cmdr. Okafor</span>
+          <span>"Kestrel Two went down north of the lakes. Three crew alive, Vanta search teams closing in. Get in, get them, get out. You've got a Black Hawk now. Use it."</span>
+        </div>
+      </div>
+      <div class="abs box col" style="left:24px;top:226px;width:400px;height:150px">
+        <span class="lbl">Objectives</span>
+        <span>▸ Land at the crash site and hold for boarding (0:20)</span>
+        <span>▸ Return the crew to the pad</span>
+        <span class="lbl" style="margin-top:6px">Bonus</span>
+        <span>▸ No crew lost</span>
+        <span class="lbl" style="margin-top:6px">Par time</span><span>9:00</span>
+      </div>
+      <div class="abs img" style="left:444px;top:84px;width:292px;height:212px"><span>terrain preview + objective pins</span></div>
+      <div class="abs box row" style="left:444px;top:308px;width:292px;height:68px">
+        <div class="img" style="width:54px;height:44px;flex:none"><span>hawk</span></div>
+        <div class="col" style="gap:2px"><span class="lbl">Craft</span><span>Black Hawk · Assault preset</span></div>
+        <span class="btn" style="margin-left:auto">Hangar</span>
+      </div>
+      <div class="abs row" style="right:24px;top:388px"><span class="btn">Back</span><span class="btn hot">Launch</span></div>
+    </div></div>
+    <figcaption><b>Briefing.</b> Story arrives through one portrait and a few lines of text. Objectives, bonus and par time read like a checklist. The craft box defaults to the mission's intended craft and links to the hangar.</figcaption>
+  </figure>
+
+  <!-- WF4 Hangar -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Campaign · 4 / 19 craft</div><div class="big">HANGAR</div></div>
+      <div class="abs row" style="left:24px;top:84px;gap:8px">
+        <div class="box col" style="width:108px;height:96px"><div class="img" style="height:48px"><span>apache</span></div><span>Apache</span></div>
+        <div class="box col" style="width:108px;height:96px"><div class="img" style="height:48px"><span>bird</span></div><span>Little Bird</span></div>
+        <div class="box col" style="width:108px;height:96px"><div class="img" style="height:48px"><span>cobra</span></div><span>Cobra</span></div>
+        <div class="box hot col" style="width:108px;height:96px"><div class="img" style="height:48px"><span>hawk</span></div><span>Black Hawk</span></div>
+        <div class="box dash col lock" style="width:108px;height:96px"><div class="img" style="height:48px"><span>?</span></div><span>S1 · M4</span></div>
+        <div class="box dash col lock" style="width:108px;height:96px"><div class="img" style="height:48px"><span>?</span></div><span>+14 more</span></div>
+      </div>
+      <div class="abs img" style="left:24px;top:196px;width:300px;height:196px"><span>live craft preview (existing)</span></div>
+      <div class="abs box col" style="left:340px;top:196px;width:196px;height:196px">
+        <span class="ttl">Black Hawk</span><span class="lbl">Assault transport</span>
+        <span class="lbl">Armor</span><div class="bar"><i style="width:70%"></i></div>
+        <span class="lbl">Speed</span><div class="bar"><i style="width:55%"></i></div>
+        <span class="lbl">Firepower</span><div class="bar"><i style="width:45%"></i></div>
+        <span class="lbl">Special</span><span>Cargo bay · lands to load</span>
+      </div>
+      <div class="abs box col" style="left:552px;top:196px;width:184px;height:196px">
+        <span class="lbl">Loadout preset</span>
+        <span>◉ Assault<br>○ Suppression<br>○ Anti-armor</span>
+        <span class="lbl" style="margin-top:6px">Paint</span>
+        <div class="row" style="gap:4px"><span class="box" style="padding:7px"></span><span class="box hot" style="padding:7px"></span><span class="box dash lock" style="padding:7px"></span><span class="box dash lock" style="padding:7px"></span></div>
+        <span class="lbl">Medals unlock paint</span>
+      </div>
+      <div class="abs row" style="right:24px;top:24px"><span class="btn">Back</span><span class="btn hot">Confirm</span></div>
+    </div></div>
+    <figcaption><b>Hangar.</b> Every craft unlocked so far in the campaign, in unlock order. The next locked slot names the mission that unlocks it. Loadout presets and stats reuse today's craft data. Paint is the one customization, using the existing camo system.</figcaption>
+  </figure>
+
+  <!-- WF5 In-mission -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs img" style="inset:0;border:0;border-radius:0"><span>gameplay (existing HUD unchanged)</span></div>
+      <div class="abs box hot col" style="left:16px;top:16px;width:236px">
+        <span class="lbl">Objectives</span>
+        <span>✓ Land at crash site</span>
+        <span>▸ Hold for boarding</span>
+        <div class="bar hot"><i style="width:60%"></i></div>
+        <span class="lbl">0:08 left · stay below 6 m</span>
+      </div>
+      <div class="abs box row" style="left:16px;bottom:16px;width:340px;align-items:start;gap:10px">
+        <div class="img" style="width:44px;height:52px;flex:none"><span>pic</span></div>
+        <div class="col" style="gap:2px"><span class="ttl">Kestrel Two</span><span>"Two hostiles coming over the ridge, east side!"</span></div>
+      </div>
+      <div class="abs box dash" style="left:420px;top:150px;width:90px;height:60px;display:grid;place-items:center">◇ LZ<br>120 m</div>
+      <div class="abs box" style="right:16px;top:16px">9:00 par · 4:12</div>
+      <div class="note" style="left:270px;top:20px">Objective tracker for every mode</div>
+      <div class="note" style="left:370px;bottom:30px">Radio lines fire on triggers, then fade after 5 s</div>
+    </div></div>
+    <figcaption><b>In mission.</b> Two additions to the HUD: an objective tracker with progress for timed or hold objectives, and a radio box for story lines. Objective pins use the existing off-screen indicator style.</figcaption>
+  </figure>
+
+  <!-- WF6 Debrief -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Dustoff · Veteran</div><div class="big">MISSION COMPLETE</div></div>
+      <div class="abs box col" style="left:24px;top:84px;width:260px;height:250px">
+        <span class="lbl">Run stats</span>
+        <span>Time 7:48 / 9:00</span><span>Kills 31 · Air 2</span><span>Collateral 0 civilians</span><span>Damage taken 38%</span><span>Accuracy 41%</span>
+        <span class="lbl" style="margin-top:6px">From missionStats</span>
+      </div>
+      <div class="abs box col" style="left:300px;top:84px;width:200px;height:250px">
+        <span class="lbl">Medals</span>
+        <span><span class="star">★</span> Complete</span>
+        <span><span class="star">★</span> Under par</span>
+        <span class="lock">☆ No crew lost</span>
+        <span class="lbl" style="margin-top:auto">Best on Veteran: ★★</span>
+      </div>
+      <div class="abs box hot col" style="left:516px;top:84px;width:220px;height:250px">
+        <span class="lbl">Unlocked</span>
+        <div class="img" style="height:96px"><span>chinook reveal</span></div>
+        <span class="ttl">Chinook</span>
+        <span>Heavy lift with a cargo bay. Next: Heavy Lift.</span>
+      </div>
+      <div class="abs box" style="left:24px;top:348px;width:476px">Okafor: "Good work. The port's next, and you'll need room for passengers."</div>
+      <div class="abs row" style="right:24px;top:352px"><span class="btn">Replay</span><span class="btn hot">Next mission</span></div>
+    </div></div>
+    <figcaption><b>Debrief.</b> Shared by every mode, since today a mission ends on a banner. Stats come from the existing mission stats. Each mode adds its own panel: medals and unlocks here, pay in Rogue, score in Last Stand.</figcaption>
+  </figure>
+</section>
+
+<!-- ———————————————— ROGUE ———————————————— -->
+<section id="rogue">
+  <div class="stack prose">
+    <span class="eyebrow">Rogue operation</span>
+    <h2>One fleet, three acts</h2>
+    <p>A run crosses three regions as acts with rising difficulty: Green Line theaters, then Dust Belt, then Black Sun. Each act is a branching map three rows deep, ending in a boss. Every mission is generated from the act's theater pool, the node type and the run's difficulty. Your fleet is the run's only life bar.</p>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h3>Launch from the base</h3>
+      <ul class="tight">
+        <li>Each mission starts at a <b>carrier</b> (maps with open sea) or a <b>FOB</b> (land maps) with the whole fleet aboard, repaired and rearmed.</li>
+        <li>Pick the first aircraft on the deck screen. Land on the deck at any time to swap to another one.</li>
+        <li><b>Crash</b> and that aircraft is gone from the fleet for good. The mission goes on; launch the next one from the deck.</li>
+        <li><b>Lose the last aircraft</b> and the run is over.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Pay and abort</h3>
+      <ul class="tight">
+        <li>Every kill pays a little, scaled by the unit's threat. Every objective pays more.</li>
+        <li><b>Completing the mission</b> pays a bonus larger than everything else combined, about 60% of a full mission's pay.</li>
+        <li><b>Abort</b> by landing on the deck and choosing End mission. You keep kill and objective pay, lose the bonus, and the node is marked aborted.</li>
+        <li>After an abort, pick another node in the same row, or restock at the shop first.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h3>Pay for one mission</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Source</th><th>Example (Act 1 Strike)</th><th>Complete</th><th>Aborted</th></tr></thead>
+        <tbody>
+          <tr><td class="name">Kills</td><td>$5 per troop to $120 per SAM or tank, by unit threat</td><td class="n">$ 640</td><td class="n">$ 640</td></tr>
+          <tr><td class="name">Objectives</td><td>$300 per high-value target</td><td class="n">$ 600</td><td class="n">$ 300</td></tr>
+          <tr><td class="name">Completion bonus</td><td>Set by node type and act</td><td class="n">$ 1,800</td><td class="n">—</td></tr>
+          <tr><td class="name">Total</td><td></td><td class="n">$ 3,040</td><td class="n">$ 940</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted prose">Rates scale up by act and down by difficulty's money modifier. The numbers are starting points for a playtest.</p>
+  </div>
+
+  <div class="stack">
+    <h3>What money buys</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Item</th><th>What it does</th><th>Rough price</th></tr></thead>
+        <tbody>
+          <tr><td class="name">New aircraft</td><td>A type you don't have yet, from the 3 offered this visit. Offers come from rogue research only.</td><td>$1,500–4,000 by class</td></tr>
+          <tr><td class="name">Spare airframe</td><td>Another copy of a type already in the fleet. The cheap way to add lives.</td><td>70% of new</td></tr>
+          <tr><td class="name">Loadout preset</td><td>Unlock another weapon preset for a type in the fleet, for the rest of the run.</td><td>$600</td></tr>
+          <tr><td class="name">Support call</td><td>One-use artillery or airstrike in the next mission, using the existing strike-call weapon code.</td><td>$400</td></tr>
+          <tr><td class="name">Fleet cap</td><td>Raise the fleet size from 4 to 5, then 6.</td><td>$2,500, $4,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Node</th><th>Mission</th><th>Completion bonus</th><th>Why pick it</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Strike</td><td>Destroy 1–2 high-value targets</td><td>Standard</td><td>The steady default</td></tr>
+        <tr><td class="name">Raid</td><td>Clear zone: destroy everything in an area</td><td>High, with lots of kill pay</td><td>Big money, more losses</td></tr>
+        <tr><td class="name">Convoy</td><td>Stop a convoy before it reaches its goal</td><td>Standard + a free spare airframe</td><td>Add a life</td></tr>
+        <tr><td class="name">Rescue</td><td>Land, load, return to the deck</td><td>Low + a free loadout preset</td><td>Light combat, a weapon option</td></tr>
+        <tr><td class="name">Elite</td><td>A harder Strike with extra air or AA groups</td><td>High + a rare aircraft offer at the next shop</td><td>Chase a specific aircraft</td></tr>
+        <tr><td class="name">Depot</td><td>No mission</td><td>—</td><td>Shop at 25% off</td></tr>
+        <tr class="boss"><td class="name">Boss</td><td>The act's boss in a generated arena, with random escorts</td><td>Very high + Research</td><td>Ends the act; aborting it means trying again</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack prose">
+    <h3>Research (permanent, rogue only)</h3>
+    <p>Every run ends with Research points from rows cleared, bosses and objectives, whether you won or lost. Research permanently adds aircraft types to the pool the shop draws from and to the starting choices. A run starts with 2 aircraft from your researched types. Campaign unlocks don't count here, and rogue research doesn't count in the campaign. The researched start set is Apache, Little Bird and Viper.</p>
+  </div>
+
+  <!-- WF7 Run map -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs row box" style="left:16px;top:12px;right:16px;gap:22px">
+        <span class="ttl">Act 1 · Green Line</span>
+        <span>$ 3,120</span>
+        <span class="row" style="gap:6px"><span class="lbl">Fleet 4 / 4</span><span class="box" style="padding:2px 6px">Apache</span><span class="box" style="padding:2px 6px">Apache</span><span class="box" style="padding:2px 6px">Cobra</span><span class="box" style="padding:2px 6px">Chinook</span></span>
+      </div>
+      <svg class="map" viewBox="0 0 760 428" aria-label="Act map">
+        <path class="ln done" d="M70 240 L210 150"/>
+        <path class="ln" d="M70 240 L210 240 M70 240 L210 330"/>
+        <path class="ln" d="M210 150 L370 120 M210 150 L370 230 M210 240 L370 230 M210 330 L370 230 M210 330 L370 330"/>
+        <path class="ln" d="M370 120 L530 170 M370 230 L530 170 M370 230 L530 300 M370 330 L530 300"/>
+        <path class="ln" d="M530 170 L670 240 M530 300 L670 240"/>
+        <circle class="nd" cx="70" cy="240" r="16"/><text class="tx" x="58" y="244">START</text>
+        <circle class="nd" cx="210" cy="150" r="16"/><text class="tx" x="198" y="154">STR</text>
+        <circle class="nd lockd" cx="210" cy="240" r="16"/><text class="tx" x="198" y="244">RES</text>
+        <circle class="nd lockd" cx="210" cy="330" r="16"/><text class="tx" x="198" y="334">RAI</text>
+        <circle class="nd lockd" cx="370" cy="120" r="18"/><text class="tx" x="363" y="125">✕</text>
+        <circle class="nd hot" cx="370" cy="230" r="18"/><text class="tx h" x="357" y="234">CNV</text>
+        <circle class="nd lockd" cx="370" cy="330" r="16"/><text class="tx" x="358" y="334">DEP</text>
+        <circle class="nd" cx="530" cy="170" r="16"/><text class="tx" x="518" y="174">DEP</text>
+        <circle class="nd" cx="530" cy="300" r="16"/><text class="tx" x="518" y="304">ELT</text>
+        <rect class="nd boss" x="648" y="218" width="44" height="44" rx="4"/><text class="tx h" x="655" y="244">BOSS</text>
+        <text class="tx" x="330" y="96">Elite · aborted</text>
+      </svg>
+      <div class="abs box col" style="left:16px;bottom:12px;width:330px">
+        <span class="lbl">Convoy · Autumn Lakes · launch from FOB</span>
+        <span>Stop a supply column before it reaches the depot.</span>
+        <span>Bonus $1,600 + spare airframe</span>
+      </div>
+      <div class="abs row" style="right:16px;bottom:16px"><span class="btn">Shop</span><span class="btn hot">To the deck ›</span></div>
+      <div class="note" style="left:410px;top:150px">Aborted node is closed; other nodes in the row stay open</div>
+    </div></div>
+    <figcaption><b>Act map.</b> The top bar is the whole run state: money and the fleet. Nodes show type, theater, base type and bonus before you commit. An aborted node is crossed out and you pick again from the same row. Paths converge on the boss.</figcaption>
+  </figure>
+
+  <!-- WF8 Deck -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs img" style="inset:0;border:0;border-radius:0;opacity:0.5"><span></span></div>
+      <div class="abs row" style="left:20px;top:14px;gap:16px"><span class="big">CARRIER DECK</span><span class="lbl">Convoy · mission in progress · 3:40</span></div>
+      <div class="abs box hot col" style="left:20px;top:64px;width:340px">
+        <span class="ttl">Apache lost</span>
+        <span>The mission continues. Launch another aircraft or end the mission.</span>
+      </div>
+      <div class="abs row" style="left:20px;top:150px;gap:10px">
+        <div class="box hot col" style="width:166px;height:172px"><div class="img" style="height:70px"><span>apache</span></div><span class="ttl">Apache</span><span class="lbl">Spare · full</span><span>Heavy gunship</span></div>
+        <div class="box col" style="width:166px;height:172px"><div class="img" style="height:70px"><span>cobra</span></div><span class="ttl">Cobra</span><span class="lbl">Full</span><span>Agile striker</span></div>
+        <div class="box col" style="width:166px;height:172px"><div class="img" style="height:70px"><span>chinook</span></div><span class="ttl">Chinook</span><span class="lbl">Full</span><span>Heavy lift</span></div>
+        <div class="box dash col lock" style="width:166px;height:172px"><div class="img" style="height:70px"><span>✕</span></div><span class="ttl">Apache</span><span class="lbl">Lost this mission</span></div>
+      </div>
+      <div class="abs box col" style="left:20px;top:338px;width:440px">
+        <span>Earned so far: kills $410 · objectives $0 · <b>bonus $1,600 if completed</b></span>
+      </div>
+      <div class="abs row" style="right:20px;top:348px"><span class="btn">End mission</span><span class="btn hot">Launch Apache</span></div>
+      <div class="note" style="left:400px;top:60px">Same screen when you land on the deck to swap</div>
+    </div></div>
+    <figcaption><b>Deck.</b> Shown at the start of each mission, after a crash, and when you land on the deck. Every remaining aircraft is ready, so the only choices are who flies next or ending the mission. The pay line makes the cost of aborting plain.</figcaption>
+  </figure>
+
+  <!-- WF9 Shop -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs row" style="left:20px;top:14px;gap:20px"><span class="big">QUARTERMASTER</span><span>$ 3,120</span><span class="lbl">Act 1 · between missions</span></div>
+      <div class="abs box col" style="left:20px;top:64px;width:240px;height:330px">
+        <span class="lbl">Fleet · 4 / 4</span>
+        <div class="box row"><span class="ttl">Apache</span><span class="lbl" style="margin-left:auto">×2</span></div>
+        <div class="box row"><span class="ttl">Cobra</span><span class="lbl" style="margin-left:auto">×1</span></div>
+        <div class="box row"><span class="ttl">Chinook</span><span class="lbl" style="margin-left:auto">×1</span></div>
+        <span class="lbl" style="margin-top:6px">Lost this run</span>
+        <span class="lock">Little Bird</span>
+        <div class="row" style="justify-content:space-between;margin-top:auto"><span>Fleet cap → 5</span><span class="btn">$2,500</span></div>
+      </div>
+      <div class="abs box col" style="left:276px;top:64px;width:300px;height:330px">
+        <span class="lbl">Aircraft · reshuffles each visit</span>
+        <div class="row" style="gap:6px">
+          <div class="box col" style="flex:1"><div class="img" style="height:40px"><span>hawk</span></div><span>Black Hawk</span><span>$1,800</span></div>
+          <div class="box col" style="flex:1"><div class="img" style="height:40px"><span>viper</span></div><span>Viper</span><span>$2,100</span></div>
+          <div class="box col hot" style="flex:1"><div class="img" style="height:40px"><span>reaper</span></div><span>Reaper</span><span>$2,900</span></div>
+        </div>
+        <div class="row" style="justify-content:space-between"><span>Spare Cobra</span><span class="btn">$1,260</span></div>
+        <span class="lbl" style="margin-top:6px">Loadouts</span>
+        <div class="row" style="justify-content:space-between"><span>Apache · Anti-armor</span><span class="btn">$600</span></div>
+        <span class="lbl" style="margin-top:6px">Support · next mission</span>
+        <div class="row" style="justify-content:space-between"><span>Artillery call ×1</span><span class="btn">$400</span></div>
+      </div>
+      <div class="abs box col" style="left:592px;top:64px;width:148px;height:330px">
+        <span class="lbl">Next</span><span>Pick a node on the act map</span>
+        <span class="btn hot" style="justify-self:start;margin-top:auto">Act map ›</span>
+      </div>
+      <div class="note" style="left:470px;top:42px">Elite bonus: one rare offer</div>
+    </div></div>
+    <figcaption><b>Shop.</b> Available between every two missions. Since aircraft always launch repaired and rearmed, money goes to fleet size and options: new types, spare airframes, loadout presets and one-use support calls.</figcaption>
+  </figure>
+
+  <!-- WF10 Run end -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Operation ended · Act 2, row 2</div><div class="big">FLEET LOST</div></div>
+      <div class="abs box col" style="left:24px;top:84px;width:260px;height:300px">
+        <span class="lbl">Run</span>
+        <span>Missions 7 complete · 1 aborted</span><span>Bosses 1</span><span>Kills 412</span><span>Aircraft lost 9</span>
+        <span class="lbl" style="margin-top:8px">Research earned</span>
+        <span>Rows cleared +45<br>Boss +40<br>Objectives +39</span>
+        <span class="ttl" style="margin-top:auto">+124 Research</span>
+      </div>
+      <div class="abs box col" style="left:300px;top:84px;width:436px;height:300px">
+        <span class="lbl">Research · 464 points · rogue only</span>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+          <div class="box col"><span>Apache</span><span class="lbl">Start set</span></div>
+          <div class="box col"><span>Little Bird</span><span class="lbl">Start set</span></div>
+          <div class="box col"><span>Viper</span><span class="lbl">Start set</span></div>
+          <div class="box col"><span>Cobra</span><span class="lbl">Researched</span></div>
+          <div class="box hot col"><span>Warthog</span><span class="lbl">150 · Research</span></div>
+          <div class="box col"><span>Gunship</span><span class="lbl">220</span></div>
+          <div class="box col"><span>Chinook</span><span class="lbl">Researched</span></div>
+          <div class="box col"><span>Osprey</span><span class="lbl">200</span></div>
+          <div class="box col lock"><span>Cyber Hawk</span><span class="lbl">Beat Act 3</span></div>
+          <div class="box col lock"><span>Prometheus</span><span class="lbl">Win on Ace</span></div>
+          <div class="box col lock"><span>Red Baron</span><span class="lbl">Flying Circus</span></div>
+          <div class="box dash col lock"><span>+8 more</span></div>
+        </div>
+        <span class="lbl" style="margin-top:auto">Researched types can start a run and appear in the shop</span>
+      </div>
+      <div class="abs row" style="right:24px;top:396px"><span class="btn">Main menu</span><span class="btn hot">New operation</span></div>
+    </div></div>
+    <figcaption><b>Run end and research.</b> A lost run still pays Research, so every run moves something forward. Most types cost points. A few are gated behind milestones or achievements so the best ones carry a story.</figcaption>
+  </figure>
+</section>
+
+<!-- ———————————————— LAST STAND ———————————————— -->
+<section id="laststand">
+  <div class="stack prose">
+    <span class="eyebrow">Last Stand</span>
+    <h2>Hold the base</h2>
+    <p>An arcade score mode. You defend a forward base, or a carrier on sea arenas, against waves that grow in size and in the kinds of units they bring. Between waves you get a short breather to rearm and spend the wave's reward. The run ends when the base's command post falls or your last airframe is down. The point is a high score on a known arena, so arenas are fixed and the waves are the variable.</p>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h3>Rules</h3>
+      <ul class="tight">
+        <li><b>Setup:</b> pick an arena, a craft and a difficulty. Craft choices are the starter set plus anything unlocked in the campaign or rogue.</li>
+        <li><b>Base:</b> a command post (lose it and the game ends) plus support structures: radar, a fuel and ammo depot, and two AA nests that shoot for you.</li>
+        <li><b>Airframes:</b> 3 of your chosen craft. Crash and the next one launches from the pad after 5 seconds.</li>
+        <li><b>Waves:</b> enemies enter from the arena's edge entry points (roads, rivers, coast, open sky). The HUD shows where the next wave comes from before it lands.</li>
+        <li><b>Breather:</b> 25 seconds between waves. Landing on the pad repairs and rearms over time; the faster you land, the more you get back.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Every third wave: armory pick</h3>
+      <p class="muted">Pick one of three offers. Offers are drawn so you never see two of the same kind.</p>
+      <ul class="tight">
+        <li><b>Repair:</b> restore the command post or a structure.</li>
+        <li><b>Rebuild:</b> bring back a destroyed AA nest or radar.</li>
+        <li><b>Airframe:</b> +1 airframe (max 5).</li>
+        <li><b>Loadout:</b> switch to another of the craft's weapon presets.</li>
+        <li><b>Support:</b> one artillery or airstrike call for the next wave.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stack">
+    <h3>Wave ramp</h3>
+    <p class="muted prose">Each wave has a point budget spent on unit groups. The budget grows about 18% per wave, and new unit tiers open at set waves. Difficulty sets the starting wave (Recruit starts at 1, Ace at 6) and the growth rate. The tiers use the existing roster.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Waves</th><th>New in the mix</th><th>Typical wave</th></tr></thead>
+        <tbody>
+          <tr><td class="n">1–3</td><td>Infantry, RPG and gunner troops, pickups, motorcycles</td><td>A ground push along one road</td></tr>
+          <tr><td class="n">4–6</td><td>Trucks, LAVs, patrol boats; Stinger troops</td><td>Two directions at once</td></tr>
+          <tr><td class="n">7–9</td><td>Tanks, LAV-AA, PT boats, scout helis</td><td>Armor with air cover</td></tr>
+          <tr class="boss"><td class="n">10</td><td>Boss wave: a battleship (sea) or a heavy armor column with a SAM screen (land)</td><td>One big target plus escorts</td></tr>
+          <tr><td class="n">11–19</td><td>Gunships, heavy helis, SAM teams dug in near the base, drones</td><td>Mixed air and ground from three sides</td></tr>
+          <tr class="boss"><td class="n">20, 30…</td><td>Boss waves repeat with campaign bosses once those exist</td><td>Ironclad, Crawler, Warden</td></tr>
+          <tr><td class="n">21+</td><td>No new tiers; budget keeps growing and enemy health rises 4% per wave</td><td>How long can you last</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h3>Score</h3>
+      <ul class="tight">
+        <li>Kills score by unit threat, the same values that set rogue kill pay.</li>
+        <li>Clearing a wave adds wave × 500.</li>
+        <li>A wave with no base damage doubles that wave's clear score.</li>
+        <li>Multi-kills within 2 seconds add a bonus, using the multi-kill stat planned in TODO.md.</li>
+        <li>Saved per arena, per craft, per difficulty: best wave and best score.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Arenas</h3>
+      <p class="muted">One per theater to start: fixed seeds, built with the designed-mission tools so the base, entry points and sightlines are tuned.</p>
+      <ul class="tight">
+        <li><b>Delta Base</b>, Blackwater Delta: river channels, boats and ground.</li>
+        <li><b>Ridge Line</b>, Highland Siege: one plateau, attacks from below.</li>
+        <li><b>Open Water</b>, Island Chain: carrier base, naval and air waves.</li>
+        <li><b>Crossroads</b>, River Run: roads from four sides.</li>
+        <li>More theaters as content passes allow.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- WF11 LS setup -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Last stand</div><div class="big">CHOOSE ARENA</div></div>
+      <div class="abs row" style="left:24px;top:84px;gap:10px">
+        <div class="box hot col" style="width:170px;height:170px"><div class="img" style="height:86px"><span>delta</span></div><span class="ttl">Delta Base</span><span>Best wave 14</span></div>
+        <div class="box col" style="width:170px;height:170px"><div class="img" style="height:86px"><span>ridge</span></div><span class="ttl">Ridge Line</span><span>Best wave 9</span></div>
+        <div class="box col" style="width:170px;height:170px"><div class="img" style="height:86px"><span>sea</span></div><span class="ttl">Open Water</span><span class="lbl">Carrier</span></div>
+        <div class="box col" style="width:170px;height:170px"><div class="img" style="height:86px"><span>roads</span></div><span class="ttl">Crossroads</span><span class="lbl">Not played</span></div>
+      </div>
+      <div class="abs box col" style="left:24px;top:270px;width:360px;height:116px">
+        <span class="lbl">Craft</span>
+        <div class="row"><span class="box" style="padding:4px 8px">Apache</span><span class="box hot" style="padding:4px 8px">Cobra</span><span class="box" style="padding:4px 8px">Viper</span><span class="box" style="padding:4px 8px">+6</span></div>
+        <span class="lbl">Difficulty</span>
+        <div class="row"><span class="box" style="padding:4px 8px">Recruit</span><span class="box hot" style="padding:4px 8px">Veteran</span><span class="box" style="padding:4px 8px">Ace</span></div>
+      </div>
+      <div class="abs box col" style="left:400px;top:270px;width:336px;height:116px">
+        <span class="lbl">Delta Base · Cobra · Veteran</span>
+        <span>Best wave 11 · 31,880</span>
+        <span>Arena best: wave 14 · 48,210 (Apache)</span>
+      </div>
+      <div class="abs row" style="right:24px;top:396px"><span class="btn">Back</span><span class="btn hot">Deploy</span></div>
+    </div></div>
+    <figcaption><b>Setup.</b> Arena, craft, difficulty. The record panel shows your best for this exact combination and the arena's best overall, which is the reason to come back.</figcaption>
+  </figure>
+
+  <!-- WF12 LS in wave -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs img" style="inset:0;border:0;border-radius:0"><span>gameplay (existing HUD unchanged)</span></div>
+      <div class="abs box hot col" style="left:16px;top:16px;width:220px">
+        <span class="ttl">Wave 7</span>
+        <span class="lbl">Enemies left 23</span><div class="bar hot"><i style="width:45%"></i></div>
+        <span class="lbl">Command post</span><div class="bar"><i style="width:80%"></i></div>
+        <span class="lbl">Airframes ◆◆◇</span>
+      </div>
+      <div class="abs box" style="right:16px;top:16px">Score 18,430 · ×2 no base damage</div>
+      <div class="abs box dash" style="left:330px;top:184px;width:100px;height:60px;display:grid;place-items:center">BASE</div>
+      <div class="abs ttl" style="left:620px;top:200px;color:var(--wire-hot)">▶ ARMOR</div>
+      <div class="abs ttl" style="left:350px;top:70px;color:var(--wire-hot)">▲ AIR</div>
+      <div class="abs box" style="left:16px;bottom:16px">AA nest east destroyed</div>
+      <div class="note" style="left:470px;top:250px">Edge arrows mark where each group is coming from</div>
+    </div></div>
+    <figcaption><b>In a wave.</b> The tracker shows the wave, what's left, base health and airframes. Arrows on the screen edge point to incoming groups so you can choose where to fight.</figcaption>
+  </figure>
+
+  <!-- WF13 LS breather -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs img" style="inset:0;border:0;border-radius:0;opacity:0.5"><span></span></div>
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Wave 9 cleared · next in 0:19</div><div class="big">ARMORY</div></div>
+      <div class="abs row" style="left:24px;top:96px;gap:12px">
+        <div class="box col" style="width:220px;height:200px"><div class="img" style="height:80px"><span>post</span></div><span class="ttl">Repair</span><span>Command post back to full</span></div>
+        <div class="box hot col" style="width:220px;height:200px"><div class="img" style="height:80px"><span>aa nest</span></div><span class="ttl">Rebuild</span><span>AA nest east</span></div>
+        <div class="box col" style="width:220px;height:200px"><div class="img" style="height:80px"><span>airframe</span></div><span class="ttl">Airframe</span><span>+1 Cobra (3 → 4)</span></div>
+      </div>
+      <div class="abs box col" style="left:24px;top:316px;width:460px">
+        <span class="lbl">Next: wave 10 · boss wave</span>
+        <span>Heavy armor column with a SAM screen, from the north road</span>
+      </div>
+      <div class="abs row" style="right:24px;top:330px"><span class="btn hot">Take Rebuild</span></div>
+      <div class="note" style="left:500px;top:80px">The countdown keeps running; land on the pad to rearm</div>
+    </div></div>
+    <figcaption><b>Armory.</b> Every third breather. Three offers, one pick, and a preview of the next wave so the pick is informed. The countdown keeps running, so choosing quickly leaves time to rearm.</figcaption>
+  </figure>
+
+  <!-- WF14 LS game over -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs" style="left:24px;top:18px"><div class="lbl">Delta Base · Cobra · Veteran</div><div class="big">BASE OVERRUN</div></div>
+      <div class="abs box hot col" style="left:24px;top:84px;width:300px;height:250px">
+        <span class="lbl">Reached</span>
+        <span class="big">Wave 12</span>
+        <span class="ttl">Score 38,920</span>
+        <span>New best for this craft (was 31,880)</span>
+        <span class="lbl" style="margin-top:auto">Arena best: wave 14 · 48,210</span>
+      </div>
+      <div class="abs box col" style="left:340px;top:84px;width:396px;height:250px">
+        <span class="lbl">Breakdown</span>
+        <span>Kills 284 · 21,300</span>
+        <span>Waves cleared 11 · 33,000 → with no-damage doubles 13,500</span>
+        <span>Multi-kills 18 · 4,120</span>
+        <span class="lbl" style="margin-top:6px">Most damage from</span>
+        <span>LAV-AA (7 hits) · tanks (5)</span>
+      </div>
+      <div class="abs row" style="right:24px;top:352px"><span class="btn">Change setup</span><span class="btn hot">Again</span></div>
+    </div></div>
+    <figcaption><b>Game over.</b> Score first, then whether it's a record and what beat you. One click to play the same arena again.</figcaption>
+  </figure>
+</section>
+
+<!-- ———————————————— MISSION MAPS ———————————————— -->
+<section id="maps">
+  <div class="stack prose">
+    <span class="eyebrow">Mission maps</span>
+    <h2>How mission maps are designed</h2>
+    <p>Every map, designed or not, comes from the same world generator, so a designed mission never needs hand-drawn terrain. The designer picks a generated world that already has the right shape, then places the mission on it by naming features the generator produced. That keeps the art, lighting, foliage and destruction identical across modes, and it keeps the authoring cost to a short data file per mission.</p>
+  </div>
+
+  <ol class="steps">
+    <li><div><b>Start from a theater preset.</b>The mission names one of the 10 presets in <code>catalog/missions</code> and overrides only the profile values it cares about: settlement density, foliage, river count, landforms, map shape. The objective count and generated garrisons are turned off, because the mission places its own.</div></li>
+    <li><div><b>Find a seed with the right shape.</b>A seed-search rig generates many seeds for the profile and filters them by required features, for example "a town within 900 m of a river crossing" or "an airfield on the coast". The designer flips through matches and pins one. The seed is the map's terrain.</div></li>
+    <li><div><b>Place everything by anchor.</b>Forces, objectives, convoys and the start pad are placed relative to anchors: named features the generator produced, like <code>spawn</code>, <code>town[0]</code>, <code>bridge nearest town[0]</code>, <code>airfield</code>, <code>peak</code>, <code>shore nearest spawn</code>. An offset and a formation go on top. Convoy routes are lists of anchors joined by the nav grid's road-preferring routes.</div></li>
+    <li><div><b>Shape the terrain where the mission needs it.</b>A few local overrides go on top of generation: clear a landing zone, flatten a hold area, add or remove a settlement at an anchor, force foliage density in a zone (dense canopy for an infiltrate route). Each override is a small stamp applied during generation, not a painted map.</div></li>
+    <li><div><b>Add objectives, triggers and radio.</b>Objectives point at placed groups or anchors. Triggers fire on events (objective done, unit group dead, player enters zone, timer) and either play a radio line, spawn a reinforcement group, or start a timer.</div></li>
+    <li><div><b>Validate automatically.</b>A headless check, like today's <code>spatial:check</code>, generates every designed mission and checks it still works: anchors resolve, no placement is in water or on a cliff, every convoy and escort route exists on the nav grid, landing zones are flat, and objectives are reachable. If a world generator change breaks a mission, this check fails instead of a player finding out.</div></li>
+    <li><div><b>Playtest and tune.</b>Dev launch already boots straight into a test map by URL. Designed missions get the same: <code>?campaign=s1m4</code> launches Dustoff with cheats optional.</div></li>
+  </ol>
+
+  <div class="stack">
+    <h3>What a mission file looks like</h3>
+    <p class="muted prose">A sketch of the format: it grows out of today's <code>TestMap</code>, which already has a seed, profile overrides, forces and scatter groups.</p>
+<pre class="code"><span class="c">// catalog/campaign/s1m4.ts — Dustoff</span>
+export const S1M4: CampaignMission = {
+  id: "s1m4", sector: 1, title: "DUSTOFF", parTime: 540,
+  preset: "autumn_lakes", seed: 81233,
+  profile: { objectiveCount: 0, patrolCount: 0, settlement: 0.6, foliage: 1.6 },
+  stamps: [
+    { kind: "clearing", at: { anchor: "lake", nearest: "spawn", offset: [420, 0] }, radius: 60, id: "crash" },
+  ],
+  start: { anchor: "spawn" },
+  forces: [
+    { id: "search1", units: [{ kind: "infantry", count: 8 }, { kind: "pickup", count: 2 }],
+      at: { anchor: "crash", offset: [-500, 200] }, formation: "patrol" },
+    { id: "ridgeAA", units: [{ kind: "stinger_troop", count: 3 }],
+      at: { anchor: "ridge", nearest: "crash" }, formation: "dug_in" },
+  ],
+  friendlies: [{ id: "crew", kind: "downed_crew", count: 3, at: { anchor: "crash" } }],
+  objectives: [
+    { id: "land", type: "hold", at: "crash", radius: 40, maxAgl: 6, seconds: 20 },
+    { id: "rtb", type: "deliver", group: "crew", to: "spawn", after: "land" },
+    { id: "noLoss", type: "bonus", rule: { groupSurvives: "crew" } },
+  ],
+  triggers: [
+    { on: { objectiveDone: "land" }, spawn: "search1", radio: "kestrel_hostiles_east" },
+  ],
+  radio: { kestrel_hostiles_east: { who: "Kestrel Two", text: "Two hostiles coming over the ridge, east side!" } },
+  unlock: { craft: "chinook" },
+};</pre>
+  </div>
+
+  <!-- WF15 mission rig -->
+  <figure class="wf">
+    <div class="wf-scroll"><div class="screen">
+      <div class="abs row box" style="left:12px;top:10px;right:12px;gap:14px">
+        <span class="ttl">Mission rig</span><span>s1m4 · Dustoff</span><span class="lbl">seed 81233</span>
+        <span class="btn" style="margin-left:auto">Seed search</span><span class="btn">Validate</span><span class="btn hot">Launch</span>
+      </div>
+      <div class="abs img" style="left:12px;top:56px;width:470px;height:360px"><span>top-down terrain (existing relief / theater map)</span></div>
+      <svg class="map" viewBox="0 0 760 428" aria-label="Mission overlay">
+        <circle class="nd hot" cx="120" cy="330" r="10"/><text class="tx h" x="135" y="334">spawn</text>
+        <circle class="nd" cx="300" cy="200" r="14"/><text class="tx" x="318" y="204">crash · clearing</text>
+        <path class="ln" d="M120 330 L300 200" stroke-dasharray="5 4"/>
+        <rect class="nd" x="190" y="110" width="40" height="22" rx="3"/><text class="tx" x="194" y="125">search1</text>
+        <rect class="nd" x="380" y="120" width="40" height="22" rx="3"/><text class="tx" x="384" y="135">ridgeAA</text>
+        <path class="ln" d="M230 125 L292 192" stroke-dasharray="2 4"/>
+      </svg>
+      <div class="abs box col" style="left:496px;top:56px;width:252px;height:360px">
+        <span class="lbl">Anchors</span>
+        <span>✓ spawn · ✓ lake → crash · ✓ ridge</span>
+        <span class="lbl" style="margin-top:6px">Checks</span>
+        <span>✓ No placement in water or on a cliff</span>
+        <span>✓ Crash clearing flat (max grade 0.08)</span>
+        <span>✓ search1 can route to crash</span>
+        <span style="color:var(--wire-hot)">! ridgeAA sees the LZ only from 1 of 3 approaches</span>
+        <span class="lbl" style="margin-top:6px">Objectives</span>
+        <span>land → rtb · bonus noLoss</span>
+        <span class="lbl" style="margin-top:6px">Triggers</span>
+        <span>land done → spawn search1 + radio</span>
+      </div>
+    </div></div>
+    <figcaption><b>Mission rig.</b> A dev overlay in the existing rig system. It draws the mission's anchors, placements and routes over the top-down map, runs the validation checks live, and launches the mission. It reads the mission file directly, so what it shows is what the game loads.</figcaption>
+  </figure>
+
+  <div class="split">
+    <div class="card">
+      <h3>Rogue maps</h3>
+      <p>Fully generated per node. The act picks the theater, the node type picks an objective template (Strike, Raid, Convoy, Rescue, Elite, Boss), and the run's seed plus the node index picks the seed. The template places its own targets around generated anchors, the same anchor system designed missions use, inside a compact operating area near the base. The base is a carrier anchored offshore when the map has open sea near the start, otherwise a FOB stamped at the spawn.</p>
+    </div>
+    <div class="card">
+      <h3>Last Stand maps</h3>
+      <p>Designed with the same tools as campaign missions: a pinned seed, a base placed at an anchor, stamps that clear sightlines and flatten the base, and named entry points at map edges where waves enter. The wave spawner picks entry points per group, so the arena's shape decides where fights happen. Validation checks that every entry point routes to the base.</p>
+    </div>
+  </div>
+
+  <div class="stack prose">
+    <h3>Things to know before building this</h3>
+    <ul class="tight">
+      <li><b>Pinned seeds depend on the generator.</b> Any change to world generation can move features under a pinned seed. Anchor placement absorbs small shifts, and the validation check catches the rest.</li>
+      <li><b>Load time.</b> Every map is generated at load, about 25 seconds today. Designed missions could cache their generated world once per build; that also makes the map you preview the map you get.</li>
+      <li><b>No terrain painting for 1.0.</b> Stamps cover what the 21 missions need. A brush editor (TODO.md's "Designed maps") can come later if a mission really needs one.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ———————————————— SYSTEMS ———————————————— -->
+<section id="systems">
+  <div class="stack prose">
+    <span class="eyebrow">Shared systems</span>
+    <h2>What the engine has, and what it needs</h2>
+    <p class="muted">Status is from the code as of today. Terrain, units, AI, navigation and stats are already there. The new work is objectives, the base, waves and the screens around a mission.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>System</th><th>Status</th><th>Today</th><th>Needed</th><th>Used by</th></tr></thead>
+      <tbody>
+        <tr><td class="name">Objective system</td><td><span class="pill part">Partial</span></td><td>One rule: destroy every high-value target (6 kinds).</td><td>Typed objective list with progress, bonus objectives, win and fail rules, triggers. The biggest new system.</td><td>All</td></tr>
+        <tr><td class="name">Anchors and stamps</td><td><span class="pill part">Partial</span></td><td>Generator knows towns, ports, airfields, dams, bridges, rivers, sites.</td><td>A named anchor lookup, offset placement, and local stamps during generation.</td><td>Campaign, Rogue, Last Stand</td></tr>
+        <tr><td class="name">Designed mission format + rig</td><td><span class="pill part">Partial</span></td><td><code>TestMap</code>, dev launch by URL, rig system.</td><td>Mission files, seed search, mission rig, headless validation.</td><td>Campaign, Last Stand</td></tr>
+        <tr><td class="name">Carrier / FOB base</td><td><span class="pill new">New</span></td><td>Spool-up from a pad at spawn; battleship hull exists.</td><td>A carrier unit and a FOB stamp, deck landing, the deck screen, swapping aircraft mid-mission.</td><td>Rogue, Last Stand</td></tr>
+        <tr><td class="name">Fleet in a mission</td><td><span class="pill new">New</span></td><td>One player craft per mission.</td><td>Respawn into another craft after a crash, keeping mission state.</td><td>Rogue, Last Stand</td></tr>
+        <tr><td class="name">Debrief screen</td><td><span class="pill new">New</span></td><td>End banner only; stats recorded per mission.</td><td>One screen with mode panels: medals, pay, score.</td><td>All</td></tr>
+        <tr><td class="name">Friendly ground units</td><td><span class="pill part">Partial</span></td><td>Autonomous ground remotes route with the nav grid.</td><td>Friendly convoys, squads and base structures that enemies target.</td><td>Campaign, Last Stand</td></tr>
+        <tr><td class="name">Wave spawner</td><td><span class="pill new">New</span></td><td>—</td><td>Budgeted groups from entry points; also reinforcement triggers.</td><td>Last Stand, Campaign</td></tr>
+        <tr><td class="name">Detection</td><td><span class="pill ok">Exists</span></td><td>Spotting delay, line of sight, foliage cover.</td><td>An "alarm raised" event for infiltrate objectives.</td><td>Campaign</td></tr>
+        <tr><td class="name">Bosses</td><td><span class="pill new">New</span></td><td>Battleship hull, pop-off turrets, hulk break-apart.</td><td>Multi-part units with sections and a core, 3 designs.</td><td>All but Skirmish</td></tr>
+        <tr><td class="name">Saves</td><td><span class="pill part">Partial</span></td><td><code>persist/</code>: mission history, lifetime stats, tips.</td><td>Campaign progress, rogue research, rogue run between missions, Last Stand records, settings.</td><td>All</td></tr>
+        <tr><td class="name">Score</td><td><span class="pill new">New</span></td><td>Kill stats per unit kind.</td><td>Unit threat values (also used for rogue pay), score rules, records.</td><td>Last Stand, Rogue</td></tr>
+        <tr><td class="name">Craft paint</td><td><span class="pill part">Partial</span></td><td>Camo skins for enemy units.</td><td>Apply camo skins to player craft.</td><td>Campaign</td></tr>
+        <tr><td class="name">Difficulty</td><td><span class="pill new">New</span></td><td>Planned knobs in game-modes.md.</td><td>Four enemy knobs, money modifier, wave start and ramp.</td><td>All</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack">
+    <h3>Objective types and who uses them</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Type</th><th>Win when</th><th>Campaign</th><th>Rogue</th><th>Last Stand</th><th>Skirmish</th></tr></thead>
+        <tbody>
+          <tr><td class="name">Destroy</td><td>Listed targets are dead</td><td>6 missions</td><td>Strike, Elite</td><td>—</td><td>Today's mode</td></tr>
+          <tr><td class="name">Clear zone</td><td>Nothing hostile left in an area</td><td>2</td><td>Raid</td><td>Each wave</td><td>Option</td></tr>
+          <tr><td class="name">Stop convoy</td><td>A moving group dies before its goal</td><td>2</td><td>Convoy</td><td>—</td><td>Option</td></tr>
+          <tr><td class="name">Rescue / extract</td><td>Land, hold, deliver (or reach a point in time)</td><td>2</td><td>Rescue</td><td>—</td><td>—</td></tr>
+          <tr><td class="name">Defend / escort</td><td>Friendly unit or site survives</td><td>2</td><td>—</td><td>The whole mode</td><td>—</td></tr>
+          <tr><td class="name">Timed strike</td><td>Targets dead before a timer ends</td><td>1</td><td>Elite modifier</td><td>—</td><td>—</td></tr>
+          <tr><td class="name">Hunt</td><td>Mobile, hiding targets are dead</td><td>1</td><td>Strike modifier</td><td>—</td><td>—</td></tr>
+          <tr><td class="name">Infiltrate</td><td>Target dead; an alarm brings reinforcements</td><td>2</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td class="name">Boss</td><td>Core destroyed</td><td>3</td><td>Act end</td><td>Boss waves</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ———————————————— BUILD ORDER ———————————————— -->
+<section id="build">
+  <div class="stack prose">
+    <span class="eyebrow">Build order</span>
+    <h2>Five phases, each one playable</h2>
+    <p class="muted">Each phase ships something you can play, and each builds what the next one needs. Last Stand comes early because it's mostly systems with little content. Sectors 2 and 3 come last because designed missions are the expensive part; a 1.0 can ship after phase 4 with Sector 1 and add the other sectors as updates.</p>
+  </div>
+  <div class="phases">
+    <div class="phase"><div class="p">Phase 1<br><span class="muted" style="font-weight:500">Foundation</span></div><div>Objective system with Destroy, Clear zone and Stop convoy. Debrief screen. Saves per mode. Mode select menu. Difficulty knobs.<ul><li>Skirmish gets the debrief and the new objective options right away.</li></ul></div></div>
+    <div class="phase"><div class="p">Phase 2<br><span class="muted" style="font-weight:500">Map tools</span></div><div>Anchors, stamps, the mission file format, seed search, mission rig and headless validation. Dev launch for designed missions.</div></div>
+    <div class="phase"><div class="p">Phase 3<br><span class="muted" style="font-weight:500">Last Stand</span></div><div>FOB and carrier base, base structures, respawning into another airframe, wave spawner, entry points, armory picks, score and records. Four arenas.<ul><li>The base and the airframe respawn carry straight into Rogue.</li></ul></div></div>
+    <div class="phase"><div class="p">Phase 4<br><span class="muted" style="font-weight:500">Green Line + Rogue</span></div><div>Campaign screens (sector map, briefing, hangar, radio), friendly units, rescue, the Ironclad boss and all 7 Sector 1 missions. Then Rogue: act map, deck screen, fleet, pay, shop, research, generated objective templates. The Ironclad doubles as the Act 1 boss.<ul><li>Playtest Sector 1 before writing more missions.</li></ul></div></div>
+    <div class="phase"><div class="p">Phase 5<br><span class="muted" style="font-weight:500">Dust Belt, Black Sun</span></div><div>Hunt, timed strike, infiltrate alarms. Crawler and Warden bosses, which also become Rogue's Act 2 and 3 bosses and Last Stand boss waves. 14 missions and the Flying Circus epilogue.</div></div>
+  </div>
+
+  <div class="stack prose">
+    <h3>Still open</h3>
+    <ul class="tight">
+      <li>Final names for the factions, the commander and the operation. The names here are placeholders.</li>
+      <li>Rogue balance: prices, pay per kill and objective, the completion bonus share, and the fleet cap. These need a playtest, not a guess.</li>
+      <li>Last Stand pacing: wave growth rate and breather length.</li>
+      <li>Whether a designed mission varies on replay: fixed every time, or jittered placements on the same seed.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+</html>

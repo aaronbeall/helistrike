@@ -1910,8 +1910,8 @@ specIsShellGun(spec)
     return best;
   }
 
-  unitOnHud(u: Unit, pad = 36): { on: boolean; sx: number; sy: number } {
-    const { sx, sy } = this.s.worldToHudScreen(u.x, u.y, u.z);
+  unitOnHud(u: { x: number; y: number; z?: number }, pad = 36): { on: boolean; sx: number; sy: number } {
+    const { sx, sy } = this.s.worldToHudScreen(u.x, u.y, u.z ?? groundZ(this.s.world, u.x, u.y));
     const w = this.s.scale.width;
     const h = this.s.scale.height;
     const on = sx > pad && sx < w - pad && sy > pad && sy < h - pad;
