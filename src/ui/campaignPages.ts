@@ -105,12 +105,17 @@ function sector(save: CampaignSave, f: CampaignFlight) {
       <span class="cap">${ok ? "" : num(j) + " · "}${c.title}${mask ? "<i>" + stars(mask) + "</i>" : ""}</span></button>`;
     })
     .join("");
+  const points = route.map((p) => p.join(","));
+  const openCount = CHAPTERS.slice(offset, offset + route.length).filter((_, j) => available(save, offset + j)).length;
   const best = save.records[chapter.id]?.[f.difficulty];
   const next = CHAPTERS[done];
   return `<section class="route">
     <div class="stack"><div class="sectors">${tabs}</div>
     <div class="chart fill" ${chart("s1m1")}><span class="maptitle">SECTOR 01 &nbsp; / &nbsp; GREEN LINE</span><span class="north">▲<br>N</span>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${route.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#fff0bd" stroke-width=".4" stroke-dasharray="1.1 1" opacity=".8"/></svg>${nodes}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-dasharray="1.1 1">
+        <polyline points="${points.slice(openCount - 1).join(" ")}" stroke="#c0cbc4" stroke-width=".28" opacity=".24"/>
+        <polyline points="${points.slice(0, openCount).join(" ")}" stroke="#fff0bd" stroke-width=".4" opacity=".8"/>
+      </svg>${nodes}
       <div class="legend">${done} / 7 CLEARED &nbsp; · &nbsp; ${hangar(save).length} / 19 AIRCRAFT</div>
     </div></div>
     <div class="box stack"><div class="row between"><small>Mission ${num(i)} / ${chapter.theater}</small><span class="medals">${stars(m)}</span></div>

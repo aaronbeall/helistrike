@@ -329,7 +329,21 @@ button.link {
   transform: translateY(-50%);
 }
 .sectors i { font-size: 12px; }
-.node:disabled { background: #131913; border-color: #958f79; }
+.node:disabled {
+  opacity: 0.56;
+  width: 34px;
+  height: 34px;
+  background: #141a19;
+  border: 1px solid #69736b;
+  color: #929c93;
+  font-size: 16px;
+}
+.node:disabled .cap {
+  top: 39px;
+  color: #9ba59e;
+  background: #101614db;
+  font-size: 13px;
+}
 .route {
   display: grid;
   grid-template-columns: 1.83fr 1fr;
