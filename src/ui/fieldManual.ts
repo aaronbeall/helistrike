@@ -65,7 +65,6 @@ import {
 } from "./menuChrome";
 import { buildCraftPreviewOverlay, type CraftPreviewOverlay } from "./craftPreview";
 import {
-  craftFirepowerRating,
   craftFirepowerWithRemotes,
   remoteSpecOf,
   type RemoteKind,
@@ -73,6 +72,7 @@ import {
 } from "../sim/remote";
 import { drawIcon, type IconName } from "../render/icons";
 import { careerOf, isHostileEnemy, missionObjectives, ratio, total, type Career, type MissionOutcome } from "../sim/stats";
+import { craftRatings } from "./craftRatings";
 import { markTipShown, tipShownCounts } from "../persist/tipHistory";
 import { lifetimeStats, missionHistory } from "../persist/statsStore";
 import type { UnitKind } from "../sim/roster";
@@ -344,13 +344,13 @@ export class FieldManual {
 
   // ============================================================ Public API
 
-  toggle(force?: boolean): void {
+  toggle(force?: boolean, craft?: CraftKind, focus: Focus = { kind: "preview" }): void {
     const want = force ?? !this._open;
     this._open = want;
     if (want) {
-      this.previewCraft = craftOf();
+      this.previewCraft = craftOf(craft);
       this.previewIndex = Math.max(0, allCrafts().findIndex((c) => c.kind === this.previewCraft.kind));
-      this.focus = { kind: "preview" };
+      this.focus = focus;
       this.lastShownTipId = undefined;
       this.refreshTips();
       this.syncCraft();
@@ -689,7 +689,7 @@ export class FieldManual {
   private buildStats(content: Phaser.GameObjects.GameObject[]): void {
     const scene = this.scene;
     const leftX = this.leftX();
-    this.craftStatLabels = ["SPEED", "AGILITY", "SIZE", "ARMOR", "FIREPOWER"].map((label) =>
+    this.craftStatLabels = craftRatings.map(({ label }) =>
       scene.add.text(-this.halfW + 40, 0, label, { fontFamily: MONO, fontSize: "10px", color: CREAM }).setOrigin(0, 0.5)
     );
     this.craftRoleLabel = scene.add
@@ -808,13 +808,7 @@ export class FieldManual {
     // computeThreeRegionScale/threeRegionNorm's doc comments) rather than plain linear-against-
     // max, so a handful of outlier craft can't stretch or compress where the typical craft land.
     const allCraftsList = allCrafts();
-    const statRaw = [
-      { value: craft.maxSpeed, values: allCraftsList.map((c) => c.maxSpeed) },
-      { value: craftAgility(craft), values: allCraftsList.map((c) => craftAgility(c)) },
-      { value: craft.sizeM, values: allCraftsList.map((c) => c.sizeM) },
-      { value: craft.health, values: allCraftsList.map((c) => c.health) },
-      { value: craftFirepowerRating(craft), values: allCraftsList.map((c) => craftFirepowerRating(c)) },
-    ];
+    const statRaw = craftRatings.map(({ value }) => ({ value: value(craft), values: allCraftsList.map(value) }));
     this.craftStatBars.clear();
     statRaw.forEach((stat, i) => {
       const y = statsY0 + i * this.statRowH;

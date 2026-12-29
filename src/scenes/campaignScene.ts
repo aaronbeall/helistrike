@@ -5,6 +5,7 @@ import { available, newCampaign, validFlight, type CampaignFlight, type Debrief 
 import type { CraftKind } from "../sim/crafts";
 
 import { campaignPage, levels, type CampaignPage } from "../ui/campaignPages";
+import { FieldManual } from "../ui/fieldManual";
 import css from "../ui/campaign.css?inline";
 
 /** Campaign navigation, aircraft assignment and the transition into a scored flight. */
@@ -13,6 +14,7 @@ export class CampaignScene extends Phaser.Scene {
   private flight!: CampaignFlight;
   private report?: Debrief;
   private panel!: HTMLDivElement;
+  private manual?: FieldManual;
   private previous: CampaignPage = "sector";
   private leaving = false;
 
@@ -56,6 +58,15 @@ export class CampaignScene extends Phaser.Scene {
     const keys = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       e.stopImmediatePropagation();
+      if (this.manual?.isOpen) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.key === "Escape" || e.key.toLowerCase() === "h") this.manual.close();
+        else if (e.key === "ArrowUp" || e.key === "ArrowDown") this.manual.nudgeFocus(e.key === "ArrowUp" ? -1 : 1);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowRight") this.manual.nudgeTip(e.key === "ArrowLeft" ? -1 : 1);
+        else if (e.key === "Enter" || e.key === " ") this.manual.activateFocus();
+        return;
+      }
       if (e.repeat || e.key === "Tab") return;
       if (e.key === "Escape") {
         e.preventDefault();
@@ -79,6 +90,7 @@ export class CampaignScene extends Phaser.Scene {
       this.scale.off("resize", align);
       observer.disconnect();
       window.removeEventListener("keydown", keys, true);
+      this.manual = undefined;
       host.remove();
     });
     this.show(this.page);
@@ -90,8 +102,14 @@ export class CampaignScene extends Phaser.Scene {
   }
 
   private show(page: CampaignPage) {
+    const refresh = page === this.page && !!this.panel.firstElementChild;
+    const focused = (this.panel.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
     this.page = page;
     this.panel.innerHTML = campaignPage(page, campaignSave() ?? newCampaign("regular"), this.flight, this.report);
+    if (refresh) {
+      this.panel.querySelector("main")!.classList.add("refresh");
+      if (focused?.dataset.action) this.panel.querySelector<HTMLButtonElement>(`[data-action="${focused.dataset.action}"]`)?.focus();
+    }
     const status = this.panel.querySelector<HTMLElement>(".save")!;
     if (campaignSave())
       void saved().then(() => {
@@ -147,6 +165,23 @@ export class CampaignScene extends Phaser.Scene {
       case "node":
         this.choose(Number(value));
         return this.show("sector");
+      case "inspect": {
+        if (this.page !== "hangar" || !value) return;
+        const root = this.panel.getRootNode() as ShadowRoot;
+        const host = root.host as HTMLElement;
+        this.manual ??= new FieldManual(this, {
+          onToggle: (open) => {
+            host.style.display = open ? "none" : "";
+            if (!open) this.panel.querySelector<HTMLButtonElement>("[data-inspected]")?.focus();
+          },
+        });
+        this.panel.querySelector("[data-inspected]")?.removeAttribute("data-inspected");
+        this.panel.querySelector(`[data-action="${action}"]`)?.setAttribute("data-inspected", "");
+        this.manual.toggle(true, this.flight.craft,
+          value === "stats" || value === "preview" || value === "cm" ? { kind: value } : { kind: "weapon", slot: Number(value) }
+        );
+        return;
+      }
       case "craft":
       case "paint": {
         const chosen = { ...this.flight };

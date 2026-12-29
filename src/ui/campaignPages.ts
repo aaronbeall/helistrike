@@ -10,7 +10,11 @@ import {
   type CampaignSave,
   type CampaignFlight,
 } from "../sim/campaign";
-import { craftOf, craftSocketStartingAmmo, type CraftKind } from "../sim/crafts";
+import { lifetimeStats } from "../persist/statsStore";
+import { careerOf } from "../sim/stats";
+import { craftRatings } from "./craftRatings";
+import { computeThreeRegionScale, statHeatColor, threeRegionNorm } from "./menuChrome";
+import { allCrafts, craftOf, craftSocketStartingAmmo, type CraftKind } from "../sim/crafts";
 import { playerLoadoutFromSockets, COUNTERMEASURES, craftCountermeasure } from "../sim/combat";
 import { WORLD } from "../worldgen/dims";
 
@@ -25,6 +29,7 @@ const portraits: Partial<Record<CraftKind, string>> = {
   viper: "viper-cinematic-v2",
 };
 const art = (kind: CraftKind) => (portraits[kind] ? "/artwork/crafts/" + portraits[kind] + ".png" : "/menu-splash.png");
+const lock = '<svg class="lock" role="img" aria-label="Locked" viewBox="0 0 20 22"><path d="M5 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill="currentColor" fill-rule="evenodd" d="M2 9h16v12H2zM9 13v5h2v-5z"/></svg>';
 const clock = (seconds: number) => Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 const stars = (m: number) => [1, 2, 4].map((b) => (m & b ? "★" : "☆")).join("");
 const num = (i: number) => String(i + 1).padStart(2, "0");
@@ -43,17 +48,14 @@ function voice(body: string) {
 const chart = (id: string) => `style="--map:url('/artwork/${id}-chart.png')"`;
 function levelPage(page: CampaignPage, level: Difficulty) {
   const reset = page === "reset",
-    start = page === "new",
-    d = DIFFICULTIES[level];
+    start = page === "new";
   const choice = levels
     .map((id, i) => {
       const l = DIFFICULTIES[id];
-      const bars = [0, 1, 2, 3]
-        .map((n) => `<i style="height:${9 + n * 5}px;opacity:${n <= i ? 1 : 0.18}"></i>`)
-        .join("");
       return button(
         "level:" + id,
-        `<span class="bars">${bars}</span><h3>${l.name}</h3><span class="small">${Math.round(l.damage * 100)}% damage &nbsp; / &nbsp; ${l.guards} guards</span>`,
+        `<span class="patch" style="background-position:${i % 2 * 100}% ${i > 1 ? 100 : 0}%"></span>
+        <span class="fill"><h3>${l.name}</h3><span class="small">${l.hint}</span></span><span class="selectMark" aria-hidden="true">${level === id ? "◆" : "◇"}</span>`,
         "choice",
         level === id
       );
@@ -67,14 +69,7 @@ function levelPage(page: CampaignPage, level: Difficulty) {
   )}
   <div class="stack"><small>${reset ? "Replace campaign" : start ? "New campaign" : "Campaign settings"}</small><h2>Choose difficulty</h2>
   <div class="stack fill" style="gap:9px">${choice}</div>
-  <div class="stats box" style="padding:13px 16px">${[
-    ["Shot power", d.damage],
-    ["Tracking", d.seeker],
-    ["Armor", d.armor],
-  ]
-    .map(([name, v]) => `<div><small>${name}</small><strong>${Math.round(Number(v) * 100)}%</strong></div>`)
-    .join("")}</div>
-  <p style="min-height:52px">${d.hint}</p></div></section>
+  </div></section>
   ${footer(start ? "Main menu" : "Sector map", reset ? '<span class="warn">Erase all campaign progress, medals and unlocks?</span>' : '<span class="mute">Change difficulty between missions.</span>', "accept", reset ? "Erase & restart" : start ? "Start campaign  ›" : "Apply changes")}`;
 }
 
@@ -95,19 +90,19 @@ function sector(save: CampaignSave, f: CampaignFlight) {
     m = medalsFor(save, i);
   const offset = sector * 7,
     done = cleared(save);
-  const tabs = SECTORS.map((s, j) =>
-    j === sector
-      ? button("sector", num(j) + " · " + s.name, "", true)
-      : `<button disabled>${s.name} / ${done >= 7 * j ? "Unlocked" : "Beat " + SECTORS[j - 1]!.boss}</button>`
-  ).join("");
+  const tabs = SECTORS.map((s, j) => {
+    const label = `<small>Sector ${num(j)}</small><span>${s.name}</span>`;
+    return j === sector ? button("sector", label, "", true)
+      : `<button disabled>${label}${done >= 7 * j ? "<i>SOON</i>" : lock}</button>`;
+  }).join("");
   const nodes = route
     .map(([x, y], j) => {
       const index = offset + j,
         c = CHAPTERS[index]!,
         ok = available(save, index),
         mask = medalsFor(save, index);
-      return `<button class="node ${mask ? "done" : ""}" data-action="node:${index}" style="left:${x}%;top:${y}%" ${ok ? 'aria-pressed="' + (i === index) + '"' : "disabled"}>${num(j)}
-      <span class="cap">${c.title}${mask ? "<i>" + stars(mask) + "</i>" : ""}</span></button>`;
+      return `<button class="node ${mask ? "done" : ""}" data-action="node:${index}" style="--index:${j};left:${x}%;top:${y}%" ${ok ? 'aria-pressed="' + (i === index) + '"' : "disabled"}>${ok ? num(j) : lock}
+      <span class="cap">${ok ? "" : num(j) + " · "}${c.title}${mask ? "<i>" + stars(mask) + "</i>" : ""}</span></button>`;
     })
     .join("");
   const best = save.records[chapter.id]?.[f.difficulty];
@@ -123,7 +118,7 @@ function sector(save: CampaignSave, f: CampaignFlight) {
     ${hero(mission.intended, "", "fill")}
     <p>${mission.map.profile!.design!.briefing}</p>
     <div class="small row between"><span>Par &nbsp; ${clock(mission.par)}</span><span>${best ? "Best " + clock(best.best) : "No time"} · ${DIFFICULTIES[f.difficulty].name}</span></div>
-    <div class="rule"><small>${m ? "Available aircraft" : "Completion unlock"}</small><h3>${m ? craftOf(f.craft).name : chapter.reward ? craftOf(chapter.reward).name : "Green Line paint"}</h3></div>
+    <div class="rule"><small>${m ? "Available aircraft" : lock + " Completion unlock"}</small><h3>${m ? craftOf(f.craft).name : chapter.reward ? craftOf(chapter.reward).name : "Green Line paint"}</h3></div>
     <div class="small mute">${next?.sortie ? "Next assignment · " + next.title : "Sector clear · Dust Belt missions in development"}</div>
     </div></section>${footer("Main menu", button("reset", "New campaign", "link danger") + button("difficulty", DIFFICULTIES[f.difficulty].name + " ▾") + button("hangar", "Hangar"), "briefing", m ? "Replay briefing  ›" : "Briefing  ›")}`;
 }
@@ -146,10 +141,10 @@ function tactical(c: Chapter) {
   }
   return `<div class="chart tactical fill ${c.id}" ${chart(c.id)}><span class="maptitle">Tactical chart &nbsp; / &nbsp; ${c.theater}</span><span class="north">▲ N</span>
     <div class="plot">${pins
-      .map(([id, label, type]) => {
+      .map(([id, label, type], index) => {
         const p = plan.anchors[id!]!;
         if (!("x" in p)) return "";
-        return `<div class="pin ${type} ${p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards" ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
+        return `<div class="pin ${type} ${p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards" ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="--index:${index};left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
       })
       .join("")}</div></div>`;
 }
@@ -177,21 +172,32 @@ function hangarPage(save: CampaignSave, f: CampaignFlight) {
     a = craftOf(f.craft),
     kit = playerLoadoutFromSockets(a.sockets);
   const next = CHAPTERS.slice(cleared(save)).find((c) => c.reward);
+  const record = careerOf(lifetimeStats()).crafts.get(f.craft);
+  const roster = allCrafts();
+  const ratings = craftRatings.map(({label, value, fmt}) => {
+    const raw = value(a);
+    const count = Math.max(1, Math.round(threeRegionNorm(raw, computeThreeRegionScale(roster.map(value)))));
+    const cells = Array.from({ length: 10 }, (_, i) =>
+      i < count ? `<i style="background:#${statHeatColor(i / 9).toString(16).padStart(6, "0")}"></i>` : "<i></i>"
+    ).join("");
+    return `<span class="rating">${label}<span class="meter">${cells}</span><b>${fmt(raw)}</b></span>`;
+  }).join("");
   const rows = kit
     .map((w, i) => {
       const ammo = craftSocketStartingAmmo(w.ammo, a, i);
-      return `<div class="loadout"><b>${i + 1}</b><span>${w.fullName}</span><span>${Number.isFinite(ammo) ? ammo : "∞"}</span></div>`;
+      return `<button class="loadout" data-action="inspect:${i}"><b>${i + 1}</b><span>${w.fullName}</span><span>${Number.isFinite(ammo) ? ammo : "∞"}</span><b>›</b></button>`;
     })
     .join("");
   return `<section class="columns hangar"><div class="stack">
     <nav>${fleet.map((k) => (validFlight(save, { ...f, craft: k }) ? button("craft:" + k, craftOf(k).name, "", k === f.craft) : "")).join("")}</nav>
     ${hero(f.craft, `<small>${a.role}</small><h1>${a.name}</h1>`, f.paint)}
     <p>${a.description}</p>
-    <small class="rule">${next ? "Unlock " + craftOf(next.reward!).name + " · Complete " + next.title : "All aircraft assigned"}</small>
+    <button class="career" data-action="inspect:preview"><b>Career stats ›</b><span>${record?.started ?? 0} flights</span><span>${record?.kills ?? 0} kills</span><span>${clock(record?.timeFlown ?? 0)} flown</span></button>
+    <small class="rule">${next ? lock + " Unlock " + craftOf(next.reward!).name + " · Complete " + next.title : "All aircraft assigned"}</small>
     </div><div class="box stack between"><div class="row between"><h2>Hangar</h2><small>${fleet.length} / 19 craft</small></div>
-    <div class="stats rule"><div><small>Armor</small><strong>${a.health}</strong></div><div><small>Speed · m/s</small><strong>${a.maxSpeed}</strong></div><div><small>Ceiling · m</small><strong>${a.maxAgl}</strong></div></div>
-    <div><span class="eyebrow">Standard loadout &nbsp; / &nbsp; ammo</span>${rows}<div class="loadout"><b>F</b><span>${COUNTERMEASURES[craftCountermeasure(a.countermeasure)].name}</span></div></div>
-    <div><span class="eyebrow">Airframe paint</span><nav>${button("paint:standard", "Standard", "", f.paint === "standard")}${hasPaint(save) ? button("paint:sunrise", "Sunrise", "", f.paint === "sunrise") : "<small>Sunrise · Earn all 3 medals in a mission</small>"}${cleared(save) >= 6 ? button("paint:green", "Green Line", "", f.paint === "green") : ""}</nav></div>
+    <button class="profile" data-action="inspect:stats"><span class="eyebrow">Flight profile · Compare ›</span>${ratings}</button>
+    <div><span class="eyebrow">Standard loadout &nbsp; / &nbsp; ammo</span>${rows}<button class="loadout" data-action="inspect:cm"><b>F</b><span>${COUNTERMEASURES[craftCountermeasure(a.countermeasure)].name}</span><span></span><b>›</b></button></div>
+    <div><span class="eyebrow">Airframe paint</span><nav>${button("paint:standard", "Standard", "", f.paint === "standard")}${hasPaint(save) ? button("paint:sunrise", "Sunrise", "", f.paint === "sunrise") : `<button disabled title="Earn all three medals in a mission">${lock} Sunrise</button>`}${cleared(save) >= 6 ? button("paint:green", "Green Line", "", f.paint === "green") : `<button disabled title="Complete six missions">${lock} Green Line</button>`}</nav></div>
     </div></section>${footer("Back", '<span class="mute">Recommended · ' + craftOf(CHAPTERS[f.chapter]!.sortie!.intended).name + "</span>", "briefing", "Confirm craft  ›")}`;
 }
 
@@ -235,6 +241,6 @@ export function campaignPage(page: CampaignPage, save: CampaignSave, flight: Cam
           : page === "debrief"
             ? debrief(save, report!)
             : levelPage(page, flight.difficulty);
-  return `<main><header><div class="row"><svg class="emblem" viewBox="0 0 72 42" fill="currentColor"><path d="M0 6h25l11 12L47 6h25l-6 7H50L36 30 22 13H6zm10 12h10l16 19 16-19h10L36 42zM30 0h12l-6 10z"/></svg><strong>OPERATION BLACK SUN</strong><small>/ ${page === "sector" ? "Sector map" : page}</small></div>
+  return `<main data-page="${page}"><header><div class="row"><svg class="emblem" viewBox="0 0 72 42" fill="currentColor"><path d="M0 6h25l11 12L47 6h25l-6 7H50L36 30 22 13H6zm10 12h10l16 19 16-19h10L36 42zM30 0h12l-6 10z"/></svg><strong>OPERATION BLACK SUN</strong><small>/ ${page === "sector" ? "Sector map" : page}</small></div>
     <nav><span class="save"></span><small>ESC &nbsp; BACK</small></nav></header>${content}</main>`;
 }

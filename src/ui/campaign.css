@@ -234,36 +234,23 @@ button.link {
   gap: 17px;
   text-align: left;
   flex: 1;
+  padding: 6px 16px 6px 8px;
+  text-transform: none;
+  letter-spacing: 0;
 }
-.choice h3 {
-  width: 139px;
-}
-.bars {
-  display: flex;
-  gap: 4px;
-  align-items: end;
-}
-.bars i {
-  width: 6px;
-  background: currentColor;
+.choice .small {
+  color: var(--muted);
   display: block;
+  margin-top: 4px;
+  line-height: 1.15;
 }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+.patch {
+  width: 76px;
+  height: 76px;
+  background: url("/artwork/difficulty-patches.png") 0 0 / 200% 200%;
+  clip-path: polygon(50% 4%,90% 15%,90% 55%,82% 73%,50% 96%,18% 73%,10% 55%,10% 15%);
 }
-.stats strong {
-  display: block;
-  font:
-    29px "Black Ops One",
-    Impact,
-    sans-serif;
-}
-.stats small {
-  font-size: 13px;
-  letter-spacing: 1px;
-}
+.selectMark { font-size: 22px; }
 .chart {
   overflow: hidden;
   position: relative;
@@ -307,7 +294,7 @@ button.link {
   text-align: center;
   font-size: 15px;
 }
-.chart svg {
+.chart > svg {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -319,8 +306,30 @@ button.link {
   gap: 8px;
 }
 .sectors button {
-  padding: 12px 8px;
+  padding: 8px 16px;
+  text-align: left;
+  font-size: 20px;
 }
+.sectors small {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.sectors [aria-pressed] small { color: var(--gold); }
+.lock {
+  display: inline-block;
+  width: 0.95em;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+.sectors .lock, .sectors i {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+}
+.sectors i { font-size: 12px; }
+.node:disabled { background: #131913; border-color: #958f79; }
 .route {
   display: grid;
   grid-template-columns: 1.83fr 1fr;
@@ -492,7 +501,8 @@ button.link {
   grid-template-columns: 1.18fr 1fr;
 }
 .hangar .hero {
-  height: 245px;
+  flex: 1;
+  padding: 18px;
 }
 .hangar .hero.sunrise:before {
   filter: sepia(0.74) saturate(1.8);
@@ -500,14 +510,37 @@ button.link {
 .hangar nav button {
   padding: 9px 12px;
 }
-.loadout {
+.hangar .box { padding: 17px 20px; gap: 8px; }
+.hangar .box h2 { font-size: 28px; }
+.hangar nav button { min-height: 34px; padding: 7px 10px; font-size: 15px; }
+.hangar nav button:disabled { pointer-events: auto; cursor: default; }
+.hangar .eyebrow { margin: 0 0 4px; font-size: 14px; }
+.career, .rating, .loadout {
   display: grid;
-  grid-template-columns: 34px 1fr auto;
   align-items: center;
-  min-height: 35px;
-  border-bottom: 1px solid var(--line);
-  font-size: 17px;
 }
+.career {
+  grid-template-columns: auto auto auto auto;
+  padding: 9px;
+  font-size: 15px;
+}
+.career b, .loadout b { color: var(--gold); }
+.profile { padding: 8px 12px; text-align: left; }
+.rating { grid-template-columns: 104px 1fr 66px; font-size: 14px; line-height: 19px; }
+.rating b { text-align: right; }
+.meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.meter i { height: 8px; border-radius: 2px; background: #393931; }
+.loadout {
+  width: 100%;
+  grid-template-columns: 26px 1fr auto 20px;
+  text-align: left;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--line);
+  padding: 4px 6px;
+  font-size: 15px;
+}
+.loadout b:last-child { text-align: right; }
 .result {
   display: grid;
   grid-template-columns: 1.02fr 1fr 1.18fr;
@@ -561,13 +594,41 @@ footer .mute {
   font-size: 15px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  section {
-    animation: enter 0.16s ease-out;
+  main:not(.refresh) :is(section > .stack > *, .choice, .result > *, .objectives > *, .voice p, footer) {
+    animation: reveal 340ms cubic-bezier(.2,.7,.2,1) backwards;
+    animation-delay: var(--delay, 0ms);
   }
-  @keyframes enter {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
+  section > .stack > :nth-child(2) { --delay: 70ms; }
+  section > .stack > :nth-child(3) { --delay: 150ms; }
+  section > .stack > :nth-child(n+4) { --delay: 215ms; }
+  .choice:nth-child(2), .result > :nth-child(2) { --delay: 110ms; }
+  .choice:nth-child(3), .result > :nth-child(3) { --delay: 180ms; }
+  .choice:nth-child(4) { --delay: 250ms; }
+  .voice p { --delay: 120ms; }
+  .voice p + p { --delay: 200ms; }
+  .objectives > :nth-child(2) { --delay: 230ms; }
+  .objectives > :nth-child(3) { --delay: 290ms; }
+  .objectives > :nth-child(4) { --delay: 350ms; }
+  .objectives > :nth-child(5) { --delay: 410ms; }
+  .objectives .bonus { --delay: 470ms; }
+  section > .stack > .craft { --delay: 520ms; }
+  footer { --delay: 240ms; }
+  main:not(.refresh) .chart:before {
+    animation: chart-in 660ms ease-out backwards;
   }
+  main:not(.refresh) :is(.node, .pin) {
+    animation: acquire 220ms ease-out backwards;
+    animation-delay: calc(110ms + 55ms * var(--index));
+  }
+  main[data-page="briefing"] .tactical::after {
+    animation: sweep 800ms ease-out;
+  }
+  main[data-page="briefing"] footer { --delay: 530ms; }
+  @keyframes sweep {
+    from { background-position: 0 0, 0 0, 0 0; opacity: 0; }
+    to { background-position: 52px 0, 0 52px, 0 0; opacity: 1; }
+  }
+  @keyframes chart-in { from { transform: scale(1.07); opacity: .25; } }
+  @keyframes acquire { from { opacity: 0; scale: .65; } }
+  @keyframes reveal { from { opacity: 0; translate: 0 10px; } }
 }

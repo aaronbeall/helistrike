@@ -7,7 +7,6 @@ import {
 } from "../sim/combat";
 import {
   allCrafts,
-  craftAgility,
   craftLoadoutParts,
   craftOf,
   craftPreviewFitScale,
@@ -19,7 +18,7 @@ import { MAP_SHAPES } from "../worldgen/shape";
 import { LANDFORM_KINDS } from "../worldgen/landforms";
 import { FOLIAGE_MAX, OBJECTIVE_SITINGS } from "../worldgen/world";
 import { TERRAIN_THEME_IDS, themeOf } from "../worldgen/theme";
-import { craftFirepowerRating } from "../sim/remote";
+import { craftRatings } from "../ui/craftRatings";
 import { installRigHotkeys, rigsAnyOpen } from "../rigs/rigs";
 import { ensureExhaustGlow } from "../art/sprites";
 import {
@@ -507,18 +506,7 @@ export class MenuScene extends Phaser.Scene {
     // FIREPOWER uses craftFirepowerRating (ammoScale, boosted by standout burst weapons) rather
     // than raw burst — see its own doc comment for why a pure weapon-burst number misjudged
     // Gunship/Little Bird.
-    const statDefs = [
-      { label: "SPEED", max: Math.max(...crafts.map((c) => c.maxSpeed)), value: (c: (typeof crafts)[number]) => c.maxSpeed, fmt: (v: number) => Math.round(v).toString() },
-      { label: "AGILITY", max: 1, value: (c: (typeof crafts)[number]) => craftAgility(c), fmt: (v: number) => v.toFixed(2) },
-      { label: "SIZE", max: Math.max(...crafts.map((c) => c.sizeM)), value: (c: (typeof crafts)[number]) => c.sizeM, fmt: (v: number) => `${Math.round(v)}m` },
-      { label: "ARMOR", max: Math.max(...crafts.map((c) => c.health)), value: (c: (typeof crafts)[number]) => c.health, fmt: (v: number) => Math.round(v).toString() },
-      {
-        label: "FIREPOWER",
-        max: Math.max(...crafts.map((c) => craftFirepowerRating(c))),
-        value: (c: (typeof crafts)[number]) => craftFirepowerRating(c),
-        fmt: (v: number) => v.toFixed(2),
-      },
-    ];
+    const statDefs = craftRatings;
     // Every bar fills on a three-region scale (see computeThreeRegionScale/threeRegionNorm's doc
     // comments) rather than plain linear-against-max: a handful of outlier craft can't stretch or
     // compress where the typical craft land, since the low/high tails are capped off into the
