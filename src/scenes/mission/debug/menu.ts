@@ -23,7 +23,7 @@ const DEBUG_MENU_ITEMS = [
   { action: "sideView", label: "Side view", shortcut: "J" },
   { section: "RENDERING" },
   { action: "terrainMesh", label: "Terrain mesh" },
-  { action: "fx", label: "Post FX", shortcut: "O" },
+  { action: "fx", label: "Post FX", shortcut: "U" },
   { section: "TOOLS" },
   { action: "relief", label: "Terrain editor", shortcut: "B" },
   { action: "camera", label: "Camera…" },

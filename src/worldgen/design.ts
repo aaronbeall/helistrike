@@ -1,3 +1,4 @@
+import type { CraftKind } from "../sim/crafts";
 import type { Settlement } from "./settlements";
 import type { HvSpec, Spawn } from "./world";
 import { SCALE, TEX, WORLD } from "./dims";
@@ -14,37 +15,63 @@ export interface Group {
   kind: UnitKind;
   count?: number;
   scaleGuards?: boolean;
+  mount?: "arty" | "aa" | "sam";
   formation?: "line" | "column" | "ring";
   spacing?: number;
   angle?: number;
   reserve?: boolean;
   route?: string[];
 }
-export type Objective = { id: string; label: string; after?: string; limit?: number } & (
-  | { type: "destroy" | "intercept"; group: string }
-  | { type: "hold" | "enter" | "clear"; at: string; radius: number; seconds?: number; maxAgl?: number }
+export type Objective = {
+  id: string;
+  label: string;
+  after?: string;
+  limit?: number;
+  boss?: boolean;
+  escort?: boolean;
+  advance?: string;
+  board?: number;
+} & (
+  | { type: "destroy"; group: string; also?: string[] }
+  | { type: "intercept"; group: string }
+  | { type: "hold" | "land" | "enter" | "clear"; at: string; radius: number; seconds?: number; maxAgl?: number }
 );
 export type Trigger = {
   when:
     | { bonus: boolean }
-    | { objective: string }
+    | { objective: string; nearGroup?: { id: string; radius: number } }
     | { dead: string }
     | { enter: string; radius: number }
     | { time: number }
     | { timer: string };
   radio?: string;
+  urgent?: boolean;
+  radioDelay?: number;
+  craftRadio?: Partial<Record<CraftKind, string>>;
   spawn?: string;
   timer?: { id: string; seconds: number };
 };
 export interface Design {
+  commander?: boolean;
+  powerLines?: string[][];
+  airbase?: { guards: string[] };
+  chapter?: string;
   title: string;
   briefing: string;
   anchors: Record<string, Anchor>;
   start: string;
-  stamps: { at: string; radius: number; flatten?: boolean; clearBuildings?: boolean; foliage?: number }[];
+  stamps: {
+    at: string;
+    radius: number;
+    feather?: number;
+    flatten?: boolean;
+    clearBuildings?: boolean;
+    foliage?: number;
+  }[];
   groups: Group[];
   objectives: Objective[];
   triggers: Trigger[];
+  protectCivilians?: boolean;
   bonus?: { group: string; before: string; label: string };
   defense?: { base: string; entries: string[]; interval: number; breachRadius: number };
 }
@@ -115,6 +142,7 @@ export function layOut(
   for (const stamp of plan.stamps) {
     const p = resolve(stamp.at),
       r = stamp.radius;
+    if (stamp.feather != null && !(stamp.feather >= 0 && stamp.feather <= WORLD)) throw Error("Invalid stamp feather");
     if (stamp.foliage != null && !(stamp.foliage >= 0 && stamp.foliage <= 1))
       throw Error("Foliage fraction must be 0 to 1");
     if (!(r > 0 && r <= WORLD)) throw Error("Invalid stamp radius");
@@ -135,7 +163,8 @@ export function layOut(
           if (d <= r) throw Error(stamp.at + " overlaps water");
           continue;
         }
-        const t = Math.min(1, (r + 32 - d) / 32);
+        const blend = Math.min(1, (r + 32 - d) / 32);
+        const t = stamp.feather ? blend * blend * (3 - 2 * blend) : blend;
         height[j] += (height[center]! - height[j]!) * t;
         raw[j] += (raw[center]! - raw[j]!) * t;
       }
@@ -145,11 +174,11 @@ export function layOut(
     if (!g.id || placements[g.id] || !Number.isInteger(g.count ?? 1) || (g.count ?? 1) < 1 || (g.count ?? 1) > 256)
       throw Error("Invalid group " + g.id);
     const list: Spawn[] = (placements[g.id] = []);
-    const objective = plan.objectives.find((o) => "group" in o && o.group === g.id);
+    const objective = plan.objectives.find((o) => "group" in o && (o.group === g.id || (o.type === "destroy" && o.also?.includes(g.id))));
     for (const id of g.route ?? []) resolve(id);
     for (let i = 0; i < (g.count ?? 1); i++) {
       const p = position(g, resolve(g.at), i);
-      list.push({ ...p, kind: g.kind, angle: g.angle, hv: objective?.id, group: g.id });
+      list.push({ ...p, kind: g.kind, mount: g.mount, angle: g.angle, hv: objective?.id, group: g.id });
     }
     if (!g.reserve) spawns.push(...list);
   }

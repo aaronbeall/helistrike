@@ -1,6 +1,6 @@
 import type { CraftKind } from "../sim/crafts";
 import type { TestMap } from "./testMaps";
-import { FIRST_LIGHT, LOW_AND_FAST } from "./designedMaps";
+import { GREEN_LINE } from "./greenLine";
 
 export const DIFFICULTIES = {
   recruit: {
@@ -53,6 +53,7 @@ export interface Chapter {
     par: number;
     briefing: string[];
     objectives: string[];
+    steps: string[][];
     bonus: string;
     intel: string;
     next: string;
@@ -66,19 +67,24 @@ export const CHAPTERS: Chapter[] = [
     theater: "River Run",
     reward: "little_bird",
     sortie: {
-      map: FIRST_LIGHT,
-      intended: "apache",
-      par: 45,
+      map: GREEN_LINE[0]!,
+      intended: GREEN_LINE[0]!.craft,
+      par: 125,
       briefing: [
-        "Our relief flight is holding west of the river. Vanta lit up the valley with a radar dish and two mobile launchers.",
-        "Take out all three. If you hit the relay tower first, the radar crew can’t call in armor.",
-        "Keep the ridge between you and the southern battery until you’re ready to strike.",
+        "Two medical helicopters are waiting upriver. Missile crews have the crossing covered. You’re going in first.",
+        "The river ravine west of the tanks offers cover. If you cut power at the gold star before hitting the dish, their tanks won’t get the call.",
       ],
-      objectives: ["Destroy the radar dish", "Eliminate both SAM vehicles"],
-      bonus: "Destroy the relay before the radar",
+      objectives: [
+        "Destroy supply trucks",
+        "Destroy the tank column",
+        "Destroy the SAMs and radar site",
+        "Land at home base",
+      ],
+      steps: [["scouts"], ["column"], ["south", "station", "north"], ["pad"]],
+      bonus: "Destroy the power relay before the radar",
       intel:
-        "Approach from the west. The gold ring marks the relay southeast of the pad. Press F to flare when a missile tracks you.",
-      next: "The relief flight is through. We traced the last transmission to an officer at Autumn Lakes.",
+        "Space to lift off. Point the mouse to turn. W/S move forward and back, A/D strafe. Press R to replay radio.",
+      next: "The relief flight made it. Their intercept points to an officer at Autumn Lakes.",
     },
   },
   {
@@ -87,25 +93,119 @@ export const CHAPTERS: Chapter[] = [
     theater: "Autumn Lakes",
     reward: "cobra",
     sortie: {
-      map: LOW_AND_FAST,
-      intended: "little_bird",
-      par: 30,
+      map: GREEN_LINE[1]!,
+      intended: GREEN_LINE[1]!.craft,
+      par: 140,
       briefing: [
-        "The officer who signed off on those batteries is leaving his hilltop post. We have ninety seconds before his pickup arrives.",
-        "Cross the ridge low and find him among the trees. The Little Bird’s fixed guns fire where the nose points.",
-        "His escort carries the convoy manifest. Bring down their truck before you take your shot.",
+        "Two listening posts picked up the officer’s handset. Get under the canopy to collect their recordings.",
+        "Once we triangulate, he’ll have 75 seconds to escape. His escort truck carries a convoy manifest.",
       ],
-      objectives: ["Eliminate the officer within 90 seconds"],
-      bonus: "Destroy the escort truck first",
-      intel: "Use the valley to the south. The officer will run for cover if he sees you.",
-      next: "We have the convoy route. The column is heading for a bridge upriver.",
+      steps: [["listen", "east"], ["post", "exfil"], ["pad"]],
+      objectives: ["Trace both signals below 12 m", "Eliminate the officer and hand off intel", "Return to base"],
+      bonus: "Hit the truck before the officer",
+      intel: "Hold Shift over each receiver. The Little Bird fires along its nose.",
+      next: "We have the convoy route. Two columns are moving on a river town.",
     },
   },
-  { id: "s1m3", title: "Bridge Out", theater: "River Run", reward: "blackhawk" },
-  { id: "s1m4", title: "Dustoff", theater: "Autumn Lakes", reward: "chinook" },
-  { id: "s1m5", title: "Heavy Lift", theater: "Coastal Strike", reward: "osprey" },
-  { id: "s1m6", title: "Island Hopper", theater: "Island Chain" },
-  { id: "s1m7", title: "Ironclad", theater: "Coastal Strike", reward: "viper" },
+  {
+    id: "s1m3",
+    title: "Bridge Out",
+    theater: "River Run",
+    reward: "blackhawk",
+    sortie: {
+      map: GREEN_LINE[2]!,
+      intended: GREEN_LINE[2]!.craft,
+      par: 155,
+      briefing: [
+        "The bridge is out. Civilians are trapped at the town gate. Blinding the traffic radar will flush out the column.",
+        "Once the tanks go down, a second column will race for the gate. Hit the vehicles first. The depot can wait.",
+      ],
+      steps: [["dish", "column", "west"], ["depot", "town"], ["pad"]],
+      objectives: ["Destroy radar and stop both columns", "Hit the depot and signal the buses", "Return to base"],
+      bonus: "No civilian losses",
+      intel: "Each marker tracks a surviving vehicle. Use short bursts near the town.",
+      next: "The last bus made it out. We just lost contact with a rescue flight over the lakes.",
+    },
+  },
+  {
+    id: "s1m4",
+    title: "Dustoff",
+    theater: "Autumn Lakes",
+    reward: "chinook",
+    sortie: {
+      map: GREEN_LINE[3]!,
+      intended: GREEN_LINE[3]!.craft,
+      par: 165,
+      briefing: [
+        "Two pilots are down on the southwest shore. Their medics drifted east. Silence the jammer to pick up the beacons.",
+        "The pilots are waving us in, but the ridge is crawling with troops. Clear a path before you descend.",
+      ],
+      steps: [["signal"], ["crash", "rescue"], ["pad"]],
+      objectives: ["Silence the jammer", "Board two pilots and three medics", "Deliver all five to base"],
+      bonus: "Destroy the tower before the jammer",
+      intel: "Slow below 22 m/s inside each beacon and hold Shift. At 11 m the crew boards immediately.",
+      next: "The crew saw armor gathering near the port. Get the ground team ready.",
+    },
+  },
+  {
+    id: "s1m5",
+    title: "Heavy Lift",
+    theater: "Coastal Strike",
+    reward: "osprey",
+    sortie: {
+      map: GREEN_LINE[4]!,
+      intended: GREEN_LINE[4]!.craft,
+      par: 190,
+      briefing: [
+        "The port is our only way to supply the islands. Your Chinook carries two armed Humvees.",
+        "Clear the northern defenses, deploy on the inland approach and cover the advance. We need one truck alive on the docks.",
+      ],
+      steps: [["tower", "aa"], ["drop"], ["depot", "port", "pad"]],
+      objectives: ["Destroy the tower and SAM", "Deploy and cover a Humvee", "Bomb the bunker, secure port and return"],
+      bonus: "Hit the lookout before the tower",
+      intel: "Select HUMVEE and click low over dry land. Cover the advance to the docks.",
+      next: "Our trucks hold the docks. The Osprey has clearance to cross.",
+    },
+  },
+  {
+    id: "s1m6",
+    title: "Island Hopper",
+    theater: "Island Chain",
+    sortie: {
+      map: GREEN_LINE[5]!,
+      intended: GREEN_LINE[5]!.craft,
+      par: 155,
+      briefing: [
+        "Five outposts are keeping our supply boats bottled up. Start west and work around the chain.",
+        "The patrol boats are hunting in the gaps. Use the islands for cover and save ammunition for command.",
+      ],
+      steps: [["west", "channel", "south", "aa", "east", "central"], ["pad"]],
+      objectives: ["Locate the fleet and destroy five positions", "Return to the northwest pad"],
+      bonus: "Hit radar before the west outpost",
+      intel: "The longest crossing is from the west outpost to the southern hangar. Watch both flanks.",
+      next: "The bunker held a fleet chart. Ironclad is anchored in the bay.",
+    },
+  },
+  {
+    id: "s1m7",
+    title: "Ironclad",
+    theater: "Coastal Strike",
+    reward: "viper",
+    sortie: {
+      map: GREEN_LINE[6]!,
+      intended: GREEN_LINE[6]!.craft,
+      par: 185,
+      briefing: [
+        "The dreadnought is directing fire from beyond the headland. Cut its shore network to force it into the bay.",
+        "Each destroyed turret takes a weapon offline. Strip all four mounts, then finish the exposed engine.",
+      ],
+      steps: [["west", "east", "relay", "dock"], ["ship"], ["ship"]],
+      objectives: ["Hit radar and uplink, tap cable, destroy HQ", "Disable four turrets", "Destroy the engine core"],
+      bonus: "Hit the lookout before the radar",
+      intel: "Save heavy weapons for the ship. Use the coast to break contact between passes.",
+      next: "Green Line secured. The Viper is yours. Our next operation is in the Dust Belt.",
+    },
+  },
   { id: "s2m1", title: "Sand Curtain", theater: "Desert Flats", reward: "warthog" },
   { id: "s2m2", title: "Can Opener", theater: "Golden Scar", reward: "lightning_ii" },
   { id: "s2m3", title: "Shell Game", theater: "Desert Flats", reward: "gunship" },

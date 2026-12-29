@@ -49,7 +49,7 @@ export class RemoteStatusHud {
     if (!this.s.camera.mapView && !this.s.over) {
       const piloted = this.s.remoteFleet.pilotingRemote();
       for (const r of this.s.remotes) {
-        if (!r.spec.ai || r === piloted || r.detonate || !r.aiStatus) continue;
+        if (r.post || !r.spec.ai || r === piloted || r.detonate || !r.aiStatus) continue;
         const name = (r.spec.craftLook ? craftOf(r.spec.craftLook).name : r.spec.kind).toUpperCase();
         (r.aiAnchor === "mouse" ? mouse : host).push({ name: `${name} · `, state: r.aiStatus });
       }

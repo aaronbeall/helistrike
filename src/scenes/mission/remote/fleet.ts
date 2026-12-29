@@ -87,7 +87,7 @@ export class RemoteFleet {
     const slot = this.s.loadout[this.s.player.weapon];
     if (!payloadIsRemote(slot?.payload)) return undefined;
     const wantKind = slot!.payload!.remote!.kind;
-    return this.s.remotes.find((r) => !r.detonate && !r.dock && r.spec.kind === wantKind);
+    return this.s.remotes.find((r) => !r.post && !r.detonate && !r.dock && r.spec.kind === wantKind);
   }
 
   /**
@@ -397,6 +397,25 @@ export class RemoteFleet {
       const s = cap / spd;
       h.vx *= s;
       h.vy *= s;
+    }
+  }
+
+  /** Stationed Humvees use the ground escort simulation without consuming cargo slots. */
+  deployGuards(): void {
+    const layout = this.s.world.layout;
+    if (!layout?.plan.airbase) return;
+    const spec = { ...remoteSpecOf("ground_escort"), dockable: false, unlimitedLife: true };
+    for (const id of layout.plan.airbase.guards) {
+      const post = layout.points[id]!;
+      const { x, y } = post;
+      const angle = Math.atan2(y - this.s.world.spawnY, x - this.s.world.spawnX);
+      const guard: RemoteCraft = {
+        id: nextId(), spec, post, x, y, z: groundZ(this.s.world, x, y) + spec.cruiseAgl,
+        vx: 0, vy: 0, vz: 0, angle, gunAngle: angle, health: spec.health, life: spec.life,
+        lifeMax: spec.life, rotor: 0, track: 0,
+      };
+      initRemoteLoadout(guard);
+      this.s.remotes.push(guard);
     }
   }
 
@@ -862,7 +881,7 @@ export class RemoteFleet {
     if (!remoteSpecOf(kind).dockable) return reserve;
     let live = 0;
     for (const r of this.s.remotes) {
-      if (r.detonate || r.spec.kind !== kind) continue;
+      if (r.post || r.detonate || r.spec.kind !== kind) continue;
       live++;
     }
     return reserve + live;
@@ -944,7 +963,7 @@ export class RemoteFleet {
       n++;
     }
     for (const r of this.s.remotes) {
-      if (r.detonate || r.spec.kind !== spec.kind) continue;
+      if (r.post || r.detonate || r.spec.kind !== spec.kind) continue;
       sum += Phaser.Math.Clamp(r.life / lifeMax, 0, 1);
       n++;
     }
@@ -959,7 +978,7 @@ export class RemoteFleet {
     let sum = 0;
     for (const b of this.bayRoster(slot)) sum += Phaser.Math.Clamp(b.health / max, 0, 1);
     for (const r of this.s.remotes) {
-      if (r.detonate || r.spec.kind !== spec.kind) continue;
+      if (r.post || r.detonate || r.spec.kind !== spec.kind) continue;
       sum += Phaser.Math.Clamp(r.health / max, 0, 1);
     }
     return sum;

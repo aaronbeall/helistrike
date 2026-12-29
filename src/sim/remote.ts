@@ -220,6 +220,7 @@ export interface EscortNav {
 }
 
 export interface RemoteCraft {
+  post?: { x:number; y:number };
   id: number;
   spec: RemoteSpec;
   x: number;

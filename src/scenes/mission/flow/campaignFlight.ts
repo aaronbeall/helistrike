@@ -1,6 +1,6 @@
 import { DIFFICULTIES, CHAPTERS } from "../../../catalog/campaign";
 import { finishFlight } from "../../../persist/campaignStore";
-import type { CampaignFlight, Debrief } from "../../../sim/campaign";
+import { paintTint, type CampaignFlight, type Debrief } from "../../../sim/campaign";
 import { isNeutral } from "../../../sim/roster";
 import type { Unit } from "../../../sim/combat";
 import type { MissionScene } from "../../missionScene";
@@ -19,7 +19,7 @@ export class CampaignSortie {
     this.tuning = DIFFICULTIES[flight.difficulty];
     this.id = CHAPTERS[flight.chapter]!.id;
     this.par = CHAPTERS[flight.chapter]!.sortie!.par;
-    this.tint = flight.paint === "sunrise" ? 0xffb163 : undefined;
+    this.tint = paintTint(flight.paint);
   }
   scale(units: readonly Unit[]): void {
     if (this.tuning.armor === 1) return;

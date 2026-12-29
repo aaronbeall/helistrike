@@ -24,6 +24,7 @@ import { bedZ, groundZ, worldToScreen, cameraPointVisible, castZ, isDeepWater, i
 import { themeOf, underwaterTint } from "../../../worldgen/theme";
 import { ENVIRONMENT, UNKNOWN_WEAPON } from "../../../sim/stats";
 import type { DamageSource, StatBy } from "../flow/missionStats";
+import { segmentDamage } from "../../../sim/fortifiedHull";
 import type { MissionScene } from "../../missionScene";
 
 function hitSimParticleFx(dmg: number): { n: number; spd: number; size: number } {
@@ -1772,6 +1773,7 @@ export class Projectiles {
 
   /** `by`: the player-side weapon / craft / controller responsible (stats + kill credit); omit for enemy / environmental damage. */
   hurt(u: Unit, dmg: number, fromBlast = false, by?: StatBy, ox?: number, oy?: number, oz?: number): void {
+    if (u.disabledGuns != null) dmg = segmentDamage(u, dmg);
     if (by) this.s.stats.dealt(by, u, Math.min(dmg, Math.max(0, u.health)), ox, oy, oz);
     u.health -= dmg;
     if (u.health <= 0) {

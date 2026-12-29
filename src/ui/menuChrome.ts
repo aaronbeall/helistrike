@@ -173,7 +173,7 @@ export function createControlLegend(
   craft: CraftSpec = craftOf()
 ): Phaser.GameObjects.GameObject[] {
   const objects: Phaser.GameObjects.GameObject[] = [];
-  const controlW = panelW / 9;
+  const controlW = panelW / 10;
   const x0 = -panelW / 2;
   const controlX = (i: number) => x0 + i * controlW + controlW / 2;
   const orbit = craftControlScheme(craft) === "orbit";
@@ -242,6 +242,8 @@ export function createControlLegend(
   label(7, "THERMAL VISION");
   keycap(controlX(8), iconY, "H", 30, 26);
   label(8, "HELP / TIPS");
+  keycap(controlX(9), iconY, "O", 30, 26);
+  label(9, "OBJECTIVES");
   return objects;
 }
 

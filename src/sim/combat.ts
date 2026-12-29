@@ -568,6 +568,7 @@ export interface Unit {
   turretOmegas?: number[];
   /** Seconds until the next stun zap overlay stamp. */
   stunZapT?: number;
+  disabledGuns?: number;
   parts?: PartMount[];
   missileCd?: number;
   missileSide?: number;

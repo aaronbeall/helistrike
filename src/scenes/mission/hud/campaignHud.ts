@@ -1,34 +1,20 @@
+import { FlightChecklist } from "./objectiveCard";
+import { CampaignRadio } from "./campaignRadio";
 import type { MissionScene } from "../../missionScene";
 import type { DesignedMission } from "../flow/designedMission";
 import { setTextColor } from "../../../render/textStyle";
 
 /** Commander transmissions and the optional target, independent of the required objective count. */
 export class CampaignHud {
-  private panel: Phaser.GameObjects.Container;
-  private message: Phaser.GameObjects.Text;
+  readonly checklist?: FlightChecklist;
+  private comms: CampaignRadio;
+  private guide: Phaser.GameObjects.Text;
   private bonus: Phaser.GameObjects.Text;
-  private until = 0;
-  private queue: string[] = [];
   private refresh = 0;
   constructor(readonly s: MissionScene) {
+    this.comms = new CampaignRadio(s);
+    this.checklist = FlightChecklist.create(s);
     const fontFamily = "Share Tech Mono, monospace";
-    const frame = s.add.rectangle(0, 0, 502, 78, 0x0e120f, 0.94).setStrokeStyle(1, 0xb39b65, 0.7);
-    const face = s.add.image(-211, 0, "okafor").setDisplaySize(68, 68);
-    const name = s.add.text(-163, -31, "CMDR. OKAFOR   /   TALON WING", {
-      fontFamily,
-      fontSize: "13px",
-      color: "#ffc659",
-    });
-    this.message = s.add.text(-163, -10, "", {
-      fontFamily,
-      fontSize: "16px",
-      color: "#fff4d7",
-      wordWrap: { width: 404 },
-      lineSpacing: 2,
-    });
-    this.panel = s.add.container(s.scale.width / 2, 82, [frame, face, name, this.message]).setVisible(false);
-    s.adoptHud(this.panel);
-    s.markHudTree(this.panel);
     this.bonus = s.add.text(20, 70, "", {
       fontFamily,
       fontSize: "14px",
@@ -37,31 +23,59 @@ export class CampaignHud {
       padding: { x: 7, y: 4 },
     });
     s.adoptHud(this.bonus);
+    this.guide = s.add
+      .text(s.scale.width / 2, s.scale.height * 0.72, "", {
+        fontFamily,
+        fontSize: "16px",
+        color: "#9ff0dc",
+        backgroundColor: "#0e1919ec",
+        padding: { x: 12, y: 7 },
+      })
+      .setOrigin(0.5)
+      .setVisible(false);
+    s.adoptHud(this.guide);
   }
-  radio(line: string, now: number, priority = false): void {
-    if (priority) this.queue.length = 0;
-    if (!priority && this.panel.visible && this.until > now) {
-      if (this.queue.length < 2) this.queue.push(line);
-      return;
-    }
-    this.until = now + 4.6;
-    this.message.setText(line);
-    this.panel.setVisible(true);
+  radio(line: string, now: number, priority = false) {
+    this.comms.send(line, now, priority);
+  }
+  recall(now: number) {
+    this.comms.recall(now);
   }
   draw(m: DesignedMission, now: number): void {
     if (this.s.missionEndQueued || this.s.over || this.s.player.phase === "dead") {
-      this.panel.setVisible(false);
+      this.comms.hide();
+      this.checklist?.hide();
+      this.guide.setVisible(false);
       this.bonus.setVisible(false);
       return;
     }
-    if (now >= this.until && this.panel.visible) {
-      const line = this.queue.shift();
-      if (line) this.radio(line, now);
-      else this.panel.setVisible(false);
-    }
+    this.comms.draw(now);
+    this.checklist?.draw(m, now);
     if (now < this.refresh) return;
     this.refresh = now + 0.15;
+    this.guide.setVisible(false);
+    for (let i = 0; i < m.layout.plan.objectives.length; i++) {
+      const o = m.layout.plan.objectives[i]!;
+      if ((o.type !== "hold" && o.type !== "land" && !(o.type === "enter" && o.maxAgl)) || !m.active(o.id)) continue;
+      const at = m.layout.points[o.at]!,
+        p = this.s.player,
+        d = Math.hypot(p.x - at.x, p.y - at.y);
+      if (d > o.radius + 200) continue;
+      const state = m.progress[i]!;
+      const hint =
+        d > o.radius ? "MOVE IN  ·  " + Math.ceil(d - o.radius) + " m" : state.held > 0 ? "HOLD POSITION" : state.hint;
+      this.guide.setText(o.label + "   /   " + (o.type === "land" ? hint || "TOUCHDOWN" : hint)).setVisible(true);
+      break;
+    }
+    if (this.checklist) {
+      this.bonus.setVisible(false);
+      return;
+    }
     const b = m.layout.plan.bonus;
+    if (m.layout.plan.protectCivilians) {
+      this.bonus.setText(m.bonus === false ? "× CIVILIAN LOSS" : "☆ PROTECT CIVILIANS");
+      return;
+    }
     if (!b) return;
     const target = m.live(b.group);
     if (m.bonus != null || !target) {

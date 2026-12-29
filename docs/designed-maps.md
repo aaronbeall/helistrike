@@ -1,17 +1,26 @@
 # Designing and testing missions
 
-Run `npm run dev`. Choose **Story Campaign** to save progress. Choose a difficulty, select First Light in Green Line, inspect the Apache in the hangar and deploy. A win opens Low and Fast and unlocks the Little Bird for replays. Finish in under 45 seconds and take out the relay before the radar to earn all three First Light medals. Continue restores progress in the same browser profile and origin. Last Stand launches **Crossroads**. Skirmish still uses the existing generated mission setup. Press `/` on the mode menu for all test maps. Dev links also accept `&cheats=god,ammo` for exploration.
+Run `npm run dev`. Choose **Story Campaign** to save progress. Continue uses the same browser profile and origin. Use **M** for the theater map and **Shift** to descend. At the pad and rescue sites, slow below 22 m/s and descend to 11 m. Landing and rescue pickups are immediate. Press **R** to redisplay the latest radio call.
+
+Green Line has seven sorties. A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Green Line paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Green Line marks Dust Belt unlocked, with its missions still in development.
+
+For unscored testing, press `/` on the main menu or use the links below. Add `&cheats=god,ammo` for exploration.
 
 | URL query | Exercise | Success or failure |
 |---|---|---|
-| `?campaign=s1m1` | First Light · radar installation, tower, guards, two SAM vehicles, triggered armor | Destroy the radar and both SAMs in either order. Hit the relay before the radar to prevent armor arriving from the north. |
-| `?campaign=s1m2` | Low and Fast · fleeing officer | Eliminate the officer within 90 seconds. Destroy the truck first for the bonus. |
+| `?campaign=s1m1` | First Light | Destroy both trucks and the tank column, then the SAM truck, radar site (tower and dish) and final SAM tower. Return to land. The river ravine offers optional cover. Destroy the guarded relay before the dish to prevent reinforcements. |
+| `?campaign=s1m2` | Low and Fast | Trace both radio signals low, intercept the officer within 75 seconds of the fix, transfer the recording and return. |
+| `?campaign=s1m3` | Bridge Out | Blind the radar, stop both columns before the gate, destroy the depot, signal civilians and return. |
+| `?campaign=s1m4` | Dustoff | Destroy the jammer, collect two pilots and three medics and deliver them home. |
+| `?campaign=s1m5` | Heavy Lift | Break air defenses. Select HUMVEE and click over the drop site. Cover the advance, bomb the bunker, secure the port with a surviving truck and return. |
+| `?campaign=s1m6` | Island Hopper | Sweep the western base, locate the fleet over the channel and clear the rest of the chain before returning. |
+| `?campaign=s1m7` | Ironclad | Cut radar and uplink, tap the network, destroy HQ and sink the ship. Each lost gun stops firing. The final health segment is the engine. |
 | `?arena=crossroads` | Crossroads · defense, route orders, escalating waves | Protect the warehouse marked in cyan. Each breach costs a third of its original health. Tank kills score 100. Clear each wave for a 12-second break. |
 | `?test=script_range` | Signal Hill · generated town, airfield and bridge anchors, zone entry, ring reinforcements, timed radio, clearance and extraction | Approach the relay, clear the 260 m zone, then hold Shift within 60 m for 5 continuous seconds at 20 m AGL or less. The final stage allows 90 seconds. |
 | `?test=convoy` | Roadblock · two trucks following a junction and an exit | Destroy both before either reaches the east gate. |
 | `?test=fork_outpost` | Fork Outpost · painted River Fork terrain, a guarded FOB, relative positions and a return leg | Destroy the depot, then fly back within 95 m of the pad. |
 
-Dev links skip campaign progression. All six also accept `?test=<id>`. Space lifts off. M shows the theater map. After a result, R reloads the same authored mission and Esc returns to the menu.
+Dev links skip campaign progression. All eleven also accept `?test=<id>`. Space lifts off. M shows the theater map. After a result, R reloads the same authored mission and Esc returns to the menu.
 
 Use `npm run campaign:check` for progression and persistence checks and `npm run maps:check` for placement and difficulty checks. Regenerate briefing charts with `npm run campaign:charts` when terrain changes.
 
@@ -32,7 +41,7 @@ See [the catalog](../src/catalog/designedMaps.ts) for playable examples and [the
 - **anchors** names points in world units. X increases east and Y south. The terrain is 5600 by 5600. The generated `spawn` is reserved. Use `{"x":1800,"y":1200}`, `{"from":"station","dx":90,"dy":-40}` or `{"feature":"bridge","nearest":"town","index":0}`. Features include settlement kinds, shore and peak. Index counts from zero in distance order. **start** names the player anchor.
 - **stamps** clear vegetation inside a radius. Set `foliage` to the fraction to retain, `flatten` to level dry ground with a blended rim and `clearBuildings` to remove overlapping generated parts. Bridge decks are preserved. Stamps run before the terrain texture is painted.
 - **groups** place installations and forces using roster kind, unique id and anchor `at`. Optional count, spacing, angle in radians and line, column or ring formation control the spread. Ring spacing is the radius. Give ground vehicles an ordered `route` of anchor names. Reserve groups appear once when a trigger spawns them.
-- **objectives** support destroy and intercept by group, or enter, clear and hold by anchor and radius. Use `after` to require an earlier objective. A `limit` starts when the objective activates. Hold uses continuous `seconds` and optional `maxAgl`. A group must be entirely destroyed. One surviving truck reaching the final waypoint fails an intercept.
+- **objectives** support destroy and intercept by group, or enter, clear, land and hold by anchor and radius. Use `after` to require an earlier objective. A `limit` starts when the objective activates. Hold uses continuous `seconds` and optional `maxAgl`. A group must be entirely destroyed. One surviving truck reaching the final waypoint fails an intercept.
 - **triggers** fire once per sortie. Conditions use `time` since takeoff, `enter` and `radius`, `dead` group, completed `objective` or named `timer`. Actions may combine `radio`, `spawn` and `timer: {id, seconds}`. Script time follows simulation time.
 - **defense** replaces the finite objective list. Give it a single neutral building group as `base`, named approach anchors as `entries`, a wave `interval` and a `breachRadius`. The prototype cycles tank waves through the entries.
 

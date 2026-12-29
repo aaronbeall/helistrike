@@ -31,6 +31,7 @@ export interface HvSpec {
 }
 
 export interface Spawn {
+  mount?: string;
   group?: string;
   kind: UnitKind;
   x: number;
@@ -953,7 +954,11 @@ export function generateWorld(
     const keep = stamp.foliage ?? 0;
     for (let i = doodads.length - 1; i >= 0; i--) {
       const d = doodads[i]!;
-      if (Math.hypot(d.x-p.x,d.y-p.y) <= stamp.radius && rng.next() >= keep) {
+      const feather = stamp.feather ?? 0;
+      const dx=d.x-p.x, dy=d.y-p.y, edge=stamp.radius+feather;
+      if(dx*dx+dy*dy>edge*edge)continue;
+      const fade=feather?Math.max(0,(Math.hypot(dx,dy)-stamp.radius)/feather):0;
+      if (rng.next() >= keep + (1-keep)*fade) {
         doodads[i] = doodads[doodads.length-1]!;
         doodads.pop();
       }

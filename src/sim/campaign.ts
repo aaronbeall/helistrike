@@ -5,7 +5,10 @@ import type { TestMap } from "../catalog/testMaps";
 export const COMPLETE = 1,
   SPEED = 2,
   BONUS = 4;
-export type Paint = "standard" | "sunrise";
+export type Paint = "standard" | "sunrise" | "green";
+export function paintTint(p: Paint) {
+  return p === "green" ? 0xa2cc85 : p === "sunrise" ? 0xffb163 : undefined;
+}
 export interface CampaignFlight {
   chapter: number;
   difficulty: Difficulty;
@@ -69,8 +72,9 @@ export function validFlight(save: CampaignSave, f: CampaignFlight): boolean {
   return (
     available(save, f.chapter) &&
     hangar(save).includes(f.craft) &&
+    (!CHAPTERS[f.chapter]!.sortie!.map.profile!.design!.objectives.some((o) => o.escort) || f.craft === "chinook") &&
     Object.hasOwn(DIFFICULTIES, f.difficulty) &&
-    (f.paint === "standard" || (f.paint === "sunrise" && hasPaint(save)))
+    (f.paint === "standard" || (f.paint === "green" && cleared(save) >= 6) || (f.paint === "sunrise" && hasPaint(save)))
   );
 }
 export function resumeCampaign(value: unknown): CampaignSave | undefined {
@@ -100,7 +104,10 @@ export function resumeCampaign(value: unknown): CampaignSave | undefined {
   }
   if (raw.selected != null && available(save, raw.selected)) save.selected = raw.selected;
   if (raw.craft && hangar(save).includes(raw.craft)) save.craft = raw.craft;
+  if (raw.paint === "green" && cleared(save) >= 6) save.paint = "green";
   if (raw.paint === "sunrise" && hasPaint(save)) save.paint = "sunrise";
+  if (!validFlight(save, { chapter: save.selected, craft: save.craft, paint: save.paint, difficulty: save.difficulty }))
+    save.craft = CHAPTERS[save.selected]!.sortie!.intended;
   return save;
 }
 

@@ -565,8 +565,15 @@ export class RemoteAi {
     let state: EscortNavState = "PARKED";
     let goalX = drone.x;
     let goalY = drone.y;
-
-    if (target) {
+    const objective = drone.post ?? this.s.designed?.escortGoal;
+    if (objective) {
+      goalX = objective.x;
+      goalY = objective.y;
+      want = drone.angle;
+      const driving = Math.hypot(goalX - drone.x, goalY - drone.y) > 80;
+      state = driving ? "FOLLOW" : "PARKED";
+      throttle = driving ? 1 : 0;
+    } else if (target) {
       const hostTargetDist = Math.hypot(target.x - host.x, target.y - host.y) || 1;
       const bias = Phaser.Math.Clamp(spec.attackBias ?? 0.75, 0, 1);
       const centerX = host.x + (target.x - host.x) * bias;

@@ -21,6 +21,7 @@ export const SCENARIOS = [
   { id: "idle_stress", label: "Idle, cluster in a town + ~1,600 units map-wide", map: "desert_stress", ...TIMING },
   { id: "gun_stress", label: "Chain gun into the town cluster", map: "desert_stress", fire: GUN, ...TIMING },
   { id: "rockets_stress", label: "Rockets into the town cluster", map: "desert_stress", fire: ROCKETS, ...TIMING },
+  { id: "first_light", label: "First Light, Apache attack with radio and authored defenders", map: "s1m1", fire: GUN, thrust: true, ...TIMING },
   { id: "mission_idle", label: "River Run, generated forces + settlements", map: "river_run", ...TIMING },
   { id: "mission_idle_s0", label: "River Run, no settlements", map: "river_run_s0", ...TIMING },
   { id: "rockets_forest", label: "Fly across dense swamp woods, rockets into the trees ahead", map: "swamp_forest", fire: ROCKETS, thrust: true, ...TIMING },

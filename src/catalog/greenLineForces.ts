@@ -1,0 +1,184 @@
+import type { Group, Point } from "../worldgen/design";
+
+// Approach roads, fire support positions and offshore patrols, in flight order.
+type Detachment = "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
+type Site = [number, number, Detachment, number];
+const sites: Record<string, Site[]> = {
+  s1m1: [
+    [1700, 1450, "rifles", 1.9],
+    [2020, 1810, "motor", 3.8],
+    [1800, 4000, "convoy", 5.7],
+    [1730, 4700, "rifles", 1.3],
+    [2850, 4500, "armor", 3.2],
+    [3970, 3130, "rifles", 5.1],
+    [4900, 2620, "armor", 0.7],
+    [4950, 2050, "convoy", 2.6],
+    [4380, 680, "rifles", 4.4],
+    [3440, 740, "pickup", 0.1],
+    [1890, 460, "rifles", 1.9],
+    [2780, 3330, "convoy", 5.7],
+    [1650, 2640, "armor", 1.3],
+    [4000, 4150, "boat", 3.2],
+  ],
+  s1m2: [
+    [270, 1560, "rifles", 3],
+    [1380, 3210, "motor", 4.9],
+    [990, 3610, "rifles", 0.5],
+    [1970, 4510, "patrol", 2.4],
+    [3440, 4230, "convoy", 4.3],
+    [4840, 4270, "rifles", 6.2],
+    [4580, 3470, "armor", 1.8],
+    [4260, 2670, "rifles", 3.7],
+    [5120, 1600, "pickup", 5.6],
+    [3660, 1280, "patrol", 1.2],
+    [2850, 1130, "motor", 3.1],
+    [1440, 1130, "rifles", 4.9],
+    [1860, 1850, "pickup", 0.6],
+    [2650, 3450, "ptboat", 2.4],
+    [3940, 2350, "rifles", 4.3],
+    [1320, 5350, "armor", 6.2],
+  ],
+  s1m3: [
+    [4830, 1180, "patrol", 6],
+    [3790, 2020, "motor", 1.6],
+    [4220, 3420, "armor", 3.5],
+    [3280, 2340, "rifles", 5.4],
+    [2540, 1860, "convoy", 1],
+    [1340, 950, "armor", 2.9],
+    [510, 1640, "rifles", 4.8],
+    [1630, 2320, "rifles", 0.4],
+    [1950, 2830, "patrol", 2.3],
+    [870, 3610, "convoy", 4.2],
+    [1650, 4520, "armor", 6.1],
+    [2820, 4860, "rifles", 1.7],
+    [2390, 3920, "motor", 3.6],
+    [3390, 3160, "rifles", 5.4],
+    [3360, 1070, "patrol", 1.1],
+    [3200, 4400, "boat", 2.9],
+    [4600, 4200, "ptboat", 4.8],
+  ],
+  s1m4: [
+    [3420, 760, "rifles", 2.7],
+    [2500, 690, "patrol", 4.6],
+    [1530, 640, "motor", 0.2],
+    [230, 1510, "rifles", 2.1],
+    [370, 2270, "convoy", 4],
+    [1380, 3220, "patrol", 5.9],
+    [990, 3610, "rifles", 1.5],
+    [1760, 4490, "rifles", 3.4],
+    [2370, 4260, "armor", 5.3],
+    [3180, 4600, "motor", 0.9],
+    [3860, 4860, "rifles", 2.8],
+    [4790, 4150, "convoy", 4.7],
+    [4150, 3050, "patrol", 0.3],
+    [4880, 2240, "rifles", 2.2],
+    [3660, 1290, "armor", 4.1],
+    [2600, 3450, "boat", 5.9],
+    [2200, 2300, "ptboat", 1.6],
+  ],
+  s1m5: [
+    [630, 3430, "rifles", 5.7],
+    [800, 2550, "armor", 1.3],
+    [590, 1640, "patrol", 3.2],
+    [1590, 920, "rifles", 5.1],
+    [2210, 1240, "convoy", 0.7],
+    [2870, 980, "patrol", 2.6],
+    [3790, 1260, "rifles", 4.5],
+    [3020, 1580, "motor", 0.1],
+    [1750, 2570, "rifles", 2],
+    [3120, 2320, "patrol", 3.9],
+    [3870, 2460, "rifles", 5.8],
+    [4230, 3140, "armor", 1.4],
+    [2880, 3450, "rifles", 3.3],
+    [1890, 3840, "convoy", 5.2],
+    [1160, 5010, "motor", 0.8],
+    [4900, 1700, "boat", 2.7],
+    [4070, 4000, "ptboat", 4.6],
+    [2610, 4650, "boat", 0.2],
+  ],
+  s1m6: [
+    [670, 1230, "patrol", 2.4],
+    [360, 2610, "convoy", 4.3],
+    [880, 3600, "rifles", 6.2],
+    [1650, 3650, "ptboat", 1.8],
+    [1370, 4110, "boat", 3.7],
+    [3590, 4820, "boat", 5.6],
+    [4390, 5040, "armor", 1.2],
+    [5200, 5030, "rifles", 3.1],
+    [4500, 3310, "patrol", 5],
+    [3630, 2390, "motor", 0.6],
+    [3930, 1520, "armor", 2.5],
+    [3250, 1450, "rifles", 4.4],
+    [2750, 1180, "ptboat", 6.3],
+    [2070, 1890, "patrol", 1.9],
+    [2960, 1550, "rifles", 3.8],
+    [1000, 1910, "ptboat", 5.7],
+    [2630, 3000, "boat", 1.3],
+    [4700, 740, "ptboat", 3.2],
+    [1690, 730, "motor", 5.1],
+  ],
+  s1m7: [
+    [590, 3450, "patrol", 5.4],
+    [800, 2550, "motor", 1],
+    [580, 1650, "armor", 2.9],
+    [1140, 460, "rifles", 4.8],
+    [1620, 920, "patrol", 0.4],
+    [2600, 640, "armor", 2.3],
+    [3040, 1540, "rifles", 4.2],
+    [4040, 1080, "motor", 6.1],
+    [3640, 1930, "armor", 1.7],
+    [3110, 2450, "patrol", 3.6],
+    [2200, 3120, "rifles", 5.5],
+    [2820, 3440, "motor", 1.1],
+    [3240, 2800, "rifles", 3],
+    [4200, 2770, "patrol", 4.9],
+    [1140, 4210, "convoy", 0.5],
+    [1420, 1940, "rifles", 2.4],
+    [4950, 2200, "ptboat", 4.3],
+    [2450, 4540, "boat", 6.2],
+    [4980, 3420, "boat", 1.8],
+    [4860, 4800, "ptboat", 3.7],
+  ],
+};
+
+export function addGarrisons(id: string, anchors: Record<string, Point>, groups: Group[]): void {
+  for (const [i, [x, y, role, angle]] of sites[id]!.entries()) {
+    const name = role + "-" + (i + 1);
+    const place = (kind: Group["kind"], along: number, across: number, count = 1, scaleGuards = false) => {
+      const at = name + "-" + kind;
+      anchors[at] = {
+        x: x + along * Math.cos(angle) - across * Math.sin(angle),
+        y: y + along * Math.sin(angle) + across * Math.cos(angle),
+      };
+      groups.push({ at, id: at, kind, count, angle, spacing: 21, scaleGuards });
+    };
+    switch (role) {
+      case "motor":
+        place("tanker", -40, -23);
+        place("truck", 22, -23);
+        place("gunner", 12, 38);
+        place("soldier", -28, 29, 2);
+        break;
+      case "convoy":
+        place("pickup", 49, 0);
+        place("truck", -10, 6);
+        place("tanker", -64, -6);
+        break;
+      case "rifles":
+        place("soldier", 0, 0, 4, true);
+        place("gunner", 28, 44);
+        break;
+      case "armor":
+        place("tank", 0, 0);
+        place("soldier", 12, -52, 2);
+        break;
+      case "patrol":
+        place("lav", -32, 18);
+        place("pickup", 37, -10);
+        place("soldier", 25, 43, 2);
+        break;
+      default:
+        place(role, 0, 0);
+    }
+  }
+}

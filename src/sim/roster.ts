@@ -42,6 +42,8 @@ export type UnitKind =
   | "dock_shed"
   | "pylon"
   | "power_station"
+  | "military_power_station"
+  | "military_pylon"
   | "bridge"
   | "bridge_steel"
   | "pier"
@@ -492,11 +494,11 @@ export function usesOfTexture(tex: string): string[] {
 }
 
 /** Live spawn guns from unit `partsRoll` (undefined → use SPECS.guns). */
-export function rollParts(kind: UnitKind): PartMount[] | undefined {
+export function rollParts(kind: UnitKind, mount?: string): PartMount[] | undefined {
   const roll = partsRollOf(kind);
   if (!roll) return undefined;
   if (roll.mode === "pick") {
-    const id = pickWeighted(roll.weights);
+    const id = mount ?? pickWeighted(roll.weights);
     return [partFromOption(roll.options[id]!, { ...roll.mount })];
   }
   return roll.slots.map((s) => partFromOption(roll.options[s.id]!, { ...s.mount }));

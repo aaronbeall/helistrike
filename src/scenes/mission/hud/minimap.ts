@@ -140,7 +140,7 @@ export class Minimap {
   private mark(u: Unit, cx: number, cy: number, px: number, py: number, s: number): void {
     this.gfx.fillStyle(u.hv ? 0xff5a3a : isNeutral(u.kind) ? NEUTRAL_MARK : 0xc45c28, 1);
     this.blip(u, cx + (u.x - px) * s, cy + (u.y - py) * s, s);
-    if (u.hv) this.hv.push(u);
+    if (u.hv && (!this.s.designed || this.s.designed.marksTarget(u.hv, u))) this.hv.push(u);
   }
 
   /** Buildings mark their footprint (rotated rect or circle); units a circle at their scaled radius. */

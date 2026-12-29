@@ -68,14 +68,22 @@ export class PowerLines {
       const to = st.target && at("power_station", st.target.x, st.target.y);
       if (from) nodes.unshift(from);
       if (to) nodes.push(to);
-      if (nodes.length < 2) continue;
+      this.connect(nodes);
+    }
+    const layout = this.s.world.layout;
+    for (const line of layout?.plan.powerLines ?? []) {
+      this.connect(line.map(id => this.s.units[this.s.world.spawns.findIndex(p => p.group === id)]!));
+    }
+  }
+
+  private connect(nodes: Unit[]): void {
+      if (nodes.length < 2) return;
       const first = nodes[0]!;
       const last = nodes[nodes.length - 1]!;
       const ang = Math.atan2(last.y - first.y, last.x - first.x);
       const spans: Span[] = [];
       for (let i = 1; i < nodes.length; i++) spans.push({ a: nodes[i - 1]!, b: nodes[i]!, cut: false });
       this.lines.push({ nodes, spans, px: -Math.sin(ang), py: Math.cos(ang) });
-    }
   }
 
   /** Per frame: deaths short their spans, rotors snap wires, then draw. */
@@ -112,7 +120,7 @@ export class PowerLines {
   }
 
   private tipReach(u: Unit): number {
-    return u.kind === "pylon" ? specOf(u.kind).box!.halfL * ARM_TIP : STATION_TIP;
+    return u.kind === "pylon" || u.kind === "military_pylon" ? specOf(u.kind).box!.halfL * ARM_TIP : STATION_TIP;
   }
 
   /** Fast zap run along both wires from `from` (0 = a end, 1 = b end), with a fading energy ribbon. */

@@ -478,6 +478,7 @@ export class UnitSprites {
         );
       };
       guns.forEach((g, gi) => {
+        if (gi < (u.disabledGuns ?? 0)) return;
         const part = this.blockPart(blk, pi++, u.kind);
         if (!part) return;
         const gorig = lookupSpriteOrigin(g.tex) ?? g.origin;

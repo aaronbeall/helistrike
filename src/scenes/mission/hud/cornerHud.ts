@@ -26,6 +26,24 @@ export class CornerHud {
   hvHud!: Phaser.GameObjects.Text;
   hvRows: Phaser.GameObjects.Text[] = [];
   fpsHudAt = 0;
+  compact = false;
+  private compactCount = -1;
+
+  toggleObjectives(): void {
+    if (!this.s.world.hv.length || this.s.world.layout?.plan.defense) return;
+    this.compact = !this.compact;
+    this.compactCount = -1;
+  }
+
+  syncCompact(): void {
+    const done = this.s.completedHv;
+    if (this.compactCount === done.size) return;
+    this.compactCount = done.size;
+    for (const row of this.hvRows) row.setVisible(false);
+    let icons = "[O] ";
+    for (const h of this.s.world.hv) icons += done.has(h.id) ? " ◆" : " ◇";
+    this.hvHud.setText(icons);
+  }
 
   constructor(readonly s: MissionScene) {}
 
@@ -67,9 +85,10 @@ export class CornerHud {
 
   /** Upper-right objectives list (high-value targets). */
   syncObjectivesHud(): void {
+    if (this.compact) return this.syncCompact();
     const lines = this.s.world.hv.map((spec) => this.hvLine(spec));
     const left = lines.filter((l) => !l.done).length;
-    setTextColor(this.hvHud, "#e8b84a").setText(`OBJECTIVES  ${this.s.world.hv.length - left}/${this.s.world.hv.length}`);
+    setTextColor(this.hvHud, "#e8b84a").setText(`[O] OBJECTIVES  ${this.s.world.hv.length - left}/${this.s.world.hv.length}`);
     for (let i = 0; i < this.hvRows.length; i++) {
       const row = this.hvRows[i]!;
       const line = lines[i];
@@ -111,6 +130,14 @@ export class CornerHud {
     };
   }
 
+  /** Keep offscreen mission arrows clear of the radio, checklist and weapon bar. */
+  objectiveEdgeY(x: number, y: number): number {
+    const { width, height } = this.s.scale;
+    if (x > width - 340) return Math.max(this.compact ? 120 : 350, Math.min(y, height - 174));
+    if (x < 240) return Math.max(94, Math.min(y, height - 212));
+    return Math.max(Math.abs(x - width / 2) < 270 ? 218 : 75, Math.min(y, height - 116));
+  }
+
   /** Top-right stack: [ESC]/[H] → OBJECTIVES → FPS. */
   layoutUpperRightHud(): void {
     const right = this.s.scale.width - 16;
@@ -136,7 +163,7 @@ export class CornerHud {
     }
     y += Math.max(1, rowCount) * 17 + 10;
 
-    const fpsLp = this.s.hudLocal(right, y);
+    const fpsLp = this.s.hudLocal(right, this.s.world.layout?.plan.chapter ? (this.compact ? 123 : 345) : y);
     this.fpsHud.setOrigin(1, 0).setPosition(fpsLp.x, fpsLp.y);
   }
 }

@@ -17,7 +17,7 @@ import { drawControlLegend } from "../ui/menuChrome";
 import { pickTip, tipKnownFromSelection, tipText } from "../sim/tips";
 import { markTipShown, tipShownCounts } from "../persist/tipHistory";
 import { ensureExhaustGlow, extractBiomeTiles, FX_VARIANTS, spriteUvPos } from "../art/sprites";
-import { prepareMission, type CampaignFlight } from "../sim/campaign";
+import { paintTint, prepareMission, type CampaignFlight } from "../sim/campaign";
 import { missionOf, selectMission } from "../sim/mission";
 import { applyDevForces, type DevLaunch } from "./devLaunch";
 import { checkDesign } from "../sim/checkDesign";
@@ -52,6 +52,9 @@ export class LoadScene extends Phaser.Scene {
     this.campaign=data?.campaign;
     this.dev = data?.dev;
   }
+  preload():void {
+    if(this.dev?.profile?.design?.commander && !this.textures.exists("okafor"))this.load.image("okafor","artwork/okafor.png");
+  }
   create(): void {
     // Craft preview reuses craft_* textures; chrome Text/Graphics get load_* names.
     const { width: w, height: h } = this.scale;
@@ -75,7 +78,7 @@ export class LoadScene extends Phaser.Scene {
       .image(hx, this.heliY, composite.body.tex)
       .setOrigin(composite.body.origin.x, composite.body.origin.y)
       .setScale(zs);
-    if(this.campaign?.paint==="sunrise") this.body.setTint(0xffb163);
+    if(this.campaign) this.body.setTint(paintTint(this.campaign.paint)??0xffffff);
     this.gunParts = composite.guns;
     const gunSlots = craftGunSocketSlots(craft);
     this.guns = this.gunParts.map((part, i) => {

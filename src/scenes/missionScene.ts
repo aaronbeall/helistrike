@@ -300,6 +300,7 @@ export class MissionScene extends Phaser.Scene {
     this.createPlayer();
     this.createWeaponGraphics();
     this.spawnUnits();
+    this.remoteFleet.deployGuards();
     this.createFx();
     this.bindInput();
     installMapEditor(this);
@@ -601,7 +602,7 @@ export class MissionScene extends Phaser.Scene {
   spawnUnits(): void {
     this.units = [];
     const spawned = this.world.spawns.map((s) => {
-      const u = makeUnit(this.world, s.kind, s.x, s.y);
+      const u = makeUnit(this.world, s.kind, s.x, s.y, undefined, undefined, s.mount);
       u.hv = s.hv;
       if (s.z != null) u.z = s.z;
       if (s.angle != null) u.angle = u.turret = s.angle;
@@ -740,6 +741,7 @@ export class MissionScene extends Phaser.Scene {
     this.input.keyboard!.addKey("R").on("down", () => {
       if (this.relief.open && !this.over) this.relief.nudgeRot(1);
       else if (this.over && !this.campaign) this.scene.start("load", { dev: this.launch });
+      else if (!this.over && !this.uiOverlayOpen() && !rigsAnyOpen(this)) this.designed?.recall();
     });
     const bumpTime = (dir: number) => {
       if (rigsAnyOpen(this)) return;
@@ -781,6 +783,9 @@ export class MissionScene extends Phaser.Scene {
     });
     installRigHotkeys(this);
     this.input.keyboard!.addKey("O").on("down", () => {
+      if (!this.over && !this.uiOverlayOpen() && !rigsAnyOpen(this)) this.cornerHud.toggleObjectives();
+    });
+    this.input.keyboard!.addKey("U").on("down", () => {
       if (this.relief.open || this.debugMenu.open || this.help.open || this.flow.exitOpen) return;
       this.postFx.toggle();
     });
@@ -955,6 +960,7 @@ export class MissionScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(Layer.HUD + 5);
     this.postFx.syncHud();
+    this.cornerHud.compact = false;
     this.cornerHud.hvHud = this.add
       .text(this.scale.width - 16, 12, "", {
         fontFamily: "Share Tech Mono, monospace",
@@ -1572,6 +1578,7 @@ export class MissionScene extends Phaser.Scene {
         ang = Math.atan2(vis.sy - camHud.sy, vis.sx - camHud.sx);
         ax = Phaser.Math.Clamp(vis.sx, pad, w - pad);
         ay = Phaser.Math.Clamp(vis.sy, pad, h - pad);
+        if (this.world.layout?.plan.chapter) ay = this.cornerHud.objectiveEdgeY(ax, ay);
       }
       g.save();
       g.translateCanvas(ax, ay);
@@ -1923,7 +1930,7 @@ export class MissionScene extends Phaser.Scene {
     this.prompts.liftPrompt.setVisible(on && this.player.phase === "ready");
     this.prompts.remotePrompt.setVisible(on && !!this.remoteFleet.pilotingRemote() && !this.remoteFleet.povHudRemote());
     this.cornerHud.hvHud.setVisible(on);
-    for (const t of this.cornerHud.hvRows) t.setVisible(on);
+    for (const t of this.cornerHud.hvRows) t.setVisible(on && !this.cornerHud.compact);
     this.wpnHud.setVisible(on);
     this.weaponHud.wpnBar.setVisible(on);
     this.weaponHud.cmHudLabel.setVisible(on);

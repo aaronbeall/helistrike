@@ -151,6 +151,8 @@ const ENEMY_UNITS = {
       }
     }
   },
+  military_power_station: building("power_station", "RELAY SUBSTATION", 320, 36, 72, 50, { ...MILITARY, deathFx: "sparks", debris: "mech" }),
+  military_pylon: { ...SETTLEMENT_UNITS.pylon, neutral: false },
   tower: building("tower", "AA TOWER", 280, 34, 37, 48, {
     ...MILITARY,
     radius: 28,

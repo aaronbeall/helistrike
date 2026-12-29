@@ -51,6 +51,8 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     }
   }
   for (const g of plan.groups) {
+    if (g.mount && (g.kind !== "tower" || !["arty", "aa", "sam"].includes(g.mount)))
+      throw Error("Invalid tower mount " + g.id);
     if (g.angle != null && !Number.isFinite(g.angle)) throw Error("Invalid heading " + g.id);
     if (g.formation && !["line", "column", "ring"].includes(g.formation)) throw Error("Invalid formation " + g.id);
     if (!specOf(g.kind)) throw Error("Unknown unit " + g.kind);
@@ -62,17 +64,50 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
       if (g.route) route(g.kind, p, g.route);
     }
   }
+  for (const at of plan.airbase?.guards ?? []) dry(at, point(at));
+  for (const line of plan.powerLines ?? []) {
+    if (line.length < 2) throw Error("Power line requires at least two nodes");
+    for (const id of line) {
+      const g = group(id);
+      if (
+        g.reserve ||
+        (g.count ?? 1) !== 1 ||
+        !["military_power_station", "military_pylon", "power_station", "pylon"].includes(g.kind)
+      )
+        throw Error("Invalid power node " + id);
+    }
+  }
   const ids = new Set<string>();
   if (!plan.defense && !plan.objectives.length) throw Error("Add an objective");
   for (const o of plan.objectives) {
     if (!o.id || ids.has(o.id) || (o.after && !ids.has(o.after)))
       throw Error("Duplicate or out-of-order objective " + o.id);
-    if (!["hold", "enter", "intercept", "destroy", "clear"].includes(o.type)) throw Error("Unknown objective " + o.id);
+    if (!["hold", "land", "enter", "intercept", "destroy", "clear"].includes(o.type))
+      throw Error("Unknown objective " + o.id);
     if (o.limit != null && !(o.limit > 0)) throw Error("Invalid time limit " + o.id);
+    if (o.type === "land" && (o.seconds != null || !((o.maxAgl ?? 0) > 0)))
+      throw Error("Landing requires altitude and no timer");
     if (o.type === "hold" && (!((o.seconds ?? 1) > 0) || (o.maxAgl ?? 1) < 0)) throw Error("Invalid hold " + o.id);
+    if (o.boss && (!("group" in o) || group(o.group).kind !== "battleship" || !group(o.group).reserve))
+      throw Error("Boss must be a reserve battleship");
+    if (
+      o.board != null &&
+      (o.type !== "land" || !Number.isInteger(o.board) || o.board < 1 || (o.maxAgl ?? Infinity) > 11)
+    )
+      throw Error("Boarding needs a low landing zone and a crew count");
+    if (o.advance) {
+      if (!o.escort || o.type !== "hold") throw Error("Advance needs a drop zone");
+      route("lav", point(o.at), [o.advance]);
+    }
+    if (o.escort && o.type !== "hold") throw Error("Escort needs a capture zone");
     ids.add(o.id);
     if ("group" in o) {
       const g = group(o.group);
+      if (o.type === "destroy" && o.also) {
+        for (const id of o.also) {
+          if (group(id).reserve && !plan.triggers.some((t) => t.spawn === id)) throw Error("Unscheduled target " + id);
+        }
+      }
       if (o.type === "intercept" && !g.route?.length) throw Error("Intercept requires a route");
       if (g.reserve && !plan.triggers.some((t) => t.spawn === g.id)) throw Error("Unscheduled target " + g.id);
     } else {
@@ -89,12 +124,17 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     if ("bonus" in t.when && !plan.bonus) throw Error("Bonus trigger needs a bonus");
     if (t.spawn && !group(t.spawn).reserve) throw Error("Spawn requires a reserve group");
     const w = t.when;
+    if (t.radioDelay != null && !(t.radioDelay >= 0)) throw Error("Invalid radio delay");
     if ("enter" in w && !(w.radius > 0)) throw Error("Invalid trigger radius");
     if ("time" in w && !(w.time >= 0)) throw Error("Invalid trigger time");
     if (t.timer && !(t.timer.seconds >= 0)) throw Error("Invalid timer");
     if ("enter" in w) point(w.enter);
     if ("dead" in w) group(w.dead);
     if ("objective" in w && !ids.has(w.objective)) throw Error("Unknown objective " + w.objective);
+    if ("objective" in w && w.nearGroup) {
+      group(w.nearGroup.id);
+      if (!(w.nearGroup.radius > 0)) throw Error("Invalid group proximity radius");
+    }
     if ("timer" in w && !plan.triggers.some((t) => t.timer?.id === w.timer)) throw Error("Unknown timer " + w.timer);
   }
   const d = plan.defense;

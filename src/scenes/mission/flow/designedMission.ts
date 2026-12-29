@@ -1,3 +1,4 @@
+import { brokenMounts } from "../../../sim/fortifiedHull";
 import { CampaignHud } from "../hud/campaignHud";
 import type { MissionScene } from "../../missionScene";
 import type { Unit } from "../../../sim/combat";
@@ -18,8 +19,15 @@ export class DesignedMission {
   private fired = new Set<Trigger>();
   private timers = new Map<string, number>();
   private waveUnits: Unit[] = [];
+  escortGoal?: Point;
+  aboard = 0;
+  private cargo = -1;
+  private port?: Point;
+  private captureId = "";
   private elapsed = 0;
   private radioUntil = 0;
+  private pendingCall = "";
+  private callAt = 0;
   private refresh = 0;
   private waveDelay = 6;
   private remaining = 0;
@@ -28,7 +36,7 @@ export class DesignedMission {
   private score = 0;
   private text?: Phaser.GameObjects.Text;
   private campaignHud?: CampaignHud;
-  readonly progress: { held: number; elapsed: number }[];
+  readonly progress: { held: number; elapsed: number; hint: string }[];
   bonus?: boolean;
   private bonusTargets = new Map<Unit, boolean>();
   wave = 0;
@@ -38,8 +46,15 @@ export class DesignedMission {
     readonly s: MissionScene,
     readonly layout: Layout
   ) {
-    for (const o of layout.plan.objectives) this.targets.set(o.id, o);
-    this.progress = layout.plan.objectives.map(() => ({ held: 0, elapsed: 0 }));
+    for (const o of layout.plan.objectives) {
+      this.targets.set(o.id, o);
+      if (o.escort && !o.advance && "at" in o) {
+        this.cargo = s.loadout.findIndex((w) => w.payload?.remote?.kind === "ground_escort");
+        this.port = layout.points[o.at];
+        this.captureId = o.id;
+      }
+    }
+    this.progress = layout.plan.objectives.map(() => ({ held: 0, elapsed: 0, hint: "" }));
     for (const g of layout.plan.groups) {
       if (!g.reserve) this.groups.set(g.id, []);
     }
@@ -54,7 +69,7 @@ export class DesignedMission {
       for (const u of this.groups.get(bonus.group)!) this.bonusTargets.set(u, true);
       for (const u of this.groups.get(bonus.before)!) this.bonusTargets.set(u, false);
     }
-    if (s.campaign) {
+    if (s.campaign || layout.plan.commander) {
       this.campaignHud = new CampaignHud(s);
       return;
     }
@@ -74,10 +89,19 @@ export class DesignedMission {
   }
 
   private say(message: string, priority = false): void {
+    if (priority) this.pendingCall = "";
     this.radio = message;
-    this.radioUntil = this.elapsed + 6;
+    this.radioUntil = this.elapsed + 11;
     this.campaignHud?.radio(message, this.elapsed, priority);
     this.text?.setText(this.layout.plan.title + "   /   " + message).setVisible(true);
+  }
+
+  recall(): void {
+    this.campaignHud?.recall(this.elapsed);
+    if (this.text && this.radio) {
+      this.radioUntil = this.elapsed + 11;
+      this.text.setVisible(true);
+    }
   }
 
   private order(u: Unit, route: string[]): void {
@@ -92,8 +116,12 @@ export class DesignedMission {
     const units: Unit[] = [],
       crew: Unit[] = [];
     for (const p of this.layout.placements[id]!) {
-      const u = makeUnit(this.s.world, p.kind, p.x, p.y);
+      const u = makeUnit(this.s.world, p.kind, p.x, p.y, undefined, undefined, p.mount);
       u.hv = p.hv;
+      if (p.hv && this.targets.get(p.hv)?.boss) {
+        u.health = u.max *= 3;
+        u.disabledGuns = 0;
+      }
       if (p.angle != null) u.angle = u.turret = p.angle;
       if (g.route?.length) this.order(u, g.route);
       units.push(u);
@@ -115,7 +143,19 @@ export class DesignedMission {
 
   target(id: string): Unit | undefined {
     const o = this.targets.get(id);
-    return o && "group" in o ? this.live(o.group) : undefined;
+    if (!o || !("group" in o)) return;
+    const first = this.live(o.group);
+    if (first || o.type !== "destroy" || !o.also) return first;
+    for (const id of o.also) {
+      const next = this.live(id);
+      if (next) return next;
+    }
+  }
+
+  marksTarget(id: string, unit: Unit): boolean {
+    if (!this.active(id)) return false;
+    const o = this.targets.get(id);
+    return o?.type !== "destroy" || !o.also || this.target(id) === unit;
   }
 
   private dead(id: string): boolean {
@@ -130,6 +170,12 @@ export class DesignedMission {
     else if (target && this.dead(b.group)) this.bonus = true;
   }
 
+  private nearGroup(id: string, radius: number): boolean {
+    const units = this.groups.get(id);
+    if (units) for (const u of units) if (!u.dead && near(this.s.player, u, radius)) return true;
+    return false;
+  }
+
   private triggers(): void {
     for (const t of this.layout.plan.triggers) {
       if (this.fired.has(t)) continue;
@@ -142,7 +188,7 @@ export class DesignedMission {
             : "enter" in w
               ? near(this.s.player, this.layout.points[w.enter]!, w.radius)
               : "objective" in w
-                ? this.s.completedHv.has(w.objective)
+                ? this.s.completedHv.has(w.objective) && (!w.nearGroup || this.nearGroup(w.nearGroup.id, w.nearGroup.radius))
                 : "dead" in w
                   ? this.dead(w.dead)
                   : this.elapsed >= (this.timers.get(w.timer) ?? Infinity);
@@ -150,8 +196,25 @@ export class DesignedMission {
       this.fired.add(t);
       if (t.spawn) this.spawn(t.spawn);
       if (t.timer) this.timers.set(t.timer.id, this.elapsed + t.timer.seconds);
-      if (t.radio) this.say(t.radio, "bonus" in w);
+      const line = t.craftRadio?.[this.s.player.spec.kind] ?? t.radio;
+      if (line && t.radioDelay) {
+        this.pendingCall = line;
+        this.callAt = this.elapsed + t.radioDelay;
+      } else if (line) this.say(line, t.urgent ?? "objective" in w);
     }
+  }
+
+  private escortAt(at: Point, radius: number): boolean {
+    for (const r of this.s.remotes)
+      if (
+        r.spec.kind === "ground_escort" &&
+        !r.dock &&
+        !r.detonate &&
+        r.health > 0 &&
+        (radius === Infinity || (!r.airborne && near(r, at, radius)))
+      )
+        return true;
+    return false;
   }
 
   private objective(o: Objective, i: number, dt: number): boolean {
@@ -171,6 +234,22 @@ export class DesignedMission {
             return false;
           }
         }
+      if (o.boss && units) {
+        const ship = units[0]!;
+        const lost = brokenMounts(ship);
+        if (!ship.dead && lost > (ship.disabledGuns ?? 0)) {
+          ship.disabledGuns = lost;
+          this.say(
+            lost === ship.turrets.length
+              ? "All guns offline. Hit the engine core!"
+              : "Mount destroyed. " + (ship.turrets.length - lost) + " guns still firing.",
+            true
+          );
+        }
+      }
+      if (o.type === "destroy" && o.also) {
+        for (const id of o.also) if (!this.dead(id)) return false;
+      }
       return this.dead(o.group);
     }
     const at = this.layout.points[o.at]!;
@@ -188,9 +267,17 @@ export class DesignedMission {
       return clear;
     }
     const inside = near(s.player, at, o.radius);
-    if (o.type === "enter") return inside;
     const agl = s.player.z - groundZ(s.world, s.player.x, s.player.y);
-    p.held = inside && agl <= (o.maxAgl ?? Infinity) ? p.held + dt : 0;
+    const steady = o.type !== "land" || Math.hypot(s.player.vx, s.player.vy) < 22;
+    p.hint = !steady
+      ? "BRAKE"
+      : agl > (o.maxAgl ?? Infinity)
+        ? "DESCEND · SHIFT"
+        : o.escort && !this.escortAt(at, o.radius)
+          ? "NEED HUMVEE"
+          : "";
+    if (o.type === "land" || o.type === "enter") return inside && !p.hint;
+    p.held = inside && !p.hint ? p.held + dt : 0;
     return p.held >= (o.seconds ?? 1);
   }
 
@@ -245,14 +332,30 @@ export class DesignedMission {
       plan = this.layout.plan;
     if (dt <= 0 || s.player.phase !== "flight" || s.missionEndQueued || s.over) return;
     this.elapsed += dt;
+    if (plan.protectCivilians) this.bonus = s.stats.collateral === 0;
+    if (
+      this.port &&
+      !s.completedHv.has(this.captureId) &&
+      !s.fireControl.ammo[this.cargo] &&
+      !this.escortAt(this.port, Infinity)
+    ) {
+      s.flow.end(false, "GROUND TEAM LOST");
+      return;
+    }
+    if (this.pendingCall && this.elapsed >= this.callAt) this.say(this.pendingCall, true);
     if (this.elapsed >= this.radioUntil) this.text?.setVisible(false);
     this.triggers();
     if (plan.defense) this.defense(dt);
     for (let i = 0; i < plan.objectives.length && !s.over; i++) {
       const o = plan.objectives[i]!;
       if (s.completedHv.has(o.id) || (o.after && !s.completedHv.has(o.after))) continue;
-      if (!this.objective(o, i, dt)) continue;
+      if (!this.objective(o, i, dt)) {
+        if (s.over) return;
+        continue;
+      }
       s.completedHv.add(o.id);
+      if (o.advance) this.escortGoal = this.layout.points[o.advance];
+      if (o.board) this.aboard += o.board;
       s.stats.objective();
       if (!this.campaignHud) this.say(o.label + " complete");
       this.triggers();
@@ -269,6 +372,11 @@ export class DesignedMission {
       hud = s.cornerHud,
       plan = this.layout.plan;
     this.campaignHud?.draw(this, this.elapsed);
+    if (this.campaignHud?.checklist) return;
+    if (hud.compact) {
+      this.refresh = 0;
+      return hud.syncCompact();
+    }
     if (s.time.now < this.refresh) return;
     this.refresh = s.time.now + 150;
     const d = plan.defense;
@@ -287,13 +395,24 @@ export class DesignedMission {
         ? "   PAR " + Math.ceil(s.campaign.par - this.elapsed) + "s"
         : "   OVER PAR"
       : "";
-    hud.hvHud.setText(plan.title + "  " + s.completedHv.size + "/" + plan.objectives.length + par);
+    hud.hvHud.setText(
+      "[O] " + plan.title +
+        "  " +
+        s.completedHv.size +
+        "/" +
+        plan.objectives.length +
+        par +
+        (this.aboard ? "   " + this.aboard + " ABOARD" : "")
+    );
     for (let i = 0; i < plan.objectives.length; i++) {
       const o = plan.objectives[i]!,
         row = hud.hvRows[i]!;
       const done = s.completedHv.has(o.id);
-      row.setVisible(hud.hvHud.visible && (!o.after || s.completedHv.has(o.after)));
-      const target = "group" in o ? this.live(o.group) : this.layout.points[o.at];
+      const show = hud.hvHud.visible && (!o.after || s.completedHv.has(o.after));
+      row.setVisible(show);
+      if (!show) continue;
+      const unit = this.target(o.id);
+      const target = "at" in o ? this.layout.points[o.at] : unit;
       if (done || !target) {
         row.setText((done ? "OK  " : "WAIT  ") + o.label);
         continue;
@@ -303,7 +422,20 @@ export class DesignedMission {
       const angle = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
       const p = this.progress[i]!;
       const timer = o.limit ? "  " + Math.ceil(o.limit - p.elapsed) + "s" : "";
-      const detail = o.type === "hold" ? "  " + p.held.toFixed(1) + "/" + (o.seconds ?? 1) + "s" : "";
+      const detail =
+        o.boss && unit
+          ? "  " +
+            ((unit.disabledGuns ?? 0) < unit.turrets.length
+              ? unit.turrets.length - (unit.disabledGuns ?? 0) + " GUNS"
+              : "CORE") +
+            " " +
+            Math.ceil((100 * unit.health) / unit.max) +
+            "%"
+          : o.escort && "at" in o && !this.escortAt(target, o.radius)
+            ? "  NEED HUMVEE"
+            : o.type === "hold"
+              ? "  " + p.held.toFixed(1) + "/" + (o.seconds ?? 1) + "s"
+              : "";
       row.setText(o.label + "  " + angle + "°  " + Math.round(Math.hypot(dx, dy)) + "m" + detail + timer);
     }
   }

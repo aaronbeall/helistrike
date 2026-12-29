@@ -4,9 +4,9 @@ import type { MissionScene } from "../../missionScene";
 /** Survives MissionScene restart (R → load → mission). */
 let persistedFxOn = true;
 
-/** Test post-FX toggle (O): bloom + barrel pulse on the main camera. */
+/** Test post-FX toggle (U): bloom + barrel pulse on the main camera. */
 export class PostFxTest {
-  /** Camera post-FX (toggle with F). */
+  /** Camera post-FX (toggle with U). */
   bloom?: Phaser.FX.Bloom;
   barrel?: Phaser.FX.Barrel;
   on = true;
@@ -88,6 +88,6 @@ export class PostFxTest {
 
   syncHud(): void {
     if (!this.hud) return;
-    this.hud.setText(`FX  O  ${this.on ? "ON" : "off"}`);
+    this.hud.setText(`FX  U  ${this.on ? "ON" : "off"}`);
   }
 }

@@ -59,7 +59,7 @@ export class EnemyFire {
     u.debugLockT = undefined;
     u.debugAimT = undefined;
     u.debugAimSpreadRad = undefined;
-    for (let gi = 0; gi < guns.length; gi++) {
+    for (let gi = u.disabledGuns ?? 0; gi < guns.length; gi++) {
       const wpn = guns[gi]!.weapon ?? sp.weapon;
       if (!wpn) continue;
       // Random first cooldown so turrets (and units) don't open fire in lockstep.

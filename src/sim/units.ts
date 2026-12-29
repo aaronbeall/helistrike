@@ -8,10 +8,10 @@ import { themeOf } from "../worldgen/theme";
 import { isUnitStructure } from "../worldgen/settlements";
 import { CRUISE_AGL } from "./craft";
 
-export function makeUnit(world: WorldData, kind: Unit["kind"], x: number, y: number, pinId?: number, pinMount?: number): Unit {
+export function makeUnit(world: WorldData, kind: Unit["kind"], x: number, y: number, pinId?: number, pinMount?: number, mount?: string): Unit {
   const st = stats(kind);
   const sp = specOf(kind);
-  const parts = rollParts(kind);
+  const parts = rollParts(kind, mount);
   const guns = gunsOf({ kind, parts });
   const ang = spawnAngle(kind);
   return {

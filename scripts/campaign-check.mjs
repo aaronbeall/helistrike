@@ -4,6 +4,7 @@ const bundle = await build({
   stdin: {
     contents: `
  export * from "./src/sim/campaign";
+ export * from "./src/sim/fortifiedHull";
  export * from "./src/catalog/campaign";
  export * from "./src/util/storage";
  export * from "./src/persist/campaignStore";
@@ -17,6 +18,8 @@ const bundle = await build({
 });
 const {
   CHAPTERS,
+  segmentDamage,
+  brokenMounts,
   DIFFICULTIES,
   available,
   hangar,
@@ -52,6 +55,41 @@ const report = {
   objectives: 3,
   collateral: 0,
 };
+for (const level of Object.values(DIFFICULTIES)) {
+  const max = 3360 * level.armor;
+  const hull = { max, health: max, turrets: [0, 0, 0, 0], disabledGuns: 0 };
+  for (let n = 1; n <= 4; n++) {
+    hull.health -= segmentDamage(hull, max);
+    assert.equal(segmentDamage(hull, max), 0);
+    hull.disabledGuns = brokenMounts(hull);
+    assert.equal(hull.disabledGuns, n);
+    assert(hull.health > 0);
+  }
+  assert(segmentDamage(hull, max) >= hull.health);
+}
+for (const chapter of CHAPTERS.slice(0, 7)) {
+  const plan = chapter.sortie.map.profile.design;
+  assert.equal(chapter.sortie.steps.length, chapter.sortie.objectives.length);
+  assert.deepEqual(new Set(chapter.sortie.steps.flat()), new Set(plan.objectives.map((o) => o.id)));
+  const sizes = Object.keys(DIFFICULTIES).map((difficulty) => {
+    const map = prepareMission({ ...flight, chapter: CHAPTERS.indexOf(chapter), difficulty });
+    return map.profile.design.groups.reduce((count, g) => count + (g.reserve ? 0 : (g.count ?? 1)), 0);
+  });
+  assert(sizes[1] >= 60 && sizes[0] < sizes[1] && sizes[1] < sizes[2] && sizes[2] < sizes[3], chapter.title);
+  for (const o of plan.objectives)
+    if (o.board || o.at === plan.start) {
+      assert.equal(o.type, "land");
+      assert.equal(o.seconds, undefined);
+    }
+  let last = plan.anchors[plan.start],
+    distance = 0;
+  for (const o of plan.objectives) {
+    const point = plan.anchors[o.at ?? plan.groups.find((g) => g.id === o.group).at];
+    distance += Math.hypot(point.x - last.x, point.y - last.y);
+    last = point;
+  }
+  assert(distance > 10000, chapter.title + " route is too short");
+}
 const initial = newCampaign("regular");
 assert.deepEqual(hangar(initial), ["apache"]);
 assert(!available(initial, 1));
@@ -66,12 +104,30 @@ assert.deepEqual(
 for (const difficulty of Object.keys(DIFFICULTIES)) {
   const map = prepareMission({ ...flight, difficulty }),
     plan = map.profile.design;
-  assert.equal(plan.groups.find((g) => g.id === "guards").count, DIFFICULTIES[difficulty].guards);
-  assert.equal(plan.objectives.length, 3);
-  assert.equal(plan.groups.filter((g) => g.kind === "sam").length, 2);
+  assert.equal(plan.groups.find((g) => g.scaleGuards).count, DIFFICULTIES[difficulty].guards);
+  assert.equal(plan.objectives.length, 6);
+  const radar = plan.objectives.find((o) => o.id === "station");
+  assert.deepEqual([radar.group, ...radar.also], ["battery", "station"]);
+  assert(!plan.objectives.some((o) => o.id === "battery"));
+  const trucks = plan.objectives.find((o) => o.id === "scouts");
+  assert.deepEqual(
+    [trucks.group, ...trucks.also].map((id) => plan.groups.find((g) => g.id === id).kind),
+    ["truck", "tanker"]
+  );
+  assert(plan.triggers.find((t) => t.when.objective === trucks.id && !t.when.nearGroup).radioDelay > 0);
+  assert.equal(plan.objectives.find((o) => o.id === "column").after, trucks.id);
+  assert(!plan.objectives.some((o) => o.id === "ravine"));
+  const ambush = plan.triggers.find((t) => t.when.objective === trucks.id && t.when.nearGroup);
+  assert.equal(ambush.when.nearGroup.id, "column");
+  assert(ambush.when.nearGroup.radius > 0);
+  assert(!plan.objectives.some((o) => o.type === "hold"));
+  assert.equal(plan.groups.find((g) => g.id === "relay").kind, "military_power_station");
+  assert.equal(plan.groups.filter((g) => g.mount === "arty").length, 2);
+  assert.equal(plan.groups.filter((g) => g.mount === "sam").length, 2);
+  assert.equal(plan.groups.filter((g) => g.kind === "sam").length, 1);
 }
-assert.equal(CHAPTERS[0].sortie.map.profile.design.groups.find((g) => g.id === "guards").count, 4);
-assert.equal(recordFlight(initial, { ...report, seconds: 45 }).debrief.medals, 1);
+assert.equal(CHAPTERS[0].sortie.map.profile.design.groups.find((g) => g.scaleGuards).count, 4);
+assert.equal(recordFlight(initial, { ...report, seconds: 125 }).debrief.medals, 1);
 assert.equal(recordFlight(initial, { ...report, won: false, bonus: true }).debrief.medals, 0);
 const first = recordFlight(initial, report);
 assert.equal(first.debrief.medals, 3);
@@ -95,7 +151,20 @@ assert.deepEqual(loss.save, hard.save);
 const second = recordFlight(loss.save, { ...report, chapter: 1, craft: "little_bird", seconds: 65 });
 assert.equal(cleared(second.save), 2);
 assert.deepEqual(hangar(second.save), ["apache", "little_bird", "cobra"]);
-assert(!available(second.save, 2));
+assert(available(second.save, 2));
+let progress = second.save;
+for (let chapter = 2; chapter < 7; chapter++) {
+  const craft = CHAPTERS[chapter].sortie.intended;
+  assert.equal(progress.selected, chapter);
+  assert.equal(progress.craft, craft);
+  if (chapter === 4) assert(!validFlight(progress, { ...flight, chapter }));
+  assert.equal(validFlight(progress, { ...flight, chapter, craft, paint: "green" }), chapter >= 6);
+  const result = recordFlight(progress, { ...report, chapter, craft });
+  progress = resumeCampaign(result.save);
+  assert.equal(cleared(progress), chapter + 1);
+}
+assert(hangar(progress).includes("viper"));
+assert(!available(progress, 7));
 setStorage(new MemoryStore());
 await loadCampaign();
 assert.equal(campaignSave(), undefined);

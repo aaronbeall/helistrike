@@ -151,7 +151,7 @@ export class CampaignScene extends Phaser.Scene {
       case "paint": {
         const chosen = { ...this.flight };
         if (cmd === "craft") chosen.craft = value as CraftKind;
-        else chosen.paint = value === "sunrise" ? "sunrise" : "standard";
+        else chosen.paint = value==="green"?"green":value === "sunrise" ? "sunrise" : "standard";
         if (validFlight(campaignSave()!, chosen)) {
           this.flight = chosen;
           selectFlight(chosen);
