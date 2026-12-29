@@ -68,7 +68,9 @@ for (const level of Object.values(DIFFICULTIES)) {
   assert(segmentDamage(hull, max) >= hull.health);
 }
 for (const chapter of CHAPTERS.slice(0, 7)) {
-  const plan = chapter.sortie.map.profile.design;
+  const { design: plan, shapeImage } = chapter.sortie.map.profile;
+  assert.equal(shapeImage?.url, "maps/" + chapter.id + ".png");
+  assert.equal(shapeImage.mode, "height");
   assert.equal(chapter.sortie.steps.length, chapter.sortie.objectives.length);
   assert.deepEqual(new Set(chapter.sortie.steps.flat()), new Set(plan.objectives.map((o) => o.id)));
   const sizes = Object.keys(DIFFICULTIES).map((difficulty) => {

@@ -13,6 +13,7 @@ export * from "./src/worldgen/world";
 export * from "./src/worldgen/shapeImage";
 export * from "./src/catalog/missions";
 export * from "./src/sim/checkDesign";
+export * from "./src/sim/terrainSight";
 export * from "./src/catalog/designedMaps";
 export * from "./src/catalog/campaign";
 export * from "./src/sim/campaign";
@@ -41,10 +42,31 @@ const {
   registerShapeImage,
   SAMPLE_N,
   generateWorld,
+  isWater,
+  groundZ,
+  traceTerrainSight,
   MISSIONS,
   checkDesign,
   DESIGNED_MAPS,
 } = await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+
+function checkAmbush(world) {
+  const sight = { ok: false, bx: 0, by: 0 };
+  for (const y of [3000, 3120, 3260, 3340]) {
+    const river = { x: 450, y, z: 0 };
+    if (!isWater(world, river.x, y)) throw Error("Ambush channel blocked at " + y);
+    const floor = groundZ(world, river.x, y);
+    for (const tank of world.layout.placements.column) {
+      const unit = { ...tank, z: groundZ(world, tank.x, tank.y) };
+      river.z = floor + 25;
+      traceTerrainSight(world, unit, river, sight);
+      if (sight.ok) throw Error("Exposed low approach at " + y);
+      river.z = floor + 108;
+      traceTerrainSight(world, unit, river, sight);
+      if (!sight.ok) throw Error("Blocked pop-up at " + y);
+    }
+  }
+}
 
 const charts = process.argv.includes("--charts");
 for (const map of DESIGNED_MAPS) {
@@ -76,6 +98,7 @@ for (const map of DESIGNED_MAPS) {
     }
     const world = generateWorld(map.seed, [], undefined, { ...MISSIONS[map.mission].profile, ...map.profile });
     checkDesign(world);
+    if (map.id === "s1m1") checkAmbush(world);
     if (charts) await (await import("./campaign-charts.mjs")).chart(world, map.id);
     if (index >= 0 && !charts) {
       for (const difficulty of Object.keys(DIFFICULTIES)) {

@@ -111,7 +111,7 @@ function sector(save: CampaignSave, f: CampaignFlight) {
   const next = CHAPTERS[done];
   return `<section class="route">
     <div class="stack"><div class="sectors">${tabs}</div>
-    <div class="chart fill" ${chart("s1m1")}><span class="maptitle">SECTOR 01 &nbsp; / &nbsp; GREEN LINE</span><span class="north">▲<br>N</span>
+    <div class="chart fill" ${chart("green-line")}><span class="maptitle">SECTOR 01 &nbsp; / &nbsp; GREEN LINE</span><span class="north">▲<br>N</span>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-dasharray="1.1 1">
         <polyline points="${points.slice(openCount - 1).join(" ")}" stroke="#c0cbc4" stroke-width=".28" opacity=".24"/>
         <polyline points="${points.slice(0, openCount).join(" ")}" stroke="#fff0bd" stroke-width=".4" opacity=".8"/>

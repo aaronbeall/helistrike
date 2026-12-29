@@ -1,3 +1,4 @@
+import { RADIO_BOTTOM } from "./campaignRadio";
 import { CHAPTERS, type Chapter } from "../../../catalog/campaign";
 import { setTextColor } from "../../../render/textStyle";
 import type { MissionScene } from "../../missionScene";
@@ -77,7 +78,7 @@ export class FlightChecklist {
     this.panel.add([card, this.strip, this.ring, this.counter]);
     s.adoptHud(this.panel);
     s.markHudTree(this.panel);
-    const warning = s.hudLocal(s.scale.width / 2, 208);
+    const warning = s.hudLocal(s.scale.width / 2, RADIO_BOTTOM + 22);
     s.threatHud.paintTxt.setPosition(warning.x, warning.y);
     s.threatHud.missileTxt.setPosition(warning.x, warning.y);
     s.cornerHud.hvHud.setAlpha(0);

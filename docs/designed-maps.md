@@ -2,7 +2,7 @@
 
 Run `npm run dev`. Choose **Story Campaign** to save progress. Continue uses the same browser profile and origin. Use **M** for the theater map and **Shift** to descend. At the pad and rescue sites, slow below 22 m/s and descend to 11 m. Landing and rescue pickups are immediate. Press **R** to redisplay the latest radio call.
 
-Green Line has seven sorties. A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Green Line paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Green Line marks Dust Belt unlocked, with its missions still in development.
+Green Line has seven sorties, each with its own [authored heightmap](image-maps.md#campaign-terrain). A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Green Line paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Green Line marks Dust Belt unlocked, with its missions still in development.
 
 For unscored testing, press `/` on the main menu or use the links below. Add `&cheats=god,ammo` for exploration.
 
@@ -12,7 +12,7 @@ For unscored testing, press `/` on the main menu or use the links below. Add `&c
 | `?campaign=s1m2` | Low and Fast | Trace both radio signals low, intercept the officer within 75 seconds of the fix, transfer the recording and return. |
 | `?campaign=s1m3` | Bridge Out | Blind the radar, stop both columns before the gate, destroy the depot, signal civilians and return. |
 | `?campaign=s1m4` | Dustoff | Destroy the jammer, collect two pilots and three medics and deliver them home. |
-| `?campaign=s1m5` | Heavy Lift | Break air defenses. Select HUMVEE and click over the drop site. Cover the advance, bomb the bunker, secure the port with a surviving truck and return. |
+| `?campaign=s1m5` | Heavy Lift | Break air defenses. Deploy a Humvee [5, left click] over the drop site. Cover the advance, bomb the bunker, secure the port with a surviving truck and return. |
 | `?campaign=s1m6` | Island Hopper | Sweep the western base, locate the fleet over the channel and clear the rest of the chain before returning. |
 | `?campaign=s1m7` | Ironclad | Cut radar and uplink, tap the network, destroy HQ and sink the ship. Each lost gun stops firing. The final health segment is the engine. |
 | `?arena=crossroads` | Crossroads · defense, route orders, escalating waves | Protect the warehouse marked in cyan. Each breach costs a third of its original health. Tank kills score 100. Clear each wave for a 12-second break. |
@@ -21,6 +21,8 @@ For unscored testing, press `/` on the main menu or use the links below. Add `&c
 | `?test=fork_outpost` | Fork Outpost · painted River Fork terrain, a guarded FOB, relative positions and a return leg | Destroy the depot, then fly back within 95 m of the pad. |
 
 Dev links skip campaign progression. All eleven also accept `?test=<id>`. Space lifts off. M shows the theater map. After a result, R reloads the same authored mission and Esc returns to the menu.
+
+For radio lines from the second mission onward, describe the action first and put controls in brackets, as in “Fly low [Shift] over the receiver.” Keep the first mission’s approved script intact.
 
 Use `npm run campaign:check` for progression and persistence checks and `npm run maps:check` for placement and difficulty checks. Regenerate briefing charts with `npm run campaign:charts` when terrain changes.
 

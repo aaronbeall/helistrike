@@ -1,15 +1,5 @@
-import { deflateSync, crc32 } from "node:zlib";
 import { writeFile } from "node:fs/promises";
-
-function int(n) {
-  const b = Buffer.alloc(4);
-  b.writeUInt32BE(n);
-  return b;
-}
-function chunk(key, bytes) {
-  const data = Buffer.concat([Buffer.from(key), bytes]);
-  return Buffer.concat([int(bytes.length), data, int(crc32(data))]);
-}
+import { mapPng } from "./map-png.mjs";
 
 // Bake a shaded topographic chart from simulation data without shipping a generator in the menu.
 export async function chart(world, id) {
@@ -33,11 +23,6 @@ export async function chart(world, id) {
       pixels[j + 1] = wet ? 51 : k;
       pixels[j + 2] = wet ? 58 : k * 0.73;
     }
-  const png = Buffer.concat([
-    Buffer.from("89504e470d0a1a0a", "hex"),
-    chunk("IHDR", Buffer.concat([int(n), int(n), Buffer.from([8, 2, 0, 0, 0])])),
-    chunk("IDAT", deflateSync(pixels)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
+  const png = mapPng(n, pixels, 3);
   await writeFile(new URL("../public/artwork/" + id + "-chart.png", import.meta.url), png);
 }

@@ -4,6 +4,14 @@ An image can replace a mission's procedural map shape (`worldgen/shape.ts`). The
 
 Code: `src/worldgen/shapeImage.ts`. A profile opts in with `shapeImage: { url, mode, sea?, spawn? }`; `generateWorldAsync` decodes the image on the main thread and sends it to the world worker.
 
+## Campaign terrain
+
+Every playable Green Line sortie loads its own 384 × 384 grayscale PNG from `public/maps/s1m1.png` through `s1m7.png`. The corresponding `public/artwork/*-chart.png` is a briefing preview derived from the completed world. The sector overview uses a separate static chart, `green-line-chart.png`, preserved from the original procedural landscape. Green Line disables runtime shape warp, edge falloff, extra landforms and trunk carving. The offline bake varies the banks and relief with fractal noise, tapering into First Light’s ambush channel. Each sortie sets its own tributary density. The drainage solver steers streams around fixed campaign anchors on its flow grid before carving. The biome preset still supplies terrain detail, vegetation, settlements and roads.
+
+Edit the contours in `scripts/campaign-terrain.mjs`. A stroke contains a height byte (waterline near 89), inner radius, feather distance and a path of world coordinates in metres. Later strokes blend over earlier strokes. Run `node scripts/campaign-terrain.mjs s1m1` to bake First Light or omit the ID for all seven. Baking replaces the corresponding source PNGs. Run `npm run maps:check` to validate placements and `npm run campaign:charts` to refresh the briefing art.
+
+In First Light the western channel bends south of the supply trucks. The eastern bank screens the Apache from three tanks. The map checks use the enemy sightline code at four positions along the channel, testing concealment at 25 m above water and clearance at 108 m. The ravine is optional. The relay sits on the west shore of the reservoir, away from the direct route across the bay to the radar. The northern saddle leads back to the pad.
+
 ## Two image modes
 
 | Mode | What the image is | How it's read |

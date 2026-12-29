@@ -2,6 +2,11 @@ import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
 import type { Design, Group, Objective, Trigger, Point } from "../worldgen/design";
 
+// Tributary density for each watershed. The heightmaps supply the main channels.
+const drainage: Record<string, number> = {
+  s1m1: 14, s1m2: 32, s1m3: 18, s1m4: 28, s1m5: 12, s1m6: 5, s1m7: 12,
+};
+
 function sortie(
   id: string,
   title: string,
@@ -48,6 +53,13 @@ function sortie(
     craft,
     seed: 7,
     profile: {
+      shapeImage: { url: `maps/${id}.png`, mode: "height" },
+      warp: 0,
+      landBias: 0,
+      edgeFalloff: 0,
+      mainRivers: 0,
+      riverTarget: drainage[id]!,
+      landforms: { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 },
       design: {
         commander: true,
         chapter: id,
@@ -119,8 +131,8 @@ export const GREEN_LINE = [
       scouts: { x: 570, y: 1720 },
       troops: { x: 498, y: 1710 },
       fuel: { x: 490, y: 1800 },
-      column: { x: 730, y: 3260 },
-      gunWest: { x: 690, y: 3540 },
+      column: { x: 824, y: 3260 },
+      gunWest: { x: 815, y: 3610 },
       gunEast: { x: 1030, y: 3460 },
       south: { x: 2300, y: 4825 },
       road: { x: 2425, y: 4750 },
@@ -239,12 +251,12 @@ export const GREEN_LINE = [
       pad: { x: 650, y: 650 },
       listen: { x: 1200, y: 4450 },
       east: { x: 4475, y: 3900 },
-      truck: { x: 3700, y: 3125 },
+      truck: { x: 4100, y: 3140 },
       post: { x: 4775, y: 1100 },
       guards: { x: 4300, y: 850 },
       flak: { x: 3600, y: 1025 },
       shore: { x: 2600, y: 3000 },
-      picket: { x: 1500, y: 4000 },
+      picket: { x: 955, y: 4120 },
       exfil: { x: 1900, y: 1400 },
     },
     [
@@ -265,7 +277,7 @@ export const GREEN_LINE = [
     ],
     [
       opening(
-        "We can hear his radio, barely. Fly to the west receiver. Hold Shift below 12 m until the recording is clean."
+        "His signal is weak. Fly low [Shift] over the west receiver. Stay below 12 m until the signal clears."
       ),
       done("listen", "That gives us a bearing. Cross the lake to the east receiver. Watch for boats in the channel."),
       done("east", "Found him. You’ve got 75 seconds before he gets away. For the manifest, hit his truck first."),
@@ -319,7 +331,7 @@ export const GREEN_LINE = [
         "More vehicles coming down the same road. Stop them first, then wreck the depot south of town.",
         "west"
       ),
-      done("west", "The buses are waiting for your signal. Pass low over the gate and stay there until they roll."),
+      done("west", "The buses are waiting for your signal. Hover low [Shift] over the gate until they roll."),
       done("town", "Civilians moving. Finish any remaining targets and return northeast."),
     ],
     undefined,
@@ -362,7 +374,7 @@ export const GREEN_LINE = [
       opening("Their jammer is masking two beacons. Silence it, then check the southwest shore."),
       done(
         "signal",
-        "I hear both pilots. Southwest shore. Let go of the throttle over their beacon and hold Shift to pick them up."
+        "Both pilots are on the southwest shore. Slow over their beacon and descend [Shift] to pick them up."
       ),
       approach("crash", "Riflemen coming from the road. Watch the ridge."),
       { when: { enter: "crash", radius: 850 }, spawn: "guards" },
@@ -410,7 +422,7 @@ export const GREEN_LINE = [
     [
       opening("Sweep north, then east. Keep your Humvees in the bay until the air defenses are down."),
       done("tower", "Turn east for the launcher. Stay low until you can fire."),
-      done("aa", "Descend at the drop zone, select HUMVEE and click. Cover the trucks as they drive to port."),
+      done("aa", "Fly low [Shift] over the drop zone. Deploy a Humvee [5, left click] and cover its advance to the port."),
       done("drop", "Our trucks are rolling. Take the bunker before its guns can rake the road.", "guard"),
       done("depot", "Hover over the docks while the ground team secures the port."),
       done("port", "Harbor secured. Leave the garrison in place and fly southwest to base."),
@@ -463,7 +475,7 @@ export const GREEN_LINE = [
     ],
     [
       opening("The west garrison covers the crossing. Hit their radar first if you can spare the detour."),
-      done("west", "Head southeast. Stay below 25 m over the channel while we track the ships."),
+      done("west", "Head southeast. Stay below 25 m [Shift] over the channel while we track the ships."),
       done("channel", "Fleet located. The southern hangar is east of you."),
       done("south", "Follow the chain north. A mobile launcher covers the strait."),
       done("aa", "They’re calling the fleet. Cut the east tower."),
@@ -516,7 +528,7 @@ export const GREEN_LINE = [
     [
       opening("Break their coastal fire control. The lookout in the center is relaying our position."),
       done("west", "Radar blind. Silence the eastern uplink before they can reroute."),
-      done("east", "There’s a cable under the central lookout. Hover below 18 m while we listen for fleet orders."),
+      done("east", "There’s a cable under the central lookout. Hover below 18 m [Shift] while we listen for fleet orders."),
       done("relay", "Fleet HQ exposed on the coast. Save missiles for Ironclad."),
       done(
         "dock",

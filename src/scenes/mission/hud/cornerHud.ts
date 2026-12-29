@@ -1,3 +1,4 @@
+import { RADIO_BOTTOM } from "./campaignRadio";
 import { groundZ, castZ, type WorldData, type HvSpec } from "../../../worldgen/world";
 import { labelOf } from "../../../sim/roster";
 import { type Unit } from "../../../sim/combat";
@@ -135,7 +136,7 @@ export class CornerHud {
     const { width, height } = this.s.scale;
     if (x > width - 340) return Math.max(this.compact ? 120 : 350, Math.min(y, height - 174));
     if (x < 240) return Math.max(94, Math.min(y, height - 212));
-    return Math.max(Math.abs(x - width / 2) < 270 ? 218 : 75, Math.min(y, height - 116));
+    return Math.max(Math.abs(x - width / 2) < 270 ? RADIO_BOTTOM + 32 : 75, Math.min(y, height - 116));
   }
 
   /** Top-right stack: [ESC]/[H] → OBJECTIVES → FPS. */

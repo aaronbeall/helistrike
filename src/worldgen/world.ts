@@ -682,7 +682,7 @@ export function previewDrainage(seed: number, profile: WorldGenProfile): Drainag
   const trunk = new Uint8Array(relief.biome);
   const lake = new Float32Array(TEX * TEX);
   let trace: DrainageTrace | null = null;
-  carveDrainage(relief.height, relief.biome, relief.riverRad, seed, profile.riverTarget, lake, (t) => (trace = t));
+  carveDrainage(relief.height, relief.biome, relief.riverRad, seed, profile.riverTarget, lake, profile.design, (t) => (trace = t));
   return { relief, trunk, trace, lake };
 }
 
@@ -738,7 +738,7 @@ export function generateWorld(
   const rng = new Rng(seed);
   const { height, moisture, biome, riverRad, field, hint } = buildRelief(seed, profile, onProgress, true);
   const lake = new Float32Array(TEX * TEX);
-  carveDrainage(height, biome, riverRad, seed, profile.riverTarget, lake);
+  carveDrainage(height, biome, riverRad, seed, profile.riverTarget, lake, profile.design);
   onProgress?.(0.52, "biomes");
 
   for (let i = 0; i < TEX * TEX; i++) {
@@ -1480,6 +1480,7 @@ function carveDrainage(
   seed: number,
   density: number,
   lake: Float32Array,
+  design?: Design,
   trace?: (t: DrainageTrace) => void
 ): void {
   if (density <= 0) return;
@@ -1498,6 +1499,22 @@ function carveDrainage(
       if (gh[c]! < H_WATER) outlet[c] = OUTLET_WATER;
       else if (biome[i] === BIOME_ID.river) outlet[c] = OUTLET_TRUNK;
       else if (cx === 0 || cy === 0 || cx === n - 1 || cy === n - 1) outlet[c] = OUTLET_EDGE;
+    }
+  }
+  // Route runoff around fixed campaign sites on the flow grid only, leaving the terrain intact.
+  if (design?.chapter) {
+    const cell = SCALE * DRAIN_STEP;
+    for (const point of Object.values(design.anchors)) {
+      if (!("x" in point)) continue;
+      const x = point.x / cell - 0.5, y = point.y / cell - 0.5;
+      const r = 145 / cell;
+      for (let cy = Math.max(0, Math.ceil(y - r)); cy <= Math.min(n - 1, y + r); cy++) {
+        for (let cx = Math.max(0, Math.ceil(x - r)); cx <= Math.min(n - 1, x + r); cx++) {
+          const c = cy * n + cx;
+          const w = 1 - ((cx - x) ** 2 + (cy - y) ** 2) / (r * r);
+          if (w > 0 && !outlet[c]) gh[c] += 0.24 * w * w;
+        }
+      }
     }
   }
   // Priority-flood: `fill` = spill level, `down` = cell this one drains into, `order` = pop order (downstream first).
