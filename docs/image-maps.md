@@ -8,7 +8,7 @@ Code: `src/worldgen/shapeImage.ts`. A profile opts in with `shapeImage: { url, m
 
 Every playable Green Line sortie loads its own 384 × 384 grayscale PNG from `public/maps/s1m1.png` through `s1m7.png`. The corresponding `public/artwork/*-chart.png` is a briefing preview derived from the completed world. The sector overview uses a separate static chart, `green-line-chart.png`, preserved from the original procedural landscape. Green Line disables runtime shape warp, edge falloff, extra landforms and trunk carving. The offline bake varies the banks and relief with fractal noise, tapering into First Light’s ambush channel. Each sortie sets its own tributary density. The drainage solver steers streams around fixed campaign anchors on its flow grid before carving. The biome preset still supplies terrain detail, vegetation, settlements and roads.
 
-Edit the contours in `scripts/campaign-terrain.mjs`. A stroke contains a height byte (waterline near 89), inner radius, feather distance and a path of world coordinates in metres. Later strokes blend over earlier strokes. Run `node scripts/campaign-terrain.mjs s1m1` to bake First Light or omit the ID for all seven. Baking replaces the corresponding source PNGs. Run `npm run maps:check` to validate placements and `npm run campaign:charts` to refresh the briefing art.
+Edit the contours in `scripts/campaign-terrain.mjs`. A stroke contains a height byte (waterline near 89), inner radius, feather distance and a path of world coordinates in metres. Later strokes blend over earlier strokes. Run `node scripts/campaign-terrain.mjs s1m1` to bake First Light or omit the ID for all seven. Baking replaces the corresponding source PNGs. Run `npm run maps:check` to validate placements and `npm run maps:previews` to refresh the briefing art and browser previews.
 
 In First Light the western channel bends south of the supply trucks. The eastern bank screens the Apache from three tanks. The map checks use the enemy sightline code at four positions along the channel, testing concealment at 25 m above water and clearance at 108 m. The ravine is optional. The relay sits on the west shore of the reservoir, away from the direct route across the bay to the radar. The northern saddle leads back to the pad.
 
@@ -19,7 +19,7 @@ In First Light the western channel bends south of the supply trucks. The eastern
 | `color` | A flat, painted top-down terrain map | Each pixel blends the nearest colours in `SHAPE_PALETTE` (deep water, water, shallows, beach, grass, forest, hills, rock, dark rock, snow), each with a target height |
 | `height` | A grayscale heightmap | Black = deep sea, the `sea` luminance (default 0.35, about `#595959`) = waterline, white = peaks |
 
-Images are resampled to 384 × 384 and blurred twice, so painted edges become slopes and brush noise disappears. Features narrower than about 1% of the image (10 px at 1024) are lost; draw rivers at least 16 px wide at 1024.
+Images are resampled to 384 × 384 and blurred twice, so painted edges become slopes and brush noise disappears. After drainage chooses its routes, the generator adds three seeded noise octaves at roughly 104, 51 and 25 world units before classifying biomes and terracing the ground. This adds small ridges and irregular banks to both grayscale and color maps. Features narrower than about 1% of the image (10 px at 1024) are lost; draw rivers at least 16 px wide at 1024.
 
 Spawn defaults to the open lowland nearest the top-left spawn corner; set `spawn: { x, y }` (0–1) to pin it.
 

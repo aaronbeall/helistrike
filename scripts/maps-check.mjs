@@ -73,7 +73,7 @@ for (const map of DESIGNED_MAPS) {
   const index = CHAPTERS.findIndex((c) => c.sortie?.map === map);
   if (charts && index < 0) continue;
   try {
-    const shape = map.profile.shapeImage;
+    const shape = map.profile?.shapeImage ?? MISSIONS[map.mission].profile.shapeImage;
     if (shape) {
       const bytes = await readFile(new URL("../public/" + shape.url, import.meta.url));
       const browser = await chromium.launch({ channel: "chrome" });

@@ -1532,8 +1532,8 @@ export class MenuScene extends Phaser.Scene {
       row = (row + 1) % n;
       refreshSelection();
     };
-    const selectLeft = () => (debugMenu.open ? undefined : fieldManual.isOpen ? fieldManual.nudgeTip(-1) : cycleSelection(-1));
-    const selectRight = () => (debugMenu.open ? undefined : fieldManual.isOpen ? fieldManual.nudgeTip(1) : cycleSelection(1));
+    const selectLeft = () => (debugMenu.open ? debugMenu.cyclePreview(-1) : fieldManual.isOpen ? fieldManual.nudgeTip(-1) : cycleSelection(-1));
+    const selectRight = () => (debugMenu.open ? debugMenu.cyclePreview(1) : fieldManual.isOpen ? fieldManual.nudgeTip(1) : cycleSelection(1));
     this.input.keyboard?.on("keydown-UP", selectUp);
     this.input.keyboard?.on("keydown-DOWN", selectDown);
     this.input.keyboard?.on("keydown-LEFT", selectLeft);

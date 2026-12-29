@@ -542,6 +542,20 @@ export interface Relief {
   hint: { x: number; y: number };
 }
 
+// Restore short wavelengths lost to image smoothing after drainage has picked its channels.
+function detailImageRelief(height: Float32Array, n: number, seed: number, profile: WorldGenProfile): void {
+  const spec = profile.shapeImage;
+  if (!spec || !shapeImageOf(spec)) return;
+  const scale = 54 / n;
+  const amplitude = 0.068 * profile.relief;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const i = y * n + x;
+      height[i] += (fbm(x * scale, y * scale, seed + 303, 3, 2.05, 0.52) - 0.5) * amplitude;
+    }
+  }
+}
+
 /** The profile's macro shape: its image when one is set and decoded, else the procedural shape. */
 function shapeFieldOf(profile: WorldGenProfile, seed: number): ShapeField {
   const spec = profile.shapeImage;
@@ -599,6 +613,7 @@ export function paintTerrainPreview(seed: number, profile: WorldGenProfile, n: n
   }
   const hint = { x: field.spawnX * n, y: field.spawnY * n };
   applyLandforms(height, n, profile.landforms, seed, hint, H_WATER);
+  detailImageRelief(height, n, seed, profile);
   const raw = new Float32Array(height);
   for (let i = 0; i < n * n; i++) {
     biome[i] = classifyBiome(raw[i]!, moistureAt((i % n) / n, ((i / n) | 0) / n, seed));
@@ -739,6 +754,7 @@ export function generateWorld(
   const { height, moisture, biome, riverRad, field, hint } = buildRelief(seed, profile, onProgress, true);
   const lake = new Float32Array(TEX * TEX);
   carveDrainage(height, biome, riverRad, seed, profile.riverTarget, lake, profile.design);
+  detailImageRelief(height, TEX, seed, profile);
   onProgress?.(0.52, "biomes");
 
   for (let i = 0; i < TEX * TEX; i++) {

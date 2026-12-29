@@ -24,7 +24,23 @@ Dev links skip campaign progression. All eleven also accept `?test=<id>`. Space 
 
 For radio lines from the second mission onward, describe the action first and put controls in brackets, as in “Fly low [Shift] over the receiver.” Keep the first mission’s approved script intact.
 
-Use `npm run campaign:check` for progression and persistence checks and `npm run maps:check` for placement and difficulty checks. Regenerate briefing charts with `npm run campaign:charts` when terrain changes.
+Use `npm run campaign:check` for progression and persistence checks and `npm run maps:check` for placement and difficulty checks. Run `npm run maps:previews` after changing terrain, placements, weapons, navigation rules, or scenarios. The command checks the resolved map and preset, source PNG, shared code and art, and hashes of the published files. It starts local Vite and Chrome only for stale maps. Shared dependencies can invalidate the whole catalog. Commit the generated files under `public/test-maps/` and any changed campaign charts under `public/artwork/`. The fingerprint lives in each map's JSON.
+
+- `npm run maps:previews -- s1m1` checks just First Light.
+- `npm run maps:previews -- s1m1 --force` always rebuilds First Light. Omit the ID to force a full bake.
+- In the local Vite development browser, **Rebuild preview** forces the selected map and refreshes its layers in place. Stay in the browser until it finishes. Closing it or launching a flight cancels an outstanding request. The production build has no rebuild button or bake endpoint.
+- The baker reads the current source PNGs. After editing the offline Green Line terrain strokes, run `node scripts/campaign-terrain.mjs` first.
+
+### Test map layers
+
+Press / at the main menu. Click **Procedural** or press Tab to browse the Skirmish presets. The procedural list uses seed 4242 for both previews and launches, including the default Custom preset. River Run shares its test scenario. Hover a row or use ↑/↓ to select a map. Cycle the base with ←/→ or click Terrain, Topo, or Source (image maps only). Overlays stay selected across maps and bases. On a raw source, markers show final world coordinates, so procedural warping and drainage can shift the shoreline relative to the source.
+
+- **Tactical** shows launch, guards, settlement centers, installations and initial units. Hover to inspect names and counts.
+- **Mission** shows numbered objectives, zone boundaries, scripted routes, power lines and reserves. Hover a number or trigger edge for details. Event log lists dependencies, timers and reinforcements.
+- **Threat** shows nominal weapon, sight and airborne seeker lock ranges from initial placements. Random mounts show possible ranges. Static radar dishes have no independent detection range. The overlay excludes movement, crew rolls, line of sight, stealth and difficulty modifiers.
+- **Navigation** shows the default ground and boat grids, with bridge decks, shallow water, blocked cells and land cells touching a crossing above the default climb grade. A steep edge can still leave other directions open.
+
+The browser loads its compositor on first open. Phaser drops the chart texture on menu shutdown. No map generation or preview drawing runs during flight.
 
 ## F8 editor
 

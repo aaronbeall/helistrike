@@ -1,4 +1,5 @@
 /** Dev test maps: fixed seed + map + craft, optional test cluster (launch with `?test=<id>`; perf runner scenarios use these). */
+import { MISSIONS } from "./missions";
 import { DESIGNED_MAPS } from "./designedMaps";
 import type { CraftKind } from "../sim/crafts";
 import type { MissionKind, MissionSpec } from "../sim/mission";
@@ -73,14 +74,16 @@ export const TEST_STRESS: TestScatter[] = [
 
 const DESERT = { mission: "desert_flats", seed: 1337, profile: { settlement: 0 }, craft: "apache" } as const;
 
-export const TEST_MAPS: TestMap[] = [
+const riverRun: TestMap = { id: "river_run", label: "River Run, generated forces + settlements", mission: "river_run", seed: 4242, craft: "apache" };
+
+export const TEST_SCENARIOS: TestMap[] = [
   ...DESIGNED_MAPS,
   { ...DESERT, id: "desert_empty", label: "Desert, no forces", forces: "none" },
   { ...DESERT, id: "desert_cluster", label: "Desert, 120-unit cluster ahead", forces: TEST_CLUSTER_120 },
   { ...DESERT, id: "desert_cluster_cyber", label: "Desert cluster, CyberHawk (Starscream, Tesla)", craft: "cyberhawk", forces: TEST_CLUSTER_120 },
   { ...DESERT, id: "desert_cluster_cobra", label: "Desert cluster, Cobra (TOW)", craft: "cobra", forces: TEST_CLUSTER_120 },
   { ...DESERT, id: "desert_stress", label: "Desert stress: cluster in a town, ~1,600 units map-wide", forces: TEST_CLUSTER_120, scatter: TEST_STRESS },
-  { id: "river_run", label: "River Run, generated forces + settlements", mission: "river_run", seed: 4242, craft: "apache" },
+  riverRun,
   {
     id: "coast_nav",
     label: "Coastal Strike, generated forces + 100 ground units near spawn (navigation)",
@@ -125,6 +128,23 @@ export const TEST_MAPS: TestMap[] = [
   imageMap("img_horseshoe_bay", "Image shape: horseshoe ridge around a southern bay with an island", "coastal_strike", "horseshoe_bay", "color"),
   imageMap("img_crater_plateau", "Image shape (heightmap): plateau with crater lakes, canyon to a western sea", "highland_siege", "crater_plateau", "height"),
 ];
+
+// Keep the catalog defaults independent of edits in the Skirmish customizer.
+export const PROCEDURAL_MAPS: TestMap[] = Object.values(MISSIONS).map(({ kind, label, briefing, profile }) => {
+  if (kind === riverRun.mission) return riverRun;
+  const custom = kind === "custom";
+  return {
+    id: kind,
+    label: custom ? "CUSTOM / Default settings" : label + " / " + briefing,
+    mission: kind,
+    seed: 4242,
+    craft: "apache",
+    profile: custom ? structuredClone(profile) : undefined,
+  };
+});
+
+// River Run's benchmark already uses the stock preset and seed.
+export const TEST_MAPS = [...TEST_SCENARIOS, ...PROCEDURAL_MAPS.filter(map => map !== riverRun)];
 
 /** Test map on an image shape (`public/maps/<image>.png`); the image replaces the preset's shape, landforms and trunk rivers. */
 function imageMap(id: string, label: string, mission: MissionKind, image: string, mode: "color" | "height"): TestMap {
