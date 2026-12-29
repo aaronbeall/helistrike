@@ -542,18 +542,52 @@ export interface Relief {
   hint: { x: number; y: number };
 }
 
-// Restore short wavelengths lost to image smoothing after drainage has picked its channels.
-function detailImageRelief(height: Float32Array, n: number, seed: number, profile: WorldGenProfile): void {
+// Break up contour lines laterally without moving the drainage network or authored placements.
+function detailImageRelief(height: Float32Array, n: number, seed: number, profile: WorldGenProfile): Float32Array {
+  const raw = new Float32Array(height);
   const spec = profile.shapeImage;
-  if (!spec || !shapeImageOf(spec)) return;
+  if (!spec || !shapeImageOf(spec)) return raw;
+
+  // Compute offsets on a coarser grid, then interpolate at terrain resolution.
+  const m = Math.min(n, 601);
+  const dx = new Float32Array(m * m);
+  const dy = new Float32Array(m * m);
+  const cell = WORLD / (m - 1);
+  const freq = cell / 190;
+  const reach = 175 / WORLD;
+  for (let y = 0; y < m; y++) {
+    for (let x = 0; x < m; x++) {
+      const i = y * m + x;
+      dx[i] = (fbm(x * freq, y * freq, seed + 541, 5, 2.07, 0.64) - 0.5) * reach;
+      dy[i] = (fbm(x * freq, y * freq, seed + 743, 5, 2.07, 0.64) - 0.5) * reach;
+    }
+  }
+  // Fade only the displacement at fixed anchors. Keep their existing slopes and fine relief.
+  if (profile.design) {
+    for (const p of Object.values(profile.design.anchors)) {
+      if (!("x" in p)) continue;
+      const cx = p.x / cell, cy = p.y / cell, r = 185 / cell;
+      for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(m - 1, cy + r); y++) {
+        for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(m - 1, cx + r); x++) {
+          const weight = smooth01(85, 185, Math.hypot(x - cx, y - cy) * cell);
+          dx[y * m + x] *= weight;
+          dy[y * m + x] *= weight;
+        }
+      }
+    }
+  }
   const scale = 54 / n;
   const amplitude = 0.068 * profile.relief;
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      const i = y * n + x;
-      height[i] += (fbm(x * scale, y * scale, seed + 303, 3, 2.05, 0.52) - 0.5) * amplitude;
+      const u = x / (n - 1), v = y / (n - 1);
+      const a = clamp(u + sampleMask(dx, m, m, u, v), 0, 1);
+      const b = clamp(v + sampleMask(dy, m, m, u, v), 0, 1);
+      const fine = fbm(x * scale, y * scale, seed + 303, 3, 2.05, 0.52) - 0.5;
+      raw[y * n + x] = sampleMask(height, n, n, a, b) + fine * amplitude;
     }
   }
+  return raw;
 }
 
 /** The profile's macro shape: its image when one is set and decoded, else the procedural shape. */
@@ -613,8 +647,7 @@ export function paintTerrainPreview(seed: number, profile: WorldGenProfile, n: n
   }
   const hint = { x: field.spawnX * n, y: field.spawnY * n };
   applyLandforms(height, n, profile.landforms, seed, hint, H_WATER);
-  detailImageRelief(height, n, seed, profile);
-  const raw = new Float32Array(height);
+  const raw = detailImageRelief(height, n, seed, profile);
   for (let i = 0; i < n * n; i++) {
     biome[i] = classifyBiome(raw[i]!, moistureAt((i % n) / n, ((i / n) | 0) / n, seed));
     height[i] = remapBand(raw[i]!);
@@ -754,7 +787,7 @@ export function generateWorld(
   const { height, moisture, biome, riverRad, field, hint } = buildRelief(seed, profile, onProgress, true);
   const lake = new Float32Array(TEX * TEX);
   carveDrainage(height, biome, riverRad, seed, profile.riverTarget, lake, profile.design);
-  detailImageRelief(height, TEX, seed, profile);
+  const raw = detailImageRelief(height, TEX, seed, profile);
   onProgress?.(0.52, "biomes");
 
   for (let i = 0; i < TEX * TEX; i++) {
@@ -764,7 +797,7 @@ export function generateWorld(
       continue;
     }
     if (biome[i] === BIOME_ID.river) continue;
-    biome[i] = classifyBiome(height[i]!, moisture[i]!);
+    biome[i] = classifyBiome(raw[i]!, moisture[i]!);
   }
 
   onProgress?.(0.58, "river banks");
@@ -772,8 +805,7 @@ export function generateWorld(
   const { t: shore, near: shoreNear } = stampLakeShores(biome, lake, seed);
   onProgress?.(0.74, "elevation");
 
-  const raw = new Float32Array(height);
-  for (let i = 0; i < height.length; i++) height[i] = remapBand(height[i]!);
+  for (let i = 0; i < height.length; i++) height[i] = remapBand(raw[i]!);
   // Water surfaces: sea at sea level; rivers sunk into a ravine relative to the local ground (channel cut
   // below); lakes sunk by the same ravine depth as their rivers. Nothing is dug below sea level.
   const water = new Float32Array(TEX * TEX).fill(-1);

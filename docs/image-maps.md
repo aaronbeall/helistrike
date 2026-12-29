@@ -19,7 +19,7 @@ In First Light the western channel bends south of the supply trucks. The eastern
 | `color` | A flat, painted top-down terrain map | Each pixel blends the nearest colours in `SHAPE_PALETTE` (deep water, water, shallows, beach, grass, forest, hills, rock, dark rock, snow), each with a target height |
 | `height` | A grayscale heightmap | Black = deep sea, the `sea` luminance (default 0.35, about `#595959`) = waterline, white = peaks |
 
-Images are resampled to 384 × 384 and blurred twice, so painted edges become slopes and brush noise disappears. After drainage chooses its routes, the generator adds three seeded noise octaves at roughly 104, 51 and 25 world units before classifying biomes and terracing the ground. This adds small ridges and irregular banks to both grayscale and color maps. Features narrower than about 1% of the image (10 px at 1024) are lost; draw rivers at least 16 px wide at 1024.
+Images are resampled to 384 × 384 and blurred twice, so painted edges become slopes and brush noise disappears. After drainage chooses its routes, the generator bends the image contours with a seeded displacement field sampled at five scales (roughly 190 down to 10 world units). This breaks up shorelines and ridge edges. Displacement tapers off around fixed anchors to preserve placements. Three additional noise octaves at roughly 104, 51 and 25 world units add fine vertical relief before biome classification and terracing. Features narrower than about 1% of the image (10 px at 1024) are lost; draw rivers at least 16 px wide at 1024.
 
 Spawn defaults to the open lowland nearest the top-left spawn corner; set `spawn: { x, y }` (0–1) to pin it.
 
