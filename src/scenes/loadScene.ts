@@ -6,7 +6,7 @@ import {
   craftExhaustFlameHue,
   craftExhaustMounts,
   craftGunSocketSlots,
-  craftOf,
+  craftOf, selectCraft,
   craftPreviewExhaustScale,
   craftPreviewExhaustTint,
   craftRotorAlongScale,
@@ -17,7 +17,8 @@ import { drawControlLegend } from "../ui/menuChrome";
 import { pickTip, tipKnownFromSelection, tipText } from "../sim/tips";
 import { markTipShown, tipShownCounts } from "../persist/tipHistory";
 import { ensureExhaustGlow, extractBiomeTiles, FX_VARIANTS, spriteUvPos } from "../art/sprites";
-import { missionOf } from "../sim/mission";
+import { prepareMission, type CampaignFlight } from "../sim/campaign";
+import { missionOf, selectMission } from "../sim/mission";
 import { applyDevForces, type DevLaunch } from "./devLaunch";
 import { checkDesign } from "../sim/checkDesign";
 import { generateWorldAsync, type WorldData } from "../worldgen/world";
@@ -42,17 +43,24 @@ export class LoadScene extends Phaser.Scene {
 
   /** Dev URL launch (fixed seed / profile / forces). */
   private dev: DevLaunch | undefined;
+  private campaign?: CampaignFlight;
 
   constructor() {
     super("load");
   }
-  init(data: { dev?: DevLaunch }): void {
+  init(data: { dev?: DevLaunch; campaign?: CampaignFlight }): void {
+    this.campaign=data?.campaign;
     this.dev = data?.dev;
   }
   create(): void {
     // Craft preview reuses craft_* textures; chrome Text/Graphics get load_* names.
     const { width: w, height: h } = this.scale;
     this.cameras.main.setBackgroundColor("#1c1812");
+    const sortie = this.campaign && prepareMission(this.campaign);
+    if (sortie) {
+      selectMission(sortie.mission);
+      selectCraft(sortie.craft);
+    }
     this.input.setDefaultCursor("default");
     ensureExhaustGlow(this.textures);
     this.heliY = h * 0.34;
@@ -67,6 +75,7 @@ export class LoadScene extends Phaser.Scene {
       .image(hx, this.heliY, composite.body.tex)
       .setOrigin(composite.body.origin.x, composite.body.origin.y)
       .setScale(zs);
+    if(this.campaign?.paint==="sunrise") this.body.setTint(0xffb163);
     this.gunParts = composite.guns;
     const gunSlots = craftGunSocketSlots(craft);
     this.guns = this.gunParts.map((part, i) => {
@@ -215,10 +224,10 @@ export class LoadScene extends Phaser.Scene {
     };
     drawBar(0.02, "relief");
     this.time.delayedCall(16, () => {
-      const seed = dev?.seed ?? (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+      const seed = sortie?.seed ?? dev?.seed ?? (Date.now() ^ (Math.random() * 1e9)) >>> 0;
       const tiles = extractBiomeTiles(this.textures);
       const mission = missionOf();
-      sub.setText(`${mission.label}  ·  RELIEF  ·  2%`);
+      sub.setText(`${sortie?.profile?.design?.title ?? mission.label}  ·  RELIEF  ·  2%`);
       const go = async (world: WorldData) => {
         drawBar(1, "ready");
         await waitFrame();
@@ -226,9 +235,10 @@ export class LoadScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         if (dev) applyDevForces(world, dev);
         if (world.layout) checkDesign(world);
-        this.scene.start("mission", { world, dev, cheats: dev?.cheats });
+        this.scene.start("mission", { world, dev, campaign:this.campaign, cheats: dev?.cheats });
       };
-      const profile = dev?.profile ? { ...mission.profile, ...dev.profile } : mission.profile;
+      const overrides=sortie?.profile ?? dev?.profile;
+      const profile = overrides ? { ...mission.profile, ...overrides } : mission.profile;
       generateWorldAsync(seed, tiles, (t, label) => drawBar(t, label), profile)
         .then(go)
         .catch((err) => {
@@ -236,8 +246,7 @@ export class LoadScene extends Phaser.Scene {
           // (Chrome "Page Unresponsive") exactly at whatever stage the worker died on.
           console.error("[boot] world worker failed", err);
           sub.setText("MAP ERROR  /  " + String(err).slice(0,90) + "  /  ESC MENU");
-          this.input.keyboard?.once("keydown-ESC", () => this.scene.start("menu"));
-
+          this.input.keyboard?.once("keydown-ESC", () => this.scene.start(this.campaign ? "campaign" : "menu", {}));
         });
     });
   }

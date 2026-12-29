@@ -11,6 +11,7 @@ import {
   isHostileEnemy,
   killRange,
   newRun,
+  total,
   NO_DIM,
   PLAYER,
   rowKey,
@@ -356,6 +357,10 @@ export class MissionStats {
     this.seekers.length = w;
   }
 
+  totals() {
+    return { shots:total(this.run.offense,"shots"), hits:total(this.run.offense,"hits"), damage:total(this.run.defense,"damageTaken") };
+  }
+
   /** Close the run and save it (once). Without an outcome it's inferred: all objectives, crashed, or left early (not saved if it never moved). */
   finish(outcome?: MissionOutcome): void {
     if (this.committed) return;
@@ -396,6 +401,7 @@ export class MissionStats {
     }
     const pct = (n: number, of: number) => (of > 0 ? n / of : 0);
     this.run.result = {
+      ...(s.campaign && {campaignId:s.campaign.id,difficulty:s.campaign.flight.difficulty}),
       map,
       craft: this.run.craft,
       outcome: done,

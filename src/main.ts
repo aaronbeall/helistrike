@@ -2,6 +2,7 @@ import "./style.css";
 import Phaser from "phaser";
 import { BootScene } from "./scenes/bootScene";
 import { LoadScene } from "./scenes/loadScene";
+import { CampaignScene } from "./scenes/campaignScene";
 import { MenuScene } from "./scenes/menuScene";
 import { MissionScene } from "./scenes/missionScene";
 import { RigsScene } from "./rigs/rigs";
@@ -17,7 +18,7 @@ const config: Phaser.Types.Core.GameConfig = {
     height: 720,
   },
   physics: { default: "arcade" },
-  scene: [BootScene, RigsScene, MenuScene, LoadScene, MissionScene],
+  scene: [BootScene, RigsScene, MenuScene, CampaignScene, LoadScene, MissionScene],
   render: { antialias: true, pixelArt: false },
 };
 

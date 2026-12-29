@@ -223,7 +223,7 @@ export class EnemyFire {
       angle: fireAng,
       life: flightT + (home ? 1.1 : 0.35),
       blast: wpn.blast,
-      dmg: wpn.dmg,
+      dmg: wpn.dmg * (this.s.campaign?.tuning.damage ?? 1),
       look: wpn.look,
       homePlayer: home,
       homeRemoteId: home ? this.s.targeting.remoteOfCraft(aimTgt)?.id : undefined,

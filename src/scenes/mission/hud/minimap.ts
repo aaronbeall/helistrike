@@ -92,6 +92,12 @@ export class Minimap {
     const designed = this.s.designed;
     if (designed) {
       const { plan, points } = designed.layout;
+      const optional=plan.bonus && designed.bonus==null && designed.live(plan.bonus.group);
+      if(optional){
+        const dx=(optional.x-px)*s,dy=(optional.y-py)*s;
+        const k=Math.min(1,rimR/Math.max(1,Math.hypot(dx,dy)));
+        strokeCircleFast(g,cx+dx*k,cy+dy*k,6,2,0xffcd54,1);
+      }
       const base = plan.defense && designed.live(plan.defense.base);
       if (base) {
         const dx = (base.x-px)*s, dy = (base.y-py)*s;

@@ -1,0 +1,227 @@
+import { CHAPTERS, SECTORS, DIFFICULTIES, type Difficulty, type Chapter } from "../catalog/campaign";
+import {
+  available,
+  hangar,
+  medalsFor,
+  cleared,
+  hasPaint,
+  type Debrief,
+  type CampaignSave,
+  type CampaignFlight,
+} from "../sim/campaign";
+import { craftOf, craftSocketStartingAmmo, type CraftKind } from "../sim/crafts";
+import { playerLoadoutFromSockets, COUNTERMEASURES, craftCountermeasure } from "../sim/combat";
+import { WORLD } from "../worldgen/dims";
+
+export type CampaignPage = "new" | "difficulty" | "reset" | "sector" | "briefing" | "hangar" | "debrief";
+export const levels = Object.keys(DIFFICULTIES) as Difficulty[];
+const art = (kind: CraftKind) =>
+  kind === "little_bird"
+    ? "/artwork/crafts/littlebird-cinematic-v3.png"
+    : kind === "cobra"
+      ? "/artwork/crafts/cobra-cinematic-v2.png"
+      : "/menu-splash.png";
+const clock = (seconds: number) => Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+const stars = (m: number) => [1, 2, 4].map((b) => (m & b ? "★" : "☆")).join("");
+const num = (i: number) => String(i + 1).padStart(2, "0");
+function button(action: string, label: string, style = "", selected?: boolean) {
+  return `<button data-action="${action}" class="${style}" ${selected == null ? "" : 'aria-pressed="' + selected + '"'}>${label}</button>`;
+}
+function footer(back: string, extra: string, action: string, label: string) {
+  return `<footer>${button("back", "‹ " + back, "link")}<nav>${extra}${action ? button(action, label, "primary") : ""}</nav></footer>`;
+}
+function hero(kind: CraftKind, body: string, style = "") {
+  return `<div class="hero ${style}" style="--art:url('${art(kind)}')">${body}</div>`;
+}
+function voice(body: string) {
+  return `<div class="voice"><img class="portrait" src="/artwork/okafor.png" alt="Commander Okafor"><div><small>Cmdr. Okafor &nbsp; / &nbsp; Talon Wing</small>${body}</div></div>`;
+}
+const chart = (id: string) => `style="--map:url('/artwork/${id}-chart.png')"`;
+function levelPage(page: CampaignPage, level: Difficulty) {
+  const reset = page === "reset",
+    start = page === "new",
+    d = DIFFICULTIES[level];
+  const choice = levels
+    .map((id, i) => {
+      const l = DIFFICULTIES[id];
+      const bars = [0, 1, 2, 3]
+        .map((n) => `<i style="height:${9 + n * 5}px;opacity:${n <= i ? 1 : 0.18}"></i>`)
+        .join("");
+      return button(
+        "level:" + id,
+        `<span class="bars">${bars}</span><h3>${l.name}</h3><span class="small">${Math.round(l.damage * 100)}% damage &nbsp; / &nbsp; ${l.guards} guards</span>`,
+        "choice",
+        level === id
+      );
+    })
+    .join("");
+  return `<section class="columns">
+  ${hero(
+    "apache",
+    `<span class="eyebrow">Talon Wing &nbsp; / &nbsp; Story campaign</span><h1>Operation<br>Black Sun</h1>
+  <p>Vanta has closed the river corridor. Lead the first flight into the valley and open a route for relief crews.</p>`
+  )}
+  <div class="stack"><small>${reset ? "Replace campaign" : start ? "New campaign" : "Campaign settings"}</small><h2>Choose difficulty</h2>
+  <div class="stack fill" style="gap:9px">${choice}</div>
+  <div class="stats box" style="padding:13px 16px">${[
+    ["Shot power", d.damage],
+    ["Tracking", d.seeker],
+    ["Armor", d.armor],
+  ]
+    .map(([name, v]) => `<div><small>${name}</small><strong>${Math.round(Number(v) * 100)}%</strong></div>`)
+    .join("")}</div>
+  <p style="min-height:52px">${d.hint}</p></div></section>
+  ${footer(start ? "Main menu" : "Sector map", reset ? '<span class="warn">Erase all campaign progress, medals and unlocks?</span>' : '<span class="mute">Change difficulty between missions.</span>', "accept", reset ? "Erase & restart" : start ? "Start campaign  ›" : "Apply changes")}`;
+}
+
+const route = [
+  [11, 65],
+  [23, 34],
+  [38, 52],
+  [49, 23],
+  [61, 62],
+  [74, 38],
+  [88, 22],
+];
+function sector(save: CampaignSave, f: CampaignFlight) {
+  const i = f.chapter,
+    sector = Math.floor(i / 7),
+    chapter = CHAPTERS[i]!,
+    mission = chapter.sortie!,
+    m = medalsFor(save, i);
+  const offset = sector * 7,
+    done = cleared(save);
+  const tabs = SECTORS.map((s, j) =>
+    j === sector
+      ? button("sector", num(j) + " · " + s.name, "", true)
+      : `<button disabled>${s.name} / Beat ${SECTORS[j - 1]!.boss}</button>`
+  ).join("");
+  const nodes = route
+    .map(([x, y], j) => {
+      const index = offset + j,
+        c = CHAPTERS[index]!,
+        ok = available(save, index),
+        mask = medalsFor(save, index);
+      return `<button class="node ${mask ? "done" : ""}" data-action="node:${index}" style="left:${x}%;top:${y}%" ${ok ? 'aria-pressed="' + (i === index) + '"' : "disabled"}>${num(j)}
+      <span class="cap">${c.title}${mask ? "<i>" + stars(mask) + "</i>" : ""}</span></button>`;
+    })
+    .join("");
+  const best = save.records[chapter.id]?.[f.difficulty];
+  const next = CHAPTERS[done];
+  return `<section class="route">
+    <div class="stack"><div class="sectors">${tabs}</div>
+    <div class="chart fill" ${chart("s1m1")}><span class="maptitle">SECTOR 01 &nbsp; / &nbsp; GREEN LINE</span><span class="north">▲<br>N</span>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${route.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#fff0bd" stroke-width=".4" stroke-dasharray="1.1 1" opacity=".8"/></svg>${nodes}
+      <div class="legend">${done} / 7 CLEARED &nbsp; · &nbsp; ${hangar(save).length} / 19 AIRCRAFT</div>
+    </div></div>
+    <div class="box stack"><div class="row between"><small>Mission ${num(i)} / ${chapter.theater}</small><span class="medals">${stars(m)}</span></div>
+    <h2>${chapter.title}</h2>
+    ${hero(mission.intended, "", "fill")}
+    <p>${mission.map.profile!.design!.briefing}</p>
+    <div class="small row between"><span>Par &nbsp; ${clock(mission.par)}</span><span>${best ? "Best " + clock(best.best) : "No time"} · ${DIFFICULTIES[f.difficulty].name}</span></div>
+    <div class="rule"><small>${m ? "Available aircraft" : "Completion unlock"}</small><h3>${m ? craftOf(f.craft).name : craftOf(chapter.reward!).name}</h3></div>
+    <div class="small mute">${next?.sortie ? "Next assignment · " + next.title : "Further missions in development"}</div>
+    </div></section>${footer("Main menu", button("reset", "New campaign", "link danger") + button("difficulty", DIFFICULTIES[f.difficulty].name + " ▾") + button("hangar", "Hangar"), "briefing", m ? "Replay briefing  ›" : "Briefing  ›")}`;
+}
+
+function tactical(c: Chapter) {
+  const plan = c.sortie!.map.profile!.design!;
+  const pins = [
+    [plan.start, "Pad", "pad"],
+    ...plan.groups.flatMap((g) => {
+      const obj = plan.objectives.find((o) => "group" in o && o.group === g.id);
+      if (obj) return [[g.at, obj.label, ""]];
+      return plan.bonus?.group === g.id ? [[g.at, g.id, "bonus"]] : [];
+    }),
+  ];
+  return `<div class="chart tactical fill ${c.id}" ${chart(c.id)}><span class="maptitle">Tactical chart &nbsp; / &nbsp; ${c.theater}</span><span class="north">▲ N</span>
+    <div class="plot">${pins
+      .map(([id, label, type]) => {
+        const p = plan.anchors[id!]!;
+        if (!("x" in p)) return "";
+        return `<div class="pin ${type} ${id === "post" ? "above" : ""}" style="left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
+      })
+      .join("")}</div></div>`;
+}
+function briefing(f: CampaignFlight) {
+  const c = CHAPTERS[f.chapter]!,
+    m = c.sortie!,
+    a = craftOf(f.craft);
+  return `<section class="columns"><div class="stack">
+    <div><span class="eyebrow">Green Line &nbsp; / &nbsp; Mission ${num(f.chapter)} &nbsp; / &nbsp; ${DIFFICULTIES[f.difficulty].name}</span><h1>${c.title}</h1></div>
+    ${tactical(c)}
+    <div class="small mute"><b>FIELD INTEL</b> &nbsp; ${m.intel}</div>
+  </div><div class="stack between">
+    ${voice(m.briefing.map((line) => "<p>" + line + "</p>").join(""))}
+    <div class="box stack" style="gap:8px;padding:16px 20px"><div class="row between"><small>Objectives</small><b>PAR ${clock(m.par)}</b></div>
+    ${m.objectives.map((o) => '<div class="obj">' + o + "</div>").join("")}<b>☆ ${m.bonus}</b></div>
+    <div class="craft rule"><img src="${art(f.craft)}" alt=""><div class="fill"><small>${m.intended === f.craft ? "Recommended" : "Selected aircraft"}</small><h3>${a.name}</h3></div>${button("hangar", "Hangar ›")}</div>
+  </div></section>${footer("Sector map", '<span class="mute">Space · Lift off &nbsp; M · Map &nbsp; H · Manual</span>', "deploy", "Deploy  ›")}`;
+}
+
+function hangarPage(save: CampaignSave, f: CampaignFlight) {
+  const fleet = hangar(save),
+    a = craftOf(f.craft),
+    kit = playerLoadoutFromSockets(a.sockets);
+  const next = CHAPTERS.slice(cleared(save)).find((c) => c.reward);
+  const rows = kit
+    .map((w, i) => {
+      const ammo = craftSocketStartingAmmo(w.ammo, a, i);
+      return `<div class="loadout"><b>${i + 1}</b><span>${w.fullName}</span><span>${Number.isFinite(ammo) ? ammo : "∞"}</span></div>`;
+    })
+    .join("");
+  return `<section class="columns hangar"><div class="stack">
+    <nav>${fleet.map((k) => button("craft:" + k, craftOf(k).name, "", k === f.craft)).join("")}</nav>
+    ${hero(f.craft, `<small>${a.role}</small><h1>${a.name}</h1>`, f.paint)}
+    <p>${a.description}</p>
+    <small class="rule">${next ? "Unlock " + craftOf(next.reward!).name + " · Complete " + next.title : "All aircraft assigned"}</small>
+    </div><div class="box stack between"><div class="row between"><h2>Hangar</h2><small>${fleet.length} / 19 craft</small></div>
+    <div class="stats rule"><div><small>Armor</small><strong>${a.health}</strong></div><div><small>Speed · m/s</small><strong>${a.maxSpeed}</strong></div><div><small>Ceiling · m</small><strong>${a.maxAgl}</strong></div></div>
+    <div><span class="eyebrow">Standard loadout &nbsp; / &nbsp; ammo</span>${rows}<div class="loadout"><b>F</b><span>${COUNTERMEASURES[craftCountermeasure(a.countermeasure)].name}</span></div></div>
+    <div><span class="eyebrow">Airframe paint</span><nav>${button("paint:standard", "Standard", "", f.paint === "standard")}${hasPaint(save) ? button("paint:sunrise", "Sunrise", "", f.paint === "sunrise") : "<small>Sunrise · Earn all 3 medals in a mission</small>"}</nav></div>
+    </div></section>${footer("Back", '<span class="mute">Recommended · ' + craftOf(CHAPTERS[f.chapter]!.sortie!.intended).name + "</span>", "briefing", "Confirm craft  ›")}`;
+}
+
+function debrief(save: CampaignSave, d: Debrief) {
+  const r = d.report,
+    c = CHAPTERS[r.chapter]!,
+    m = c.sortie!,
+    next = CHAPTERS[r.chapter + 1];
+  const reward = d.firstClear ? c.reward : undefined,
+    accuracy = r.shots ? Math.round((100 * r.hits) / r.shots) + "%" : "—";
+  const stats = [
+    ["Flight time", clock(r.seconds)],
+    ["Objectives", r.objectives + " / " + m.map.profile!.design!.objectives.length],
+    ["Hostiles down", r.kills],
+    ["Accuracy", accuracy],
+    ["Damage taken", Math.round(r.damage)],
+    ["Civilian losses", r.collateral],
+  ];
+  const awards = [
+    ["Complete", "Finish the mission"],
+    ["Under par", "Faster than " + clock(m.par)],
+    ["Bonus", m.bonus],
+  ];
+  return `<section class="stack report"><div><span class="eyebrow">${c.title} &nbsp; / &nbsp; ${DIFFICULTIES[r.difficulty].name} &nbsp; / &nbsp; After action</span><h1>${r.won ? "Mission complete" : r.reason}</h1></div>
+  <div class="result fill"><div class="box stack between"><h3>Sortie report</h3>${stats.map(([k, v]) => `<div><span class="mute">${k}</span><span>${v}</span></div>`).join("")}</div>
+  <div class="box stack between"><h3>Medals</h3>${awards.map(([label, desc], i) => `<div class="award ${d.medals & (1 << i) ? "" : "off"}"><i>★</i><div>${label}${d.newMedals & (1 << i) ? " · NEW" : ""}<small>${desc}</small></div></div>`).join("")}
+    <small class="rule">Best · ${d.best == null ? "—" : clock(d.best)} &nbsp; ${stars(save.records[c.id]?.[r.difficulty]?.medals ?? 0)}</small></div>
+    ${hero(reward ?? r.craft, `<span class="eyebrow">${reward ? "Aircraft unlocked" : "Aircraft flown"}</span><h2>${craftOf(reward ?? r.craft).name}</h2>${d.paintUnlocked ? "<b>Sunrise paint unlocked</b>" : ""}<p>${r.won && next?.sortie ? "Next · " + next.title : craftOf(reward ?? r.craft).role}</p>`)}
+  </div>${voice("<p>" + (r.won ? m.next : m.intel) + "</p>")}</section>
+  ${footer("Sector map", button("hangar", "Hangar") + (r.won && next?.sortie ? button("retry", "Replay") : ""), r.won && next?.sortie ? "next" : "retry", r.won ? (next?.sortie ? "Next mission  ›" : "Replay") : "Retry")}`;
+}
+
+export function campaignPage(page: CampaignPage, save: CampaignSave, flight: CampaignFlight, report?: Debrief) {
+  const content =
+    page === "sector"
+      ? sector(save, flight)
+      : page === "briefing"
+        ? briefing(flight)
+        : page === "hangar"
+          ? hangarPage(save, flight)
+          : page === "debrief"
+            ? debrief(save, report!)
+            : levelPage(page, flight.difficulty);
+  return `<main><header><div class="row"><svg class="emblem" viewBox="0 0 72 42" fill="currentColor"><path d="M0 6h25l11 12L47 6h25l-6 7H50L36 30 22 13H6zm10 12h10l16 19 16-19h10L36 42zM30 0h12l-6 10z"/></svg><strong>OPERATION BLACK SUN</strong><small>/ ${page === "sector" ? "Sector map" : page}</small></div>
+    <nav><span class="save"></span><small>ESC &nbsp; BACK</small></nav></header>${content}</main>`;
+}

@@ -150,6 +150,7 @@ export class Destruction {
     // Riders of a bridge deck (found while it still stands) go down with it, like crew with their host.
     const riders = specOf(u.kind).deck ? this.deckRiders(u) : undefined;
     u.dead = true;
+    this.s.designed?.onDeath(u);
     this.s.stats.kill(u);
     this.s.nav.onUnitDead(u);
     for (const crew of this.s.units) {

@@ -91,7 +91,7 @@ export class MissionFlow {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
     const selection = this.s.add
-      .text(w / 2, h / 2 + 48, "[ RETURN TO SELECTION ]", {
+      .text(w / 2, h / 2 + 48, this.s.campaign ? "[ RETURN TO SECTOR ]" : "[ RETURN TO SELECTION ]", {
         fontFamily: "Share Tech Mono, monospace",
         fontSize: "16px",
         color: "#ffb05a",
@@ -101,7 +101,7 @@ export class MissionFlow {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
     resume.on("pointerdown", () => this.toggleExitMenu(false));
-    selection.on("pointerdown", () => this.s.scene.start("menu"));
+    selection.on("pointerdown", () => this.s.scene.start(this.s.campaign ? "campaign" : "menu", {}));
     this.exitRoot = this.s.add
       .container(0, 0, [panel, title, resume, selection])
       .setDepth(Layer.HUD + 600)
@@ -122,6 +122,7 @@ export class MissionFlow {
 
   toggleExitMenu(force?: boolean): void {
     const want = force ?? !this.exitOpen;
+    if (want && this.s.campaign && this.s.missionEndQueued) return;
     if (want && (this.s.camera.mapWant || this.s.camera.mapBlend > 0.02)) return;
     if (want && this.s.help.open) this.s.help.toggle(false);
     this.exitOpen = want;
@@ -255,6 +256,7 @@ export class MissionFlow {
   }
 
   end(win: boolean, reason = "AIRCRAFT DOWN"): void {
+    if (this.s.campaign) return this.s.campaign.end(win,reason);
     this.s.stats.finish(win ? "succeeded" : "failed");
     if (win) {
       // May already be over from mission-success lockout during the stinger.

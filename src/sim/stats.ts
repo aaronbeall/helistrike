@@ -81,6 +81,8 @@ export type MissionOutcome = "succeeded" | "failed" | "abandoned";
 
 /** End-of-mission summary (percentages 0..1 of what the map started with). */
 export interface MissionResult {
+  campaignId?: string;
+  difficulty?: string;
   map: string;
   craft: string;
   outcome: MissionOutcome;

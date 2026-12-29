@@ -934,6 +934,12 @@ export class MissionCamera {
     g.lineBetween(bx, by, bx - tick, by);
     g.lineBetween(bx, by, bx, by - tick);
     const designed = this.s.designed;
+    const b=designed?.layout.plan.bonus;
+    const optional=b && designed?.bonus==null && designed?.live(b.group);
+    if(optional){
+      g.lineStyle(u(3),0xffcd54,1);
+      g.strokeCircle(optional.x,optional.y,u(13));
+    }
     const base = designed?.layout.plan.defense && designed.live(designed.layout.plan.defense.base);
     if (base) {
       g.lineStyle(u(3),0x68ffff,1);

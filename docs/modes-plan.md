@@ -1,6 +1,6 @@
 # Modes plan: Campaign, Rogue, Last Stand
 
-Design plan for the full game structure, building on `game-modes.md`. The mode selector, First Light and Crossroads prototypes, and [authored map tools](designed-maps.md) are playable. The full progression systems remain planned. Wireframes for every screen are in [`modes-plan.html`](modes-plan.html) (open in a browser).
+Design plan for the full game structure, building on `game-modes.md`. The campaign supports saved progression through First Light and Low and Fast. Later missions remain planned. Crossroads and the [authored map tools](designed-maps.md) are playable. Wireframes for every screen are in [`modes-plan.html`](modes-plan.html) (open in a browser).
 
 | Mode | Shape | Progress |
 |---|---|---|

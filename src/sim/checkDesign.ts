@@ -80,7 +80,13 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
       if (!(o.radius > 0)) throw Error("Invalid zone " + o.id);
     }
   }
+  if (plan.bonus) {
+    const b = plan.bonus;
+    if (b.group === b.before || group(b.group).reserve || group(b.before).reserve)
+      throw Error("Bonus needs two starting groups");
+  }
   for (const t of plan.triggers) {
+    if ("bonus" in t.when && !plan.bonus) throw Error("Bonus trigger needs a bonus");
     if (t.spawn && !group(t.spawn).reserve) throw Error("Spawn requires a reserve group");
     const w = t.when;
     if ("enter" in w && !(w.radius > 0)) throw Error("Invalid trigger radius");

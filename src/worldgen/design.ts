@@ -13,6 +13,7 @@ export interface Group {
   at: string;
   kind: UnitKind;
   count?: number;
+  scaleGuards?: boolean;
   formation?: "line" | "column" | "ring";
   spacing?: number;
   angle?: number;
@@ -25,6 +26,7 @@ export type Objective = { id: string; label: string; after?: string; limit?: num
 );
 export type Trigger = {
   when:
+    | { bonus: boolean }
     | { objective: string }
     | { dead: string }
     | { enter: string; radius: number }
@@ -43,6 +45,7 @@ export interface Design {
   groups: Group[];
   objectives: Objective[];
   triggers: Trigger[];
+  bonus?: { group: string; before: string; label: string };
   defense?: { base: string; entries: string[]; interval: number; breachRadius: number };
 }
 export interface Layout {

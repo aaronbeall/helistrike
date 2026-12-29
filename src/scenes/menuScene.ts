@@ -231,6 +231,7 @@ export class MenuScene extends Phaser.Scene {
       showModes(this, (target) => {
         if (rigsAnyOpen(this)) return;
         if (typeof target !== "string") return startDevLaunch(this,testMapLaunch(target));
+        if (target === "campaign") { this.scene.start("campaign",{}); return; }
         this.nextScreen = target;
         this.scene.restart();
       });
@@ -1497,7 +1498,7 @@ export class MenuScene extends Phaser.Scene {
         onUpdate: () => setGlitchPipeline(this.cameras.main, true, deployGlitch.amount),
       });
       this.cameras.main.fadeOut(320, 12, 10, 8);
-      this.time.delayedCall(340, () => this.scene.start("load"));
+      this.time.delayedCall(340, () => this.scene.start("load",{}));
     };
     go.on("pointerdown", deploy);
     // ENTER/SPACE activate whatever currently has focus: help, or deploy from anywhere else.

@@ -1,5 +1,6 @@
 import type { MissionScene } from "../scenes/missionScene";
 import { startDevLaunch, type DevLaunch } from "../scenes/devLaunch";
+import { prepareMission } from "../sim/campaign";
 import { DESIGNED_MAPS } from "../catalog/designedMaps";
 import { UNIT_SPECS } from "../catalog/units";
 import type { UnitKind } from "../sim/roster";
@@ -152,7 +153,7 @@ export function openMapEditor(s: MissionScene): void {
     seed: s.world.seed,
     profile: {
       ...(mission.kind === "custom" ? mission.profile : {}),
-      ...s.launch?.profile,
+      ...(s.campaign ? prepareMission(s.campaign.flight).profile : s.launch?.profile),
       design: s.world.layout?.plan ?? empty,
     },
   };

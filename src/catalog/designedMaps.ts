@@ -24,36 +24,82 @@ export const FIRST_LIGHT = mission("s1m1", {
   title: "FIRST LIGHT",
   briefing: "Destroy the radar and both SAM pickets.",
   anchors: {
-    pad: approach,
-    station: field,
-    battery: east,
-    reserve: south,
+    pad: { x: 630, y: 820 },
+    station: { x: 3670, y: 1490 },
+    north: { x: 2000, y: 600 },
+    south: { x: 4400, y: 2380 },
+    reserve: { x: 3450, y: 920 },
     guard: { from: "station", dy: 80 },
-    relay: { from: "station", dx: 90 },
+    relay: { x: 1270, y: 1200 },
   },
   start: "pad",
-  stamps: [pad("pad"), pad("station", 112), pad("battery", 92), pad("reserve")],
+  stamps: [pad("pad"), pad("station", 112), pad("north"), pad("south"), pad("relay", 62), pad("reserve")],
   groups: [
     { id: "radar", at: "station", kind: "radar" },
     { id: "relay", at: "relay", kind: "tower" },
-    { id: "guards", at: "guard", kind: "soldier", count: 4, spacing: 22 },
-    { id: "pickets", at: "battery", kind: "sam", count: 2, formation: "column", spacing: 114 },
+    { id: "guards", scaleGuards: true, at: "guard", kind: "soldier", count: 4, spacing: 22 },
+    { id: "north", at: "north", kind: "sam" },
+    { id: "south", at: "south", kind: "sam" },
     { id: "response", at: "reserve", kind: "tank", reserve: true, route: ["station"] },
   ],
   objectives: [
     { id: "blind", type: "destroy", group: "radar", label: "RADAR" },
-    { id: "suppress", type: "destroy", group: "pickets", label: "SAM PICKETS" },
+    { id: "north", type: "destroy", group: "north", label: "NORTH SAM" },
+    { id: "south", type: "destroy", group: "south", label: "SOUTH SAM" },
   ],
+  bonus: { group: "relay", before: "radar", label: "RELAY FIRST" },
   triggers: [
-    { when: { time: 1 }, radio: "TALON / Fly low with Shift. Pop up with Space to fire over ridges." },
+    { when: { time: 1 }, radio: "WASD to fly. Aim with the mouse and hold left click to fire. Relay southeast." },
     {
-      when: { enter: "station", radius: 560 },
-      radio: "Two SAM vehicles east of the dish. Use flares against missiles.",
+      when: { enter: "relay", radius: 430 },
+      radio: "Relay ahead. Stay low with Shift, then pop up with Space to clear the ridge.",
     },
-    { when: { objective: "blind" }, spawn: "response", radio: "Radar down. Armor inbound from the south." },
-    { when: { dead: "pickets" }, radio: "SAM screen down. Check the radar site." },
+    { when: { enter: "north", radius: 900 }, radio: "Missile battery ahead. Press F to drop flares and break away." },
+    {
+      when: { enter: "station", radius: 1250 },
+      radio: "The dish is on the eastern shelf. Follow the river low and pop up to fire.",
+    },
+    { when: { enter: "south", radius: 850 }, radio: "Southern launcher in range. Keep moving between shots." },
+    { when: { bonus: true }, radio: "Relay cut. Their armor is still sitting at the depot." },
+    {
+      when: { bonus: false },
+      spawn: "response",
+      radio: "The radar crew got a call out. Armor approaching from the north.",
+    },
   ],
 });
+
+export const LOW_AND_FAST: TestMap = {
+  ...mission("s1m2", {
+    title: "LOW AND FAST",
+    briefing: "Eliminate the officer before his pickup arrives.",
+    anchors: {
+      pad: { x: 780, y: 570 },
+      post: { x: 1710, y: 1080 },
+      truck: { x: 1170, y: 1280 },
+      guards: { from: "post", dy: -65 },
+    },
+    start: "pad",
+    stamps: [pad("pad", 55), pad("post", 100), pad("truck", 50)],
+    groups: [
+      { id: "officer", kind: "officer", at: "post" },
+      { id: "truck", kind: "truck", at: "truck" },
+      { id: "guards", scaleGuards: true, at: "guards", kind: "soldier", count: 4, spacing: 20 },
+    ],
+    objectives: [{ id: "officer", type: "destroy", group: "officer", limit: 90, label: "OFFICER" }],
+    bonus: { group: "truck", before: "officer", label: "TRUCK FIRST" },
+    triggers: [
+      { when: { time: 1 }, radio: "Talon One, use the ridge for cover. The truck is just west of the officer." },
+      {
+        when: { enter: "post", radius: 400 },
+        radio: "Eyes on the camp. Keep the nose on target and fire short bursts.",
+      },
+      { when: { time: 65 }, radio: "Twenty-five seconds until pickup." },
+    ],
+  }),
+  mission: "autumn_lakes",
+  craft: "little_bird",
+};
 
 export const CROSSROADS = mission("crossroads", {
   title: "CROSSROADS",
@@ -155,4 +201,4 @@ export const FORK_OUTPOST = mission(
   }
 );
 
-export const DESIGNED_MAPS = [FIRST_LIGHT, CROSSROADS, SCRIPT_RANGE, CONVOY, FORK_OUTPOST];
+export const DESIGNED_MAPS = [FIRST_LIGHT, LOW_AND_FAST, CROSSROADS, SCRIPT_RANGE, CONVOY, FORK_OUTPOST];

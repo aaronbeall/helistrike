@@ -210,7 +210,7 @@ export class Projectiles {
     // Seekers read jet exhaust easily (big boost) but struggle against ground-hugging hulls (nerf).
     const seekClassMul = focusSpec.flightModel === "plane" ? 1.6 : focusSpec.crushesInfantry ? 0.55 : 1;
     const seekMul =
-      this.s.countermeasures.cloakT > 0 ? 0 : (focusSpec.enemySeekerMul ?? 1) * seekClassMul;
+      this.s.countermeasures.cloakT > 0 ? 0 : (focusSpec.enemySeekerMul ?? 1) * seekClassMul * (this.s.campaign?.tuning.seeker ?? 1);
     let w = 0;
     const shots = this.s.shots;
     for (let si = 0; si < shots.length; si++) {

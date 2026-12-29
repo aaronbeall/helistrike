@@ -6,6 +6,8 @@ import Phaser from "phaser";
 import { FieldBars } from "./mission/hud/fieldBars";
 import { WaypointHud } from "./mission/hud/waypointHud";
 import { RemoteStatusHud } from "./mission/hud/remoteStatusHud";
+import { CampaignSortie } from "./mission/flow/campaignFlight";
+import type { CampaignFlight } from "../sim/campaign";
 import { DesignedMission } from "./mission/flow/designedMission";
 import type { DevLaunch } from "./devLaunch";
 import { MissionFlow } from "./mission/flow/missionFlow";
@@ -128,6 +130,7 @@ export class MissionScene extends Phaser.Scene {
   // flow
   flow = new MissionFlow(this);
   designed?: DesignedMission;
+  campaign?: CampaignSortie;
   launch?: DevLaunch;
   stats = new MissionStats(this);
   /** Cheats requested by a dev URL launch. */
@@ -213,9 +216,10 @@ export class MissionScene extends Phaser.Scene {
     super("mission");
   }
 
-  init(data: { dev?: DevLaunch; world?: WorldData; cheats?: { ammo: boolean; god: boolean } }): void {
+  init(data: { campaign?: CampaignFlight; dev?: DevLaunch; world?: WorldData; cheats?: { ammo: boolean; god: boolean } }): void {
     this.launchCheats = data.cheats;
     this.launch = data.dev;
+    this.campaign = data.campaign ? new CampaignSortie(this, data.campaign) : undefined;
     this.designed = undefined;
     this.over = false;
     this.flow.reset();
@@ -614,6 +618,7 @@ export class MissionScene extends Phaser.Scene {
 
   /** The only way units enter `s.units`: append-only, never removed (dead units stay, `dead` set); index-keyed modules rely on it. */
   addUnits(units: readonly Unit[]): void {
+    this.campaign?.scale(units);
     for (const u of units) this.units.push(u);
     this.spatial.sync();
   }
@@ -721,7 +726,7 @@ export class MissionScene extends Phaser.Scene {
     this.input.keyboard!.addKey("P").on("down", () => this.perf.handleKey());
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.FORWARD_SLASH).on("down", () => this.debugMenu.toggle());
     this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on("down", () => {
-      if (this.over) {
+      if (this.over && !this.campaign) {
         this.scene.start("menu");
         return;
       }
@@ -734,7 +739,7 @@ export class MissionScene extends Phaser.Scene {
     });
     this.input.keyboard!.addKey("R").on("down", () => {
       if (this.relief.open && !this.over) this.relief.nudgeRot(1);
-      else if (this.over) this.scene.start("load", { dev: this.launch });
+      else if (this.over && !this.campaign) this.scene.start("load", { dev: this.launch });
     });
     const bumpTime = (dir: number) => {
       if (rigsAnyOpen(this)) return;

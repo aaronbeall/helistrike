@@ -14,6 +14,8 @@ export * from "./src/worldgen/shapeImage";
 export * from "./src/catalog/missions";
 export * from "./src/sim/checkDesign";
 export * from "./src/catalog/designedMaps";
+export * from "./src/catalog/campaign";
+export * from "./src/sim/campaign";
 `,
     resolveDir: process.cwd(),
   },
@@ -31,10 +33,23 @@ export * from "./src/catalog/designedMaps";
   format: "esm",
   write: false,
 });
-const { decodeShapeImage, registerShapeImage, SAMPLE_N, generateWorld, MISSIONS, checkDesign, DESIGNED_MAPS } =
-  await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const {
+  CHAPTERS,
+  DIFFICULTIES,
+  prepareMission,
+  decodeShapeImage,
+  registerShapeImage,
+  SAMPLE_N,
+  generateWorld,
+  MISSIONS,
+  checkDesign,
+  DESIGNED_MAPS,
+} = await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
 
+const charts = process.argv.includes("--charts");
 for (const map of DESIGNED_MAPS) {
+  const index = CHAPTERS.findIndex((c) => c.sortie?.map === map);
+  if (charts && index < 0) continue;
   try {
     const shape = map.profile.shapeImage;
     if (shape) {
@@ -61,6 +76,15 @@ for (const map of DESIGNED_MAPS) {
     }
     const world = generateWorld(map.seed, [], undefined, { ...MISSIONS[map.mission].profile, ...map.profile });
     checkDesign(world);
+    if (charts) await (await import("./campaign-charts.mjs")).chart(world, map.id);
+    if (index >= 0 && !charts) {
+      for (const difficulty of Object.keys(DIFFICULTIES)) {
+        if (difficulty === "regular") continue;
+        const tuned = prepareMission({ chapter: index, difficulty, craft: map.craft, paint: "standard" });
+        const variant = generateWorld(map.seed, [], undefined, { ...MISSIONS[map.mission].profile, ...tuned.profile });
+        checkDesign(variant);
+      }
+    }
     console.log(map.id, "OK", world.spawns.length, "units");
   } catch (e) {
     console.error(map.id, e.message);

@@ -1,16 +1,19 @@
 # Designing and testing missions
 
-Run `npm run dev`. Story Campaign launches **First Light** and Last Stand launches **Crossroads**. These are individual playable prototypes. Skirmish still uses the existing generated mission setup. Press `/` on the mode menu for all test maps. Dev links also accept `&cheats=god,ammo` for exploration.
+Run `npm run dev`. Choose **Story Campaign** to save progress. Choose a difficulty, select First Light in Green Line, inspect the Apache in the hangar and deploy. A win opens Low and Fast and unlocks the Little Bird for replays. Finish in under 45 seconds and take out the relay before the radar to earn all three First Light medals. Continue restores progress in the same browser profile and origin. Last Stand launches **Crossroads**. Skirmish still uses the existing generated mission setup. Press `/` on the mode menu for all test maps. Dev links also accept `&cheats=god,ammo` for exploration.
 
 | URL query | Exercise | Success or failure |
 |---|---|---|
-| `?campaign=s1m1` | First Light · radar installation, tower, guards, two SAM vehicles, triggered armor | Destroy the radar and both SAMs in either order. Destroying the dish sends armor from the south. |
+| `?campaign=s1m1` | First Light · radar installation, tower, guards, two SAM vehicles, triggered armor | Destroy the radar and both SAMs in either order. Hit the relay before the radar to prevent armor arriving from the north. |
+| `?campaign=s1m2` | Low and Fast · fleeing officer | Eliminate the officer within 90 seconds. Destroy the truck first for the bonus. |
 | `?arena=crossroads` | Crossroads · defense, route orders, escalating waves | Protect the warehouse marked in cyan. Each breach costs a third of its original health. Tank kills score 100. Clear each wave for a 12-second break. |
 | `?test=script_range` | Signal Hill · generated town, airfield and bridge anchors, zone entry, ring reinforcements, timed radio, clearance and extraction | Approach the relay, clear the 260 m zone, then hold Shift within 60 m for 5 continuous seconds at 20 m AGL or less. The final stage allows 90 seconds. |
 | `?test=convoy` | Roadblock · two trucks following a junction and an exit | Destroy both before either reaches the east gate. |
 | `?test=fork_outpost` | Fork Outpost · painted River Fork terrain, a guarded FOB, relative positions and a return leg | Destroy the depot, then fly back within 95 m of the pad. |
 
-All five also accept `?test=<id>`. Space lifts off. M shows the theater map. After a result, R reloads the same authored mission and Esc returns to the menu.
+Dev links skip campaign progression. All six also accept `?test=<id>`. Space lifts off. M shows the theater map. After a result, R reloads the same authored mission and Esc returns to the menu.
+
+Use `npm run campaign:check` for progression and persistence checks and `npm run maps:check` for placement and difficulty checks. Regenerate briefing charts with `npm run campaign:charts` when terrain changes.
 
 ## F8 editor
 
