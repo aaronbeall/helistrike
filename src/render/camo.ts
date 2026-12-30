@@ -1,3 +1,4 @@
+import { type SpriteSize, addSpriteCanvas } from "../art/spriteResolution";
 import type Phaser from "phaser";
 import { registerArt, type ArtSource } from "../art/sprites";
 import { UNIT_SPECS } from "../catalog/units";
@@ -249,8 +250,8 @@ function srcCanvas(textures: Phaser.Textures.TextureManager, key: string): HTMLC
 /** Most the pattern is shrunk on a small sprite (tiny troops would turn to noise). */
 const CAMO_MAX_DENSITY = 4;
 
-/** Repaint `src` with camo `kind` (shading kept via luminance, red markings kept); `k` = tile px per sprite px. */
-function blendCamo(src: HTMLCanvasElement, kind: CamoKind, ox: number, oy: number, k: number): HTMLCanvasElement {
+/** Repaint `src` with camo `kind` (shading kept via luminance, red markings kept); scale in logical space. */
+function blendCamo(src: HTMLCanvasElement, kind: CamoKind, ox: number, oy: number, kx: number, ky: number): HTMLCanvasElement {
   const sample = camoSampler(kind);
   const w = src.width;
   const h = src.height;
@@ -277,7 +278,7 @@ function blendCamo(src: HTMLCanvasElement, kind: CamoKind, ox: number, oy: numbe
         d[i + 2] = b;
         continue;
       }
-      const rgb = sample((x * k + ox) / CAMO_TILE, (y * k + oy) / CAMO_TILE);
+      const rgb = sample((x * kx + ox) / CAMO_TILE, (y * ky + oy) / CAMO_TILE);
       const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 148;
       d[i] = Math.min(255, rgb[0] * lum);
       d[i + 1] = Math.min(255, rgb[1] * lum);
@@ -288,9 +289,8 @@ function blendCamo(src: HTMLCanvasElement, kind: CamoKind, ox: number, oy: numbe
   return out;
 }
 
-function put(textures: Phaser.Textures.TextureManager, key: string, c: HTMLCanvasElement, source: ArtSource): void {
-  if (textures.exists(key)) textures.remove(key);
-  textures.addCanvas(key, c);
+function put(textures: Phaser.Textures.TextureManager, key: string, c: HTMLCanvasElement, source: ArtSource, logical: SpriteSize = c): void {
+  addSpriteCanvas(textures, key, c, logical);
   registerArt(key, source);
 }
 
@@ -301,8 +301,13 @@ function bakeBaseKinds(textures: Phaser.Textures.TextureManager, bases: readonly
     if (!src) continue;
     const h = hash(base);
     // One tile across the sprite's long side: a few patches on every vehicle.
-    const k = Math.min(CAMO_MAX_DENSITY, Math.max(1, CAMO_TILE / Math.max(src.width, src.height)));
-    for (const kind of kinds) put(textures, skinnedKey(base, kind), blendCamo(src, kind, h % CAMO_TILE, (h >>> 8) % CAMO_TILE, k), "image");
+    const frame = textures.getFrame(base);
+    const k = Math.min(CAMO_MAX_DENSITY, Math.max(1, CAMO_TILE / Math.max(frame.width, frame.height)));
+    for (const kind of kinds) {
+      const image = blendCamo(src, kind, h % CAMO_TILE, (h >>> 8) % CAMO_TILE,
+        k * frame.width / src.width, k * frame.height / src.height);
+      put(textures, skinnedKey(base, kind), image, "image", frame);
+    }
   }
 }
 

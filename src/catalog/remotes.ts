@@ -92,7 +92,7 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     craftLook: "humvee",
     ai: {
       ...groundGun,
-      awareRange: 480, engageRange: 420,
+      awareRange: 480, engageRange: 250,
       follow: { kind: "escort", inner: 90, outer: 220 },
       attack: { kind: "screen", bias: 0.75, fraction: 0.5, standoff: 60, leash: 500 },
       drive: "wheeled", missionOrders: { stop: 80 },

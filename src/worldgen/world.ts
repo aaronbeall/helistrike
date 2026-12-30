@@ -13,7 +13,7 @@ import { roadImage } from "../art/roadArt";
 import { decorImage } from "../art/decorArt";
 import { isGroundPrint, isUnitStructure, placeSettlements, type Settlement, type Structure } from "./settlements";
 
-import { SCALE, TEX, WORLD } from "./dims";
+import { BASE_PLAY_ZOOM, SCALE, TEX, WORLD } from "./dims";
 export { SCALE, TEX, WORLD } from "./dims";
 export const WRECK_TEX = 4096;
 
@@ -1161,7 +1161,7 @@ export const CamTune = {
   /** Vertical eye distance above the focus. */
   cam: 900,
   /** Final Phaser framing zoom. Perspective itself lives in `worldToScreen`. */
-  zoom0: 1.45,
+  zoom0: BASE_PLAY_ZOOM,
   /** Eye setback along +Y per unit of vertical eye distance. */
   pitch: 0.05,
 };

@@ -51,7 +51,7 @@ function tick(r, distance) {
   ai.tickRemoteAi(r, 1 / 60);
   assert.equal(pending, 0);
 }
-for (const [kind, range] of [["wingman",420], ["fighter",520], ["ground_escort",420], ["agv",320], ["ugv",320]]) {
+for (const [kind, range] of [["wingman",420], ["fighter",520], ["ground_escort",250], ["agv",320], ["ugv",320]]) {
   const r = remote(kind);
   s.remotes = [r];
   s.player.x = r.spec.ground ? 4000 : 0;
@@ -79,6 +79,7 @@ for (const [kind, range] of [["wingman",420], ["fighter",520], ["ground_escort",
   }
 }
 const guard = remote("ground_escort");
+assert.equal(guard.spec.ai.awareRange, 480);
 guard.post = point;
 tick(guard, 450);
 const closer = { ...enemy, id: 40, x: 210 };

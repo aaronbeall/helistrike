@@ -156,7 +156,7 @@ export class Projectiles {
   ): { x: number; y: number } {
     const look = shotLookOf(s);
     const img = this.s.textures.exists(look)
-      ? (this.s.textures.get(look).getSourceImage() as { width: number; height: number })
+      ? this.s.textures.getFrame(look)
       : { width: 48, height: 10 };
     const sc = s.scale ?? 1;
     const base = worldToScreen(x, y, z);

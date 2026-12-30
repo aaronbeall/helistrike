@@ -1047,7 +1047,7 @@ export class HostCraft {
     const craft = h.spec;
     const pivot = craftOrigin(craft);
     const img = this.s.textures.exists(craft.body)
-      ? (this.s.textures.get(craft.body).getSourceImage() as { width: number; height: number })
+      ? this.s.textures.getFrame(craft.body)
       : { width: 120, height: 120 };
     const hullRot = h.angle + craft.rotOff;
     const mx = (mount.x - pivot.x) * img.width;

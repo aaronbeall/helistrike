@@ -622,7 +622,7 @@ export class Trails {
     const hit = this.texTrailCache.get(key);
     if (hit != null) return hit;
     if (!this.s.textures.exists(key)) return 14;
-    const src = this.s.textures.get(key).getSourceImage() as { width: number; height: number };
+    const src = this.s.textures.getFrame(key);
     const v = Math.max(10, Math.max(src.width, src.height) * 0.32);
     this.texTrailCache.set(key, v);
     return v;

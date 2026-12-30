@@ -64,7 +64,8 @@ export async function bake({ id, size }) {
   function sprite(key, x, y, angle, size) {
     if (!textures.exists(key)) return;
     const img = textures.get(key).getSourceImage();
-    const width = size ?? img.width / SCALE, height = size ?? img.height / SCALE;
+    const frame = textures.getFrame(key);
+    const width = size ?? frame.width / SCALE, height = size ?? frame.height / SCALE;
     g.save();
     g.translate(x / SCALE, y / SCALE);
     g.rotate(angle);

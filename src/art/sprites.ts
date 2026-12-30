@@ -1,3 +1,4 @@
+import { type SpriteSize, addSpriteCanvas, bakePixels, logicalCanvas } from "./spriteResolution";
 import type Phaser from "phaser";
 import { CAMO_SUFFIX } from "../catalog/camo";
 import { allCrafts, craftOf, craftPivot, EXHAUST_TRAIL_FLAME_HUES, socketGunTex } from "../sim/crafts";
@@ -122,6 +123,7 @@ export const PLAYER_GUN_MOUNT_ART: readonly { key: string; size: number; procedu
 
 /**
  * Selectable craft body/hulk/rotor source sheets (magenta).
+ * `fit` is the logical long edge before craft scaling, independent of texture density.
  * `keyPreserve` keeps intentional purple/magenta craft paint: only flood-key the
  * background from the image border, and skip magenta spill desaturation.
  */
@@ -199,8 +201,8 @@ const CRAFT_ART: { key: string; file: string; fit: number; rotor?: boolean; keyP
 ];
 
 export const BIOME_TILE_NAMES = ["water", "sand", "grass", "forest", "rock", "peak"] as const;
-/** Doodad art is baked near the terrain's texel density (live foliage matches the printed ground). */
-const DOODAD_BAKE_SCALE = 0.4;
+/** Logical frame scale for foliage relative to its catalog size. */
+const DOODAD_LOGICAL_SCALE = 0.4;
 export const DOODAD_ART: { key: string; size: number }[] = [
   { key: "tree", size: 42 },
   { key: "pine", size: 44 },
@@ -378,7 +380,7 @@ export function heliHudWireUv(bake: HeliHudWireBake, u: number, v: number): { u:
 
 /** Sobel edge points from a sprite alpha channel, in normalized UV space. */
 export function extractHeliHudWireframe(tex: Phaser.Textures.Texture, step = 2): HudWirePoint[] {
-  const src = tex.getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  const src = logicalCanvas(tex);
   const w = src.width;
   const h = src.height;
   const canvas = document.createElement("canvas");
@@ -568,7 +570,7 @@ export function bakeHeliHudWireTexture(
 ): HeliHudWireBake | null {
   if (!scene.textures.exists(bodyKey)) return null;
   const tex = scene.textures.get(bodyKey);
-  const src = tex.getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+  const src = logicalCanvas(tex);
   const w = src.width;
   const h = src.height;
   const points = extractHeliHudWireframe(tex, 2);
@@ -761,8 +763,7 @@ export function spriteUvPos(
 export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   if (textures.exists("hud_hurt_static")) registerArt("hud_hurt_static", "image");
   if (textures.exists("hud_hurt_pulse")) registerArt("hud_hurt_pulse", "image");
-  const enemy = fit(keyImage(src(textures, "src_enemy_heli"), "magenta"), 104);
-  put(textures, "enemy_heli", enemy);
+  putSprite(textures, "enemy_heli", keyImage(src(textures, "src_enemy_heli"), "magenta"), 104);
   if (textures.exists("src_enemy_heli_hulk")) {
     const enemyHulkSrc = keyImage(src(textures, "src_enemy_heli_hulk"), "magenta");
     put(
@@ -772,6 +773,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
     );
   } else {
     const hc = document.createElement("canvas");
+    const enemy = logicalCanvas(textures.get("enemy_heli"));
     hc.width = enemy.width;
     hc.height = enemy.height;
     hc.getContext("2d", { willReadFrequently: true })!.drawImage(enemy, 0, 0);
@@ -780,9 +782,8 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   const rotors = splitRotorSheet(keyPixels(src(textures, "src_enemy_rotors"), "magenta"));
   // Hub-centered square (axis at canvas middle) — required for spin-blur registration.
   // Sheet cell 0 unused (Apache rotor is CRAFT_ART); cell 1 = enemy heli.
-  const enemyRotor = fit(squareCenter(rotors[1]!), 135);
-  put(textures, "enemy_heli_rotor", enemyRotor);
-  put(textures, "enemy_heli_rotor_spin", radialStampBlur(enemyRotor, spritePivot("enemy_heli_rotor")), "generated");
+  const enemyRotor = putSprite(textures, "enemy_heli_rotor", squareCenter(rotors[1]!), 135);
+  put(textures, "enemy_heli_rotor_spin", radialStampBlur(enemyRotor, spritePivot("enemy_heli_rotor")), "generated", textures.getFrame("enemy_heli_rotor"));
 
   // Selectable craft bodies / custom rotors.
   for (const art of CRAFT_ART) {
@@ -793,19 +794,18 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
       if (art.key.endsWith("_hulk")) {
         put(textures, art.key, fit(stripBakedDropShadow(squareCenter(keyed)), art.fit));
       } else {
-        const rotor = fit(squareCenter(keyed), art.fit);
-        put(textures, art.key, rotor);
-        put(textures, `${art.key}_spin`, radialStampBlur(rotor, spritePivot(art.key)), "generated");
+        const rotor = putSprite(textures, art.key, squareCenter(keyed), art.fit);
+        put(textures, `${art.key}_spin`, radialStampBlur(rotor, spritePivot(art.key)), "generated", textures.getFrame(art.key));
       }
     } else if (art.key.endsWith("_hulk")) {
       put(textures, art.key, darkenWreck(fit(keyed, art.fit)));
     } else {
-      put(textures, art.key, fit(keyed, art.fit));
+      putSprite(textures, art.key, keyed, art.fit);
     }
   }
   // Craft-specific turret overlays (barrel-up) get the same tip glow bake as shared gun mounts.
   if (textures.exists("craft_hover_tank_turret")) {
-    const gun = textures.get("craft_hover_tank_turret").getSourceImage() as HTMLCanvasElement;
+    const gun = logicalCanvas(textures.get("craft_hover_tank_turret"));
     put(
       textures,
       "craft_hover_tank_turret_muzzle_glow",
@@ -815,11 +815,10 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   }
 
   const parts = sliceGrid(keyImage(src(textures, "src_enemy_tank_parts"), "magenta"), 2, 1);
-  const hull = fit(parts[0]!, 72);
-  const turret = fit(parts[1]!, 56);
-  put(textures, "enemy_tank", hull);
-  put(textures, "enemy_tank_gun", turret);
-  setSpriteOrigin("enemy_tank_gun", cupolaOrigin(turret));
+  putSprite(textures, "enemy_tank", parts[0]!, 72);
+  putSprite(textures, "enemy_tank_gun", parts[1]!, 56);
+  // Pixel-derived pivot stays on the original sampling grid.
+  setSpriteOrigin("enemy_tank_gun", cupolaOrigin(fit(parts[1]!, 56)));
   const wreck = sliceGrid(keyImage(src(textures, "src_enemy_tank_wreck_parts"), "magenta"), 2, 1);
   put(textures, "enemy_tank_hulk", darkenWreck(fit(wreck[0]!, 70)));
   const hulkTurret = darkenWreck(fit(wreck[1]!, 56));
@@ -832,11 +831,12 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   for (const art of UNIT_PART_ART) {
     const srcKey = `src_${art.key}`;
     if (!textures.exists(srcKey)) continue;
-    const img = fit(keyImage(src(textures, srcKey), "magenta"), art.size);
-    put(textures, art.key, art.hulk ? darkenWreck(img) : img);
+    const img = keyImage(src(textures, srcKey), "magenta");
+    if (art.hulk) put(textures, art.key, darkenWreck(fit(img, art.size)));
+    else putSprite(textures, art.key, img, art.size);
   }
   if (textures.exists("src_building_radar_dish")) {
-    put(textures, "building_radar_disk", fit(clipRadarDish(keyPixels(src(textures, "src_building_radar_dish"), "magenta")), 160));
+    putSprite(textures, "building_radar_disk", clipRadarDish(keyPixels(src(textures, "src_building_radar_dish"), "magenta")), 160);
   }
   putGrid(textures, "src_enemy_vehicles", 3, 2, [
     ["enemy_pickup", 58],
@@ -890,7 +890,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   ]);
   for (const key of ["enemy_boat_hulk", "enemy_ptboat_hulk"] as const) {
     if (!textures.exists(key)) continue;
-    const img = textures.get(key).getSourceImage() as HTMLCanvasElement;
+    const img = logicalCanvas(textures.get(key));
     put(textures, `${key}_sink`, submergeTint(img), "generated");
   }
   putHulkGrid(textures, "src_enemy_moto_mg_hulk", 2, 1, [
@@ -934,26 +934,20 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   // ~60% of live rotor bake size (enemy 108 → 65). Apache rotor hulk is CRAFT_ART.
   put(textures, "enemy_heli_rotor_hulk", fit(stripBakedDropShadow(squareCenter(rotorHulks[1]!)), 65));
   if (textures.exists("enemy_drone_rotor")) {
-    const droneRotor = textures.get("enemy_drone_rotor").getSourceImage() as CanvasImageSource;
-    const dc = document.createElement("canvas");
-    const dw = (droneRotor as HTMLCanvasElement).width || (droneRotor as HTMLImageElement).width;
-    const dh = (droneRotor as HTMLCanvasElement).height || (droneRotor as HTMLImageElement).height;
-    dc.width = dw;
-    dc.height = dh;
-    dc.getContext("2d", { willReadFrequently: true })!.drawImage(droneRotor, 0, 0);
-    put(textures, "enemy_drone_rotor_hulk", darkenWreck(fit(dc, 14)));
+    const rotor = logicalCanvas(textures.get("enemy_drone_rotor"));
+    put(textures, "enemy_drone_rotor_hulk", darkenWreck(fit(rotor, 14)));
   }
 
   for (const d of DOODAD_ART) {
     const srcKey = `src_doodad_${d.key}`;
     if (!textures.exists(srcKey)) continue;
-    put(textures, `doodad_${d.key}`, fit(keyDoodad(src(textures, srcKey)), d.size * DOODAD_BAKE_SCALE));
+    putSprite(textures, `doodad_${d.key}`, keyDoodad(src(textures, srcKey)), d.size * DOODAD_LOGICAL_SCALE);
   }
   for (const f of FOLIAGE_TINTS) {
     const from = `doodad_${f.from}`;
     if (!textures.exists(from)) continue;
     const img = textures.get(from).getSourceImage() as HTMLCanvasElement;
-    put(textures, `doodad_${f.key}`, shiftFoliageHue(copyCanvas(img), f.hue, f.sat, f.val), "generated");
+    put(textures, `doodad_${f.key}`, shiftFoliageHue(copyCanvas(img), f.hue, f.sat, f.val), "generated", textures.getFrame(from));
   }
 
 
@@ -968,7 +962,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
     const keyed = art.keyPreserve
       ? trim(softenKeyedEnergyMatte(keyPixels(src(textures, srcKey), "edge")))
       : keyImage(src(textures, srcKey), "magenta");
-    put(textures, art.look, fit(rotateCw90(keyed), art.size));
+    putSprite(textures, art.look, rotateCw90(keyed), art.size);
   }
   putPhotonFlare(textures);
 
@@ -977,8 +971,8 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
     const srcKey = `src_${art.key}`;
     if (!textures.exists(srcKey)) continue;
     // Gun mounts are authored barrel-up — no rotate.
-    const gun = fit(keyImage(src(textures, srcKey), "magenta"), art.size);
-    put(textures, art.key, gun);
+    putSprite(textures, art.key, keyImage(src(textures, srcKey), "magenta"), art.size);
+    const gun = logicalCanvas(textures.get(art.key));
     put(
       textures,
       `${art.key}_muzzle_glow`,
@@ -1070,7 +1064,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
     for (const sock of c.sockets) {
       const live = socketGunTex(sock);
       if (!sock.gunHulk || textures.exists(sock.gunHulk) || !live || !textures.exists(live)) continue;
-      const img = textures.get(live).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const img = logicalCanvas(textures.get(live));
       const copy = document.createElement("canvas");
       copy.width = img.width;
       copy.height = img.height;
@@ -1152,11 +1146,20 @@ function put(
   textures: Phaser.Textures.TextureManager,
   key: string,
   c: HTMLCanvasElement,
-  source: ArtSource = "image"
+  source: ArtSource = "image",
+  logical: SpriteSize = c
 ): void {
-  if (textures.exists(key)) textures.remove(key);
-  textures.addCanvas(key, c);
+  addSpriteCanvas(textures, key, c, logical);
   registerArt(key, source);
+}
+
+function putSprite(textures: Phaser.Textures.TextureManager, key: string, image: HTMLCanvasElement, longSide: number): HTMLCanvasElement {
+  const edge = Math.max(image.width, image.height);
+  const logical = scaledSize(image.width, image.height, longSide / edge);
+  const pixels = bakePixels(textures, logical, edge);
+  const baked = stretchTo(image, pixels.width, pixels.height);
+  put(textures, key, baked, "image", logical);
+  return baked;
 }
 
 function putGrid(
@@ -1171,7 +1174,7 @@ function putGrid(
   entries.forEach(([key, size], i) => {
     const cell = cells[i];
     if (!cell || !key || key.startsWith("_")) return;
-    put(textures, key, fit(cell, size));
+    putSprite(textures, key, cell, size);
   });
 }
 
@@ -2368,13 +2371,15 @@ function bakeBuildings(textures: Phaser.Textures.TextureManager): void {
     const landscape = !!art.landscape;
     const R = art.trim ? contentRect(r.live, 4) : { x: 0, y: 0, w: r.live.width, h: r.live.height };
     const k = (art.len ?? footprintLen(key)) / (landscape ? R.w : Math.max(R.w, R.h));
-    const live = scaleRect(r.live, R, k, landscape);
-    put(textures, key, live);
+    const logical = scaledSize(landscape ? R.h : R.w, landscape ? R.w : R.h, k);
+    const pixels = bakePixels(textures, logical, Math.max(R.w, R.h));
+    const live = scaleRect(r.live, R, k, landscape, pixels);
+    put(textures, key, live, "image", logical);
     bakeShadows(textures, key);
     let hulk: HTMLCanvasElement;
     if (r.hulk && art.hulkFit === "fill") {
       hulk = scaleRect(r.hulk, { x: 0, y: 0, w: r.hulk.width, h: r.hulk.height }, 1, landscape);
-      hulk = stretchTo(hulk, live.width, live.height);
+      hulk = stretchTo(hulk, logical.width, logical.height);
     } else if (r.hulk) {
       // Same center as the live art (an evenly padded canvas keeps it), widened to keep spilled debris.
       const cx = R.x + R.w / 2 + (r.hulk.width - r.live.width) / 2;
@@ -2383,7 +2388,7 @@ function bakeBuildings(textures: Phaser.Textures.TextureManager): void {
       const hx = Math.max(R.w / 2, cx - b.x, b.x + b.w - cx);
       const hy = Math.max(R.h / 2, cy - b.y, b.y + b.h - cy);
       hulk = scaleRect(r.hulk, { x: cx - hx, y: cy - hy, w: hx * 2, h: hy * 2 }, k, landscape);
-    } else hulk = breakApart(live, key.length * 7919);
+    } else hulk = breakApart(scaleRect(r.live, R, k, landscape), key.length * 7919);
     put(textures, `${key}_hulk`, darkenWreck(hulk), r.hulk ? "image" : "generated");
   }
 }
@@ -2396,9 +2401,9 @@ function footprintLen(key: string): number {
 }
 
 /** `r` of `src` scaled by `k`; `landscape` rotates the long (+x) axis up. Out-of-bounds area is transparent. */
-function scaleRect(src: HTMLCanvasElement, r: Rect, k: number, landscape: boolean): HTMLCanvasElement {
-  const w = Math.max(1, Math.round(r.w * k));
-  const h = Math.max(1, Math.round(r.h * k));
+function scaleRect(src: HTMLCanvasElement, r: Rect, k: number, landscape: boolean, pixels?: SpriteSize): HTMLCanvasElement {
+  const w = pixels ? (landscape ? pixels.height : pixels.width) : Math.max(1, Math.round(r.w * k));
+  const h = pixels ? (landscape ? pixels.width : pixels.height) : Math.max(1, Math.round(r.h * k));
   const c = document.createElement("canvas");
   c.width = landscape ? h : w;
   c.height = landscape ? w : h;
@@ -2415,7 +2420,7 @@ function stretchTo(src: HTMLCanvasElement, w: number, h: number): HTMLCanvasElem
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const g = c.getContext("2d")!;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
   g.drawImage(src, 0, 0, w, h);
@@ -2430,16 +2435,13 @@ function cropCanvas(src: HTMLCanvasElement, r: Rect): HTMLCanvasElement {
   return c;
 }
 
+function scaledSize(w: number, h: number, scale: number) {
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+
 function fit(src: HTMLCanvasElement, max: number): HTMLCanvasElement {
-  const s = max / Math.max(src.width, src.height);
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(src.width * s));
-  c.height = Math.max(1, Math.round(src.height * s));
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(src, 0, 0, c.width, c.height);
-  return c;
+  const size = scaledSize(src.width, src.height, max / Math.max(src.width, src.height));
+  return stretchTo(src, size.width, size.height);
 }
 
 /** Nose-up sheet art → nose-along-+X (same as tracer shots). */
@@ -2457,7 +2459,7 @@ function rotateCw90(src: HTMLCanvasElement): HTMLCanvasElement {
 function grayShiftTexture(textures: Phaser.Textures.TextureManager, key: string): void {
   if (!textures.exists(key)) return;
   const img = textures.get(key).getSourceImage() as CanvasImageSource & { width: number; height: number };
-  put(textures, key, toNavalGray(copyToCanvas(img, img.width, img.height)));
+  put(textures, key, toNavalGray(copyToCanvas(img, img.width, img.height)), "image", textures.getFrame(key));
 }
 
 /** Shift warm desert tan toward cool naval gunmetal (battleship hull + mounts). */
@@ -2535,7 +2537,7 @@ export function ensureSinkTexture(textures: Phaser.Textures.TextureManager, key:
   const sink = `${key}_sink`;
   if (textures.exists(sink)) return sink;
   if (!textures.exists(key)) return key;
-  const img = textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const img = logicalCanvas(textures.get(key));
   const c = document.createElement("canvas");
   c.width = img.width;
   c.height = img.height;
@@ -2558,7 +2560,7 @@ export function setSinkWater(textures: Phaser.Textures.TextureManager, water: RG
     if (!key.endsWith("_sink")) continue;
     const base = key.slice(0, -"_sink".length);
     if (!textures.exists(base)) continue;
-    const img = textures.get(base).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    const img = logicalCanvas(textures.get(base));
     const c = document.createElement("canvas");
     c.width = img.width;
     c.height = img.height;
@@ -2922,8 +2924,7 @@ function cupolaOrigin(src: HTMLCanvasElement): { x: number; y: number } {
 
 export function bakeShadows(textures: Phaser.Textures.TextureManager, key: string): void {
   const img = textures.get(key).getSourceImage() as CanvasImageSource;
-  const w = (img as HTMLCanvasElement).width || (img as HTMLImageElement).width;
-  const h = (img as HTMLCanvasElement).height || (img as HTMLImageElement).height;
+  const { width: w, height: h } = textures.getFrame(key);
   const blurs = [0.2, 0.9, 1.8, 3.0];
   const dens = [0.88, 0.8, 0.74, 0.68];
   blurs.forEach((blur, i) => {

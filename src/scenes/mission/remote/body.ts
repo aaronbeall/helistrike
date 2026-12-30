@@ -1111,7 +1111,7 @@ export class RemoteBody {
     const key = drone.spec.body;
     const pivot = lookupSpriteOrigin(key) ?? { x: 0.5, y: 0.5 };
     const img = this.s.textures.exists(key)
-      ? (this.s.textures.get(key).getSourceImage() as { width: number; height: number })
+      ? this.s.textures.getFrame(key)
       : { width: 120, height: 120 };
     const rotOff = drone.spec.rotOff ?? Math.PI / 2;
     const hullRot = drone.angle + rotOff;

@@ -200,7 +200,7 @@ export class UnitSprites {
     const hit = this.texSpanCache.get(key);
     if (hit != null) return hit;
     if (!this.s.textures.exists(key)) return 64;
-    const src = this.s.textures.get(key).getSourceImage() as { width: number; height: number };
+    const src = this.s.textures.getFrame(key);
     const v = Math.max(1, src.width, src.height);
     this.texSpanCache.set(key, v);
     return v;
@@ -213,17 +213,13 @@ export class UnitSprites {
       return null;
     }
     try {
-      const src = this.s.textures.get(key).getSourceImage() as CanvasImageSource & {
-        width: number;
-        height: number;
-      };
-      const width = Math.max(1, src.width);
-      const height = Math.max(1, src.height);
+      const src = this.s.textures.get(key).getSourceImage() as CanvasImageSource;
+      const { width, height } = this.s.textures.getFrame(key);
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-      ctx.drawImage(src, 0, 0);
+      ctx.drawImage(src, 0, 0, width, height);
       const rgba = ctx.getImageData(0, 0, width, height).data;
       const alpha = new Uint8ClampedArray(width * height);
       let minX = width;

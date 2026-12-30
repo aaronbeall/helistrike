@@ -877,7 +877,7 @@ export class Destruction {
       let y = opts.y;
       if (player && craft) {
         const pivot = craftOrigin(craft);
-        const source = this.s.textures.get(craft.body).getSourceImage() as { width: number; height: number };
+        const source = this.s.textures.getFrame(craft.body);
         const hullRot = opts.angle + craft.rotOff;
         const mx = (r.mount.x - pivot.x) * source.width;
         const my = (r.mount.y - pivot.y) * source.height;

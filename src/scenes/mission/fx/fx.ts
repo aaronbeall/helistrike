@@ -1340,7 +1340,7 @@ export class Fx {
     if (!f.dmgFlames?.length || dim <= 0.02) return;
     const pivot = spritePivot(f.key);
     const src = this.s.textures.exists(f.key)
-      ? (this.s.textures.get(f.key).getSourceImage() as { width: number; height: number })
+      ? this.s.textures.getFrame(f.key)
       : { width: 64, height: 64 };
     const at = worldToScreen(f.x, f.y, f.z);
     const zs = at.scale;

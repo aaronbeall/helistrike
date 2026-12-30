@@ -1,0 +1,467 @@
+[
+ [
+  {
+   "id": "first_light",
+   "label": "First Light, Apache attack with radio and authored defenders",
+   "frames": 600,
+   "cpu": {
+    "avg": 3.46,
+    "p50": 3.3,
+    "p95": 4.8,
+    "p99": 6.2,
+    "max": 12.4
+   },
+   "interval": {
+    "avg": 16.68,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8
+   },
+   "render": {
+    "avg": 1.77,
+    "p50": 1.6,
+    "p95": 2.9,
+    "p99": 3.2,
+    "max": 3.6
+   },
+   "stages": {
+    "scene": {
+     "avg": 1.69,
+     "p50": 1.6,
+     "p95": 2.4,
+     "p99": 3.1,
+     "max": 10.9
+    },
+    "player": {
+     "avg": 0.24,
+     "p50": 0.2,
+     "p95": 0.4,
+     "p99": 0.4,
+     "max": 0.5
+    },
+    "unit sim": {
+     "avg": 0.29,
+     "p50": 0.3,
+     "p95": 0.5,
+     "p99": 0.6,
+     "max": 1.6
+    },
+    "unit draw": {
+     "avg": 0.13,
+     "p50": 0.1,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.7
+    },
+    "shot sim": {
+     "avg": 0.04,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 2.2
+    },
+    "shot draw": {
+     "avg": 0.02,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.1,
+     "max": 0.2
+    },
+    "debris sim": {
+     "avg": 0.06,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.7
+    },
+    "debris draw": {
+     "avg": 0.08,
+     "p50": 0,
+     "p95": 0.3,
+     "p99": 0.4,
+     "max": 0.5
+    },
+    "sim particle sim": {
+     "avg": 0.02,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.2,
+     "max": 0.2
+    },
+    "sim particle draw": {
+     "avg": 0.11,
+     "p50": 0.1,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.4
+    },
+    "target/fx": {
+     "avg": 0.08,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.2,
+     "max": 8.8
+    },
+    "scene other": {
+     "avg": 0.62,
+     "p50": 0.6,
+     "p95": 1.2,
+     "p99": 1.4,
+     "max": 1.8
+    }
+   },
+   "cpuOver": {
+    "ms16": 0,
+    "ms33": 0,
+    "ms50": 0
+   },
+   "intervalOver": {
+    "ms33": 0,
+    "ms50": 0
+   },
+   "longTasks": {
+    "count": 0,
+    "totalMs": 0,
+    "maxMs": 0
+   },
+   "heap": {
+    "allocMBps": 71.58,
+    "gcCount": 29,
+    "freedMB": 704.56
+   },
+   "counts": {
+    "units": {
+     "avg": 142,
+     "max": 142
+    },
+    "liveUnits": {
+     "avg": 137,
+     "max": 140
+    },
+    "shots": {
+     "avg": 3,
+     "max": 8
+    },
+    "debris": {
+     "avg": 43,
+     "max": 111
+    },
+    "particles": {
+     "avg": 163,
+     "max": 345
+    }
+   }
+  }
+ ],
+ [
+  {
+   "id": "first_light",
+   "label": "First Light, Apache attack with radio and authored defenders",
+   "frames": 601,
+   "cpu": {
+    "avg": 3.59,
+    "p50": 3.5,
+    "p95": 5.2,
+    "p99": 6.6,
+    "max": 11.9
+   },
+   "interval": {
+    "avg": 16.68,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.9
+   },
+   "render": {
+    "avg": 1.89,
+    "p50": 1.9,
+    "p95": 3.1,
+    "p99": 4.1,
+    "max": 5.1
+   },
+   "stages": {
+    "scene": {
+     "avg": 1.7,
+     "p50": 1.6,
+     "p95": 2.5,
+     "p99": 3.4,
+     "max": 8.9
+    },
+    "player": {
+     "avg": 0.25,
+     "p50": 0.2,
+     "p95": 0.4,
+     "p99": 0.5,
+     "max": 0.5
+    },
+    "unit sim": {
+     "avg": 0.28,
+     "p50": 0.3,
+     "p95": 0.4,
+     "p99": 0.5,
+     "max": 0.9
+    },
+    "unit draw": {
+     "avg": 0.13,
+     "p50": 0.1,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.5
+    },
+    "shot sim": {
+     "avg": 0.04,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 1.4
+    },
+    "shot draw": {
+     "avg": 0.02,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.1,
+     "max": 0.2
+    },
+    "debris sim": {
+     "avg": 0.06,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.6
+    },
+    "debris draw": {
+     "avg": 0.09,
+     "p50": 0.1,
+     "p95": 0.3,
+     "p99": 0.5,
+     "max": 0.7
+    },
+    "sim particle sim": {
+     "avg": 0.03,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.2,
+     "max": 0.2
+    },
+    "sim particle draw": {
+     "avg": 0.12,
+     "p50": 0.1,
+     "p95": 0.3,
+     "p99": 0.3,
+     "max": 0.5
+    },
+    "target/fx": {
+     "avg": 0.07,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.2,
+     "max": 6.4
+    },
+    "scene other": {
+     "avg": 0.61,
+     "p50": 0.6,
+     "p95": 1.2,
+     "p99": 1.5,
+     "max": 2.2
+    }
+   },
+   "cpuOver": {
+    "ms16": 0,
+    "ms33": 0,
+    "ms50": 0
+   },
+   "intervalOver": {
+    "ms33": 0,
+    "ms50": 0
+   },
+   "longTasks": {
+    "count": 0,
+    "totalMs": 0,
+    "maxMs": 0
+   },
+   "heap": {
+    "allocMBps": 72.57,
+    "gcCount": 29,
+    "freedMB": 705
+   },
+   "counts": {
+    "units": {
+     "avg": 142,
+     "max": 142
+    },
+    "liveUnits": {
+     "avg": 139,
+     "max": 141
+    },
+    "shots": {
+     "avg": 3,
+     "max": 13
+    },
+    "debris": {
+     "avg": 43,
+     "max": 122
+    },
+    "particles": {
+     "avg": 170,
+     "max": 319
+    }
+   }
+  }
+ ],
+ [
+  {
+   "id": "first_light",
+   "label": "First Light, Apache attack with radio and authored defenders",
+   "frames": 604,
+   "cpu": {
+    "avg": 3.46,
+    "p50": 3.4,
+    "p95": 4.9,
+    "p99": 5.6,
+    "max": 9.1
+   },
+   "interval": {
+    "avg": 16.68,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.9
+   },
+   "render": {
+    "avg": 1.83,
+    "p50": 1.8,
+    "p95": 2.9,
+    "p99": 3.3,
+    "max": 3.6
+   },
+   "stages": {
+    "scene": {
+     "avg": 1.63,
+     "p50": 1.5,
+     "p95": 2.3,
+     "p99": 2.8,
+     "max": 6.5
+    },
+    "player": {
+     "avg": 0.24,
+     "p50": 0.2,
+     "p95": 0.4,
+     "p99": 0.5,
+     "max": 0.5
+    },
+    "unit sim": {
+     "avg": 0.28,
+     "p50": 0.3,
+     "p95": 0.4,
+     "p99": 0.5,
+     "max": 1
+    },
+    "unit draw": {
+     "avg": 0.13,
+     "p50": 0.1,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.4
+    },
+    "shot sim": {
+     "avg": 0.04,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.2,
+     "max": 1.7
+    },
+    "shot draw": {
+     "avg": 0.02,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.1,
+     "max": 0.2
+    },
+    "debris sim": {
+     "avg": 0.06,
+     "p50": 0,
+     "p95": 0.2,
+     "p99": 0.3,
+     "max": 0.6
+    },
+    "debris draw": {
+     "avg": 0.09,
+     "p50": 0.1,
+     "p95": 0.3,
+     "p99": 0.4,
+     "max": 0.5
+    },
+    "sim particle sim": {
+     "avg": 0.03,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.2,
+     "max": 0.2
+    },
+    "sim particle draw": {
+     "avg": 0.11,
+     "p50": 0.1,
+     "p95": 0.3,
+     "p99": 0.3,
+     "max": 0.5
+    },
+    "target/fx": {
+     "avg": 0.05,
+     "p50": 0,
+     "p95": 0.1,
+     "p99": 0.1,
+     "max": 4.8
+    },
+    "scene other": {
+     "avg": 0.58,
+     "p50": 0.5,
+     "p95": 1.1,
+     "p99": 1.4,
+     "max": 1.8
+    }
+   },
+   "cpuOver": {
+    "ms16": 0,
+    "ms33": 0,
+    "ms50": 0
+   },
+   "intervalOver": {
+    "ms33": 0,
+    "ms50": 0
+   },
+   "longTasks": {
+    "count": 0,
+    "totalMs": 0,
+    "maxMs": 0
+   },
+   "heap": {
+    "allocMBps": 69.5,
+    "gcCount": 28,
+    "freedMB": 685.24
+   },
+   "counts": {
+    "units": {
+     "avg": 142,
+     "max": 142
+    },
+    "liveUnits": {
+     "avg": 139,
+     "max": 140
+    },
+    "shots": {
+     "avg": 3,
+     "max": 8
+    },
+    "debris": {
+     "avg": 41,
+     "max": 115
+    },
+    "particles": {
+     "avg": 156,
+     "max": 337
+    }
+   }
+  }
+ ]
+]

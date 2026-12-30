@@ -29,14 +29,14 @@ export function shotFacesHeading(s: Shot): boolean {
 
 export function spriteHalf(textures: Phaser.Textures.TextureManager, key: string): number {
   if (!textures.exists(key)) return 18;
-  const src = textures.get(key).getSourceImage() as { width: number; height: number };
+  const src = textures.getFrame(key);
   return Math.max(src.width, src.height) * 0.5;
 }
 
 export function debrisMountAt(textures: Phaser.Textures.TextureManager, host: Debris, mount: { x: number; y: number }): { x: number; y: number } {
   const pivot = spritePivot(host.key);
   const src = textures.exists(host.key)
-    ? (textures.get(host.key).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(host.key)
     : { width: 64, height: 64 };
   const sc = host.scale ?? 1;
   const dw = src.width * sc;
@@ -56,7 +56,7 @@ export function shotTailWorldPos(textures: Phaser.Textures.TextureManager, s: Sh
   const look = shotLookOf(s);
   const at = worldToScreen(s.x, s.y, s.z);
   const img = textures.exists(look)
-    ? (textures.get(look).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(look)
     : { width: 48, height: 10 };
   const sc = s.scale ?? 1;
   const horiz = Math.hypot(s.vx, s.vy);
@@ -92,7 +92,7 @@ export function shotTipNudge(textures: Phaser.Textures.TextureManager,
 ): { x: number; y: number } {
   const at = worldToScreen(x, y, z);
   const img = textures.exists(look)
-    ? (textures.get(look).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(look)
     : { width: 48, height: 10 };
   const ca = Math.cos(angle);
   const sa = Math.sin(angle);
@@ -227,10 +227,7 @@ export function enemyMuzzle(textures: Phaser.Textures.TextureManager, u: Unit, g
   const gun = guns[gunI];
   const hullRot = troopDrawAng(u) + sp.rotOff;
   const hullPivot = spritePivot(textureOf(u.kind));
-  const hullImg = textures.get(resolveSkin(textures, textureOf(u.kind), u.camo)).getSourceImage() as {
-    width: number;
-    height: number;
-  };
+  const hullImg = textures.getFrame(resolveSkin(textures, textureOf(u.kind), u.camo));
   const atUv = (
     origin: { x: number; y: number },
     uv: { x: number; y: number },
@@ -263,7 +260,7 @@ export function enemyMuzzle(textures: Phaser.Textures.TextureManager, u: Unit, g
   const hx = u.x + mx * Math.cos(hullRot) - my * Math.sin(hullRot);
   const hy = u.y + mx * Math.sin(hullRot) + my * Math.cos(hullRot);
   const gtex = textures.exists(gun.tex)
-    ? (textures.get(gun.tex).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(gun.tex)
     : { width: 24, height: 48 };
   const tips = muzzlesOfGun(gun);
   const tipIdx =
@@ -318,7 +315,7 @@ export function mountAt(textures: Phaser.Textures.TextureManager, host: Unit, te
   const pivot = spritePivot(tex);
   const rot = host.angle + specOf(host.kind).rotOff;
   const img = textures.exists(tex)
-    ? (textures.get(tex).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(tex)
     : { width: 52, height: 52 };
   const mx = (mount.x - pivot.x) * img.width;
   const my = (mount.y - pivot.y) * img.height;
@@ -381,7 +378,7 @@ export function craftRotorDiscs(
   }
   const pivot = craftOrigin(spec);
   const img = textures.exists(spec.body)
-    ? (textures.get(spec.body).getSourceImage() as { width: number; height: number })
+    ? textures.getFrame(spec.body)
     : { width: 0, height: 0 };
   const rot = angle + spec.rotOff;
   const c = Math.cos(rot);

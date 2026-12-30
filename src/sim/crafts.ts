@@ -423,9 +423,11 @@ export function craftSizeScale(c: CraftSpec = craftOf()): number {
   return c.sizeM / APACHE_SIZE_M;
 }
 
+export const MAX_CRAFT_ZOOM_SCALE = 1.24;
+
 /** Softer inverse framing adjustment: large craft zoom out, small craft zoom in. */
 export function craftCameraScale(c: CraftSpec = craftOf()): number {
-  const size = Math.max(0.62, Math.min(1.24, 1 / Math.sqrt(craftSizeScale(c))));
+  const size = Math.max(0.62, Math.min(MAX_CRAFT_ZOOM_SCALE, 1 / Math.sqrt(craftSizeScale(c))));
   return size * (c.cameraScale ?? 1);
 }
 

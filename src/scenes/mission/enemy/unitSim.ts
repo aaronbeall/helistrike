@@ -1259,7 +1259,7 @@ export class UnitSim {
           const pivot = spritePivot(textureOf(u.kind));
           const hullRot = u.angle + sp.rotOff;
           const hullImg = this.s.textures.exists(textureOf(u.kind))
-            ? (this.s.textures.get(textureOf(u.kind)).getSourceImage() as { width: number; height: number })
+            ? this.s.textures.getFrame(textureOf(u.kind))
             : { width: 64, height: 64 };
           const dw = hullImg.width;
           const dh = hullImg.height;
