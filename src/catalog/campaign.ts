@@ -1,6 +1,6 @@
 import type { CraftKind } from "../sim/crafts";
 import type { TestMap } from "./testMaps";
-import { GREEN_LINE } from "./greenLine";
+import { DELTA_TARGETS, GREEN_LINE } from "./greenLine";
 
 export const DIFFICULTIES = {
   recruit: {
@@ -118,10 +118,10 @@ export const CHAPTERS: Chapter[] = [
       par: 270,
       briefing: [
         "Enemy couriers are waiting for a gap in radar coverage. Knock out the dish to draw them onto the north bridge.",
-        "Their armored escort has a separate escape route across the southern marshes. Stop both runs, destroy three west-bank forward bases and eliminate all remaining enemies across the map.",
+        "Their armored escort has a separate escape route across the southern marshes. Stop both columns, then hit the four forward bases, the east lookout and the southwest AA tower in any order.",
       ],
-      steps: [["dish", "column", "west"], ["northBase", "westBase", "depot", "sweep"], ["pad"]],
-      objectives: ["Destroy radar and stop both columns", "Destroy three FOBs and clear the map", "Return to base"],
+      steps: [["dish", "column", "west"], DELTA_TARGETS, ["pad"]],
+      objectives: ["Destroy radar and stop both columns", "Destroy four FOBs, the lookout and AA tower", "Return to base"],
       bonus: "Destroy the southwest tower before radar",
       intel: "Attack the lead vehicle first. One escape across either bridge ends the mission.",
       next: "The delta is sealed. A rescue flight went down over the sandstone canyons.",
@@ -158,10 +158,10 @@ export const CHAPTERS: Chapter[] = [
       par: 190,
       briefing: [
         "The port is our only way to supply the islands. Your Chinook carries two armed Humvees.",
-        "Clear the northern defenses, deploy on the inland approach and cover the advance. Get one truck to the docks, then eliminate all enemies on land and at sea.",
+        "Clear the northern defenses, deploy on the inland approach and cover the advance. Get one truck to the docks, then cut off reinforcements at the southern base and western lookout.",
       ],
-      steps: [["tower", "aa"], ["drop"], ["depot", "port", "sweep", "pad"]],
-      objectives: ["Destroy the tower and SAM", "Deploy and cover a Humvee", "Destroy the bunker, clear the map and RTB"],
+      steps: [["tower", "aa"], ["drop"], ["depot", "port"], ["reserveBase", "relief", "pad"]],
+      objectives: ["Destroy the tower and SAM", "Deploy and cover a Humvee", "Destroy the bunker and secure the port", "Hit the FOB and lookout, then return"],
       bonus: "Hit the lookout before the tower",
       intel: "Deploy a Humvee [5, left click] low over dry land. Cover the advance to the docks.",
       next: "Our trucks hold the docks. The Osprey has clearance to cross.",
@@ -177,10 +177,10 @@ export const CHAPTERS: Chapter[] = [
       par: 155,
       briefing: [
         "Two islands choke the supply route. Start at the west outpost and circle the eastern ridge.",
-        "Clear every island and sink every patrol boat before you return. Use the ridges for cover between passes.",
+        "Sink the patrol leader, wreck the southeast airfield and silence the command bunker and radar. Use the ridges for cover between passes.",
       ],
-      steps: [["west", "channel", "south", "aa", "east", "central"], ["sweep", "pad"]],
-      objectives: ["Sink the patrol leader and hit five sites", "Clear the entire map and return to base"],
+      steps: [["west", "channel"], ["south", "control"], ["aa", "east", "central"], ["radar", "pad"]],
+      objectives: ["Hit the west FOB and patrol leader", "Destroy the hangar and control tower", "Disable the SAM, east tower and bunker", "Destroy the radar and return to base"],
       bonus: "Hit radar before the west outpost",
       intel: "The longest crossing is from the west outpost to the southern hangar. Watch both flanks.",
       next: "The bunker held a fleet chart. Ironclad is anchored in the bay.",

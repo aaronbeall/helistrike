@@ -130,6 +130,10 @@ export class MissionFlow {
     this.s.input.setDefaultCursor(want ? "default" : "none");
   }
 
+  objectiveComplete(detail: string, target?: StingerJob["target"]): void {
+    this.showStinger("OBJECTIVE COMPLETE", detail, 0xe8b84a, 4.2, target, undefined, "subtle");
+  }
+
   showStinger(
     title: string,
     detail: string,
@@ -256,7 +260,22 @@ export class MissionFlow {
   }
 
   end(win: boolean, reason = "AIRCRAFT DOWN"): void {
-    if (this.s.campaign) return this.s.campaign.end(win,reason);
+    const campaign = this.s.campaign;
+    if (campaign) {
+      if (win) return campaign.end(true, reason);
+      if (this.s.over || this.s.missionEndQueued) return;
+      this.s.missionEndQueued = true;
+      this.s.over = true;
+      this.win = false;
+      campaign.settle(false, reason);
+      this.s.reticleHud.hideAimChrome();
+      this.stingerQueue.length = 0;
+      this.presentStinger({
+        title: "MISSION FAILED", detail: reason, color: 0xff6a3a, duration: 4,
+        done: () => campaign.end(false, reason),
+      });
+      return;
+    }
     this.s.stats.finish(win ? "succeeded" : "failed");
     if (win) {
       // May already be over from mission-success lockout during the stinger.
@@ -298,8 +317,8 @@ export class MissionFlow {
     this.stingerQueue = [];
     this.stingerDone = undefined;
     this.presentStinger({
-      title: reason,
-      detail: "R  RESTART      ESC  MENU",
+      title: this.s.world.layout?.plan.chapter ? "MISSION FAILED" : reason,
+      detail: (this.s.world.layout?.plan.chapter ? reason + "   ·   " : "") + "R  RESTART      ESC  MENU",
       color: 0xff6a3a,
       // Hold until restart / menu — effectively persistent.
       duration: 1e9,

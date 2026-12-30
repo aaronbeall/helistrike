@@ -5,7 +5,7 @@ import type { MissionScene } from "../../missionScene";
 import type { Unit } from "../../../sim/combat";
 import { makeUnit, spawnCrewFor } from "../../../sim/units";
 import { isNeutral } from "../../../sim/roster";
-import type { Layout, Objective, Point, Trigger } from "../../../worldgen/design";
+import { objectivesMet, type Layout, type Objective, type Point, type Trigger } from "../../../worldgen/design";
 import { groundZ, WORLD } from "../../../worldgen/world";
 import { SP_ANY } from "../world/spatial";
 
@@ -29,6 +29,7 @@ export class DesignedMission {
   private cargo = -1;
   private port?: Point;
   private captureId = "";
+  private lastStrike?: Unit;
   private elapsed = 0;
   private radioUntil = 0;
   private pendingCall = "";
@@ -146,7 +147,7 @@ export class DesignedMission {
 
   active(id: string): boolean {
     const o = this.targets.get(id);
-    return !!o && !this.s.completedHv.has(id) && (!o.after || this.s.completedHv.has(o.after));
+    return !!o && !this.s.completedHv.has(id) && (!o.after || objectivesMet(this.s.completedHv, o.after));
   }
 
   target(id: string): Unit | undefined {
@@ -172,6 +173,7 @@ export class DesignedMission {
   }
 
   onDeath(u: Unit): void {
+    if (u.hv && this.active(u.hv)) this.lastStrike = u;
     const b = this.layout.plan.bonus;
     if (!b || this.bonus !== undefined) return;
     const target = this.bonusTargets.get(u);
@@ -197,7 +199,7 @@ export class DesignedMission {
             : "enter" in w
               ? near(this.s.player, this.layout.points[w.enter]!, w.radius)
               : "objective" in w
-                ? this.s.completedHv.has(w.objective) && (!w.nearGroup || this.nearGroup(w.nearGroup.id, w.nearGroup.radius))
+                ? objectivesMet(this.s.completedHv, w.objective) && (!w.nearGroup || this.nearGroup(w.nearGroup.id, w.nearGroup.radius))
                 : "dead" in w
                   ? this.dead(w.dead)
                   : this.elapsed >= (this.timers.get(w.timer) ?? Infinity);
@@ -231,7 +233,7 @@ export class DesignedMission {
       p = this.progress[i]!;
     p.elapsed += dt;
     if (o.limit && p.elapsed > o.limit) {
-      s.flow.end(false, "TIME EXPIRED");
+      s.flow.end(false, o.label + " · TIME EXPIRED");
       return false;
     }
     if ("group" in o) {
@@ -239,7 +241,7 @@ export class DesignedMission {
       if (o.type === "intercept" && units)
         for (const u of units) {
           if (!u.dead && u.orders && u.orders.index === u.orders.path.length) {
-            s.flow.end(false, "CONVOY ESCAPED");
+            s.flow.end(false, o.label + " ESCAPED");
             return false;
           }
         }
@@ -380,9 +382,12 @@ export class DesignedMission {
     if (this.elapsed >= this.radioUntil) this.text?.setVisible(false);
     this.triggers();
     if (plan.defense) this.defense(dt);
+    const strike = this.lastStrike;
+    this.lastStrike = undefined;
+    let completed: Objective | undefined;
     for (let i = 0; i < plan.objectives.length && !s.over; i++) {
       const o = plan.objectives[i]!;
-      if (s.completedHv.has(o.id) || (o.after && !s.completedHv.has(o.after))) continue;
+      if (!this.active(o.id)) continue;
       if (!this.objective(o, i, dt)) {
         if (s.over) return;
         continue;
@@ -390,6 +395,8 @@ export class DesignedMission {
       s.completedHv.add(o.id);
       if (o.advance) this.escortGoal = this.layout.points[o.advance];
       s.stats.objective();
+      // Credit early kills without replaying the camera cut later.
+      if (plan.chapter && (!("group" in o) || strike?.hv === o.id)) completed = o;
       if (!this.campaignHud) this.say(o.label + " complete");
       this.triggers();
     }
@@ -397,6 +404,9 @@ export class DesignedMission {
       s.missionEndQueued = true;
       s.campaign?.settle(true, plan.title);
       s.flow.showStinger("MISSION COMPLETE", plan.title, 0xe8b84a, 4, undefined, () => s.flow.end(true), "dramatic");
+    } else if (completed && !s.over) {
+      const focus = strike?.hv === completed.id ? { x: strike.x, y: strike.y, z: strike.z + 36 } : undefined;
+      s.flow.objectiveComplete(completed.label, focus);
     }
   }
 

@@ -1,134 +1,109 @@
-import { TEX, WORLD } from "./dims";
-import { themeOf, waterBandLooks, type BiomeLook, type RGB } from "./theme";
-import { GROUND_Z_SCALE, SHALLOW_WATER_Z, type WorldData } from "./world";
+import { WORLD } from "./dims";
+import type { WorldData } from "./world";
 
-/** Height per contour band (height-map units), and every Nth contour drawn as a darker index line. */
-const TOPO_BAND = 0.035;
-const TOPO_INDEX_EVERY = 4;
-/** Lowest land height the band shading starts from, and the span it brightens over. */
-const TOPO_LAND_LO = 0.34;
-const TOPO_LAND_SPAN = 0.6;
-/** Box-blur passes over the sampled heights, so contours run as clean lines instead of hatching. */
-const TOPO_SMOOTH_PASSES = 2;
-/** Pull toward neutral grey so the map reads as HUD, not terrain art. */
-const TOPO_DESAT = 0.25;
-/** Contour line darkness (× fill): normal / index. */
-const TOPO_LINE = 0.56;
-const TOPO_INDEX_LINE = 0.4;
-/** Shoreline mix toward white. */
-const TOPO_SHORE = 0.4;
-const ROAD_RGBA = "rgba(236, 222, 186, 0.8)";
+type ChartTerrain = Pick<WorldData, "height" | "water" | "biome">;
 
-const mid = (l: BiomeLook): RGB => l.tint ?? [(l.lo[0] + l.hi[0]) / 2, (l.lo[1] + l.hi[1]) / 2, (l.lo[2] + l.hi[2]) / 2];
+/** Both the briefing and the radar sample the same relief, contour and vegetation marks. */
+function chartColor(world: ChartTerrain, i: number, size: number): number {
+  if (world.water[i]! >= 0) return 0x19333a;
+  const z = world.height;
+  const h = z[i]!, east = z[i + 2] ?? h, south = z[i + size * 2] ?? h;
+  const slope = Math.min(45, Math.max(-40, (east + south - h * 2) * 1150));
+  const contour = Math.floor(h * 32) !== Math.floor(east * 32) || Math.floor(h * 32) !== Math.floor(south * 32);
+  const k = 52 + h * 147 + slope + (contour ? 18 : 0) - (world.biome[i] === 4 ? 15 : 0);
+  return ((k * 0.87 & 255) << 16) | ((k & 255) << 8) | (k * 0.73 & 255);
+}
 
-/** Topographic minimap (`px` square): theme-tinted height bands + contours, shallow / deep water, roads; `edge` = off-map fill. */
+/** Bake the briefing's muted colors and survey grid once, leaving live symbols to the HUD. */
 export function renderTopoMap(world: WorldData, px: number): { canvas: HTMLCanvasElement; edge: number } {
-  const theme = themeOf(world.theme);
-  const looks = theme.looks.map(mid);
-  const bands = waterBandLooks(theme.looks[0]!);
-  const shallow = bands.shallow.lo;
-  const deep = bands.deep.hi;
-  const n = px * px;
-  // Band per pixel: water = -1 (shallow) / -2 (deep); land = contour band index.
-  const band = new Int16Array(n);
-  const rgb = new Float32Array(n * 3);
-  const h = new Float32Array(n);
-  for (let py = 0; py < px; py++) {
-    const ty = Math.min(TEX - 1, Math.floor(((py + 0.5) / px) * TEX));
-    for (let pxx = 0; pxx < px; pxx++) h[py * px + pxx] = world.height[ty * TEX + Math.min(TEX - 1, Math.floor(((pxx + 0.5) / px) * TEX))]!;
-  }
-  smooth(h, px, TOPO_SMOOTH_PASSES);
-  for (let py = 0; py < px; py++) {
-    const ty = Math.min(TEX - 1, Math.floor(((py + 0.5) / px) * TEX));
-    for (let pxx = 0; pxx < px; pxx++) {
-      const tx = Math.min(TEX - 1, Math.floor(((pxx + 0.5) / px) * TEX));
-      const t = ty * TEX + tx;
-      const i = py * px + pxx;
-      const b = world.biome[t]!;
-      let c: RGB;
-      if (b <= 1) {
-        const depth = (Math.max(world.water[t]!, world.height[t]!) - world.height[t]!) * GROUND_Z_SCALE;
-        const isDeep = depth > SHALLOW_WATER_Z;
-        band[i] = isDeep ? -2 : -1;
-        c = isDeep ? deep : shallow;
-      } else {
-        const k = Math.max(0, Math.floor((h[i]! - TOPO_LAND_LO) / TOPO_BAND));
-        band[i] = k;
-        const lift = 0.72 + 0.26 * Math.min(1, (k * TOPO_BAND) / TOPO_LAND_SPAN);
-        const base = looks[b]!;
-        c = [base[0] * lift, base[1] * lift, base[2] * lift];
-      }
-      const grey = (c[0] + c[1] + c[2]) / 3;
-      rgb[i * 3] = c[0] + (grey - c[0]) * TOPO_DESAT;
-      rgb[i * 3 + 1] = c[1] + (grey - c[1]) * TOPO_DESAT;
-      rgb[i * 3 + 2] = c[2] + (grey - c[2]) * TOPO_DESAT;
-    }
-  }
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = px;
   const g = canvas.getContext("2d")!;
   const img = g.createImageData(px, px);
   const d = img.data;
-  let sr = 0;
-  let sg = 0;
-  let sb = 0;
-  for (let py = 0; py < px; py++) {
-    for (let pxx = 0; pxx < px; pxx++) {
-      const i = py * px + pxx;
-      const k = band[i]!;
-      const r = pxx + 1 < px ? band[i + 1]! : k;
-      const dn = py + 1 < px ? band[i + px]! : k;
-      let mul = 1;
-      let shore = 0;
-      if (k >= 0) {
-        // Contour where the band steps; index line on the higher band's multiple.
-        const step = (r >= 0 && r !== k) || (dn >= 0 && dn !== k);
-        if (step) mul = Math.max(k, r, dn) % TOPO_INDEX_EVERY === 0 ? TOPO_INDEX_LINE : TOPO_LINE;
-      } else if (r >= 0 || dn >= 0 || (pxx > 0 && band[i - 1]! >= 0) || (py > 0 && band[i - px]! >= 0)) {
-        shore = TOPO_SHORE;
-      }
-      const o = i * 4;
-      for (let ch = 0; ch < 3; ch++) {
-        const v = rgb[i * 3 + ch]! * mul;
-        d[o + ch] = v + (255 - v) * shore;
-      }
-      d[o + 3] = 255;
-      sr += d[o]!;
-      sg += d[o + 1]!;
-      sb += d[o + 2]!;
+  const size = Math.sqrt(world.height.length);
+  const step = size / px;
+  for (let y = 0; y < px; y++) {
+    const row = Math.floor((y + 0.5) * step) * size;
+    for (let x = 0; x < px; x++) {
+      const i = row + Math.floor((x + 0.5) * step);
+      const color = chartColor(world, i, size);
+      const r = color >> 16, green = (color >> 8) & 255, b = color & 255;
+      // Match .chart:before brightness(0.77) saturate(0.83).
+      const grey = (r * 0.213 + green * 0.715 + b * 0.072) * 0.17;
+      const j = (y * px + x) * 4;
+      d[j] = (r * 0.83 + grey) * 0.77;
+      d[j + 1] = (green * 0.83 + grey) * 0.77;
+      d[j + 2] = (b * 0.83 + grey) * 0.77;
+      d[j + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
-  const k = px / WORLD;
-  g.strokeStyle = ROAD_RGBA;
-  g.lineCap = g.lineJoin = "round";
-  for (const road of world.roads) {
-    if (road.nodes.length < 2) continue;
-    g.lineWidth = Math.max(1, road.width * k * (road.spur ? 0.6 : 1));
-    g.beginPath();
-    g.moveTo(road.nodes[0]!.x * k, road.nodes[0]!.y * k);
-    for (let j = 1; j < road.nodes.length; j++) g.lineTo(road.nodes[j]!.x * k, road.nodes[j]!.y * k);
-    g.stroke();
+  g.fillStyle = "#fff1";
+  for (let i = 0; i < px; i += 52) {
+    g.fillRect(i, 0, 1, px);
+    g.fillRect(0, i, px, 1);
   }
-  const edge = ((sr / n) * 0.55) << 16 | ((sg / n) * 0.55) << 8 | ((sb / n) * 0.55);
-  return { canvas, edge };
+  drawCrossings(g, world, px / WORLD);
+  return { canvas, edge: 0x0e1b1e };
 }
 
-/** In-place 3×3 box blur, `passes` times (edges clamp). */
-function smooth(v: Float32Array, w: number, passes: number): void {
-  const tmp = new Float32Array(v.length);
-  for (let p = 0; p < passes; p++) {
-    for (let y = 0; y < w; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        tmp[i] = (v[x > 0 ? i - 1 : i]! + v[i]! + v[x < w - 1 ? i + 1 : i]!) / 3;
+/** Fine ink for roads, with a light deck and short crossbars at each bridge abutment. */
+function drawCrossings(g: CanvasRenderingContext2D, world: WorldData, scale: number): void {
+  g.lineJoin = g.lineCap = "round";
+  for (const road of world.roads) {
+    if (road.nodes.length < 2) continue;
+    g.beginPath();
+    let gap = true;
+    for (const node of road.nodes) {
+      if (node.water) {
+        gap = true;
+        continue;
       }
+      if (gap) g.moveTo(node.x * scale, node.y * scale);
+      else g.lineTo(node.x * scale, node.y * scale);
+      gap = false;
     }
-    for (let y = 0; y < w; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        v[i] = (tmp[y > 0 ? i - w : i]! + tmp[i]! + tmp[y < w - 1 ? i + w : i]!) / 3;
-      }
-    }
+    const width = road.spur ? 0.7 : road.paved ? 1.25 : 0.95;
+    g.lineWidth = width + 1.1;
+    g.strokeStyle = "#20271988";
+    g.stroke();
+    g.lineWidth = width;
+    g.strokeStyle = road.paved ? "#dbc698d9" : "#ceb687bf";
+    g.stroke();
   }
+  // The generated deck can straighten a bend or combine several short water gaps.
+  for (const bridge of world.settlements) {
+    if (bridge.kind !== "bridge" || !bridge.parts.length) continue;
+    const first = bridge.parts[0]!;
+    const length = first.l * bridge.parts.length * scale;
+    const width = Math.max(1.6, first.w * scale);
+    g.save();
+    g.translate(first.x * scale, first.y * scale);
+    g.rotate(first.rot);
+    g.translate(-first.l * scale / 2, 0);
+    g.fillStyle = "#172427";
+    g.fillRect(0, -width / 2 - 0.8, length, width + 1.6);
+    g.fillStyle = "#eee0bc";
+    g.fillRect(0, -width / 2, length, width);
+    g.fillRect(-0.5, -width / 2 - 1, 1, width + 2);
+    g.fillRect(length - 0.5, -width / 2 - 1, 1, width + 2);
+    g.restore();
+  }
+}
+
+// Shared by the headless campaign checks and the browser terrain baker.
+export function chartPixels(world: ChartTerrain, n: number): Uint8Array {
+  const stride = 1 + 3 * n, pixels = new Uint8Array(stride * n);
+  const size = Math.sqrt(world.height.length);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = Math.floor((y * size) / n) * size + Math.floor((x * size) / n);
+      const j = y * stride + 1 + x * 3;
+      const color = chartColor(world, i, size);
+      pixels[j] = color >> 16;
+      pixels[j + 1] = color >> 8;
+      pixels[j + 2] = color;
+    }
+  return pixels;
 }

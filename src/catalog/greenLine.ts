@@ -1,6 +1,8 @@
 import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
-import type { Design, Group, Objective, Trigger, Point } from "../worldgen/design";
+import type { Design, Group, Objective, Trigger, Point, Prerequisite } from "../worldgen/design";
+
+export const DELTA_TARGETS = ["northBase", "westBase", "depot", "southExit", "northExit", "relay"];
 
 const eastMesa = { x: 3780, y: 2020, radius: 285 };
 const westMesa = { x: 1240, y: 1690, radius: 262 };
@@ -57,6 +59,7 @@ function sortie(
     seed: 7,
     profile: {
       shapeImage: { url: `maps/${id}.png`, mode: "height" },
+      ...(facilities?.roads ? { roadDensity: 0 } : {}),
       warp: 0,
       landBias: 0,
       edgeFalloff: 0,
@@ -86,7 +89,7 @@ function sortie(
 }
 const unit = (at: string, kind: Group["kind"], extra: Partial<Group> = {}): Group => ({ id: at, at, kind, ...extra });
 const squad = (at: string) => unit(at, "soldier", { count: 4, scaleGuards: true, formation: "loose", spacing: 36 });
-const strike = (group: string, label: string, after?: string): Objective => ({
+const strike = (group: string, label: string, after?: Prerequisite): Objective => ({
   type: "destroy",
   id: group,
   group,
@@ -96,7 +99,7 @@ const strike = (group: string, label: string, after?: string): Objective => ({
 const escort = (at: string, label: string, after: string, radius: number, advance?: string): Objective => ({
   type: "enter", at, id: at, label, after, radius, escort: true, advance,
 });
-const land = (at: string, label: string, after: string | undefined, board?: number): Objective => ({
+const land = (at: string, label: string, after: Prerequisite | undefined, board?: number): Objective => ({
   type: "land",
   at,
   id: at,
@@ -106,8 +109,8 @@ const land = (at: string, label: string, after: string | undefined, board?: numb
   maxAgl: 11,
   board,
 });
-const home = (after: string) => land("pad", "LAND AT BASE", after);
-const done = (objective: string, radio: string, spawn?: string): Trigger => ({ when: { objective }, radio, spawn });
+const home = (after: Prerequisite) => land("pad", "LAND AT BASE", after);
+const done = (objective: Prerequisite, radio: string, spawn?: string): Trigger => ({ when: { objective }, radio, spawn });
 const afterStrike = (objective: string, radio: string, spawn?: string): Trigger => ({
   ...done(objective, radio, spawn),
   radioDelay: 1.5,
@@ -310,14 +313,12 @@ export const GREEN_LINE = [
       dish: { x: 4340, y: 2800 },
       westBase: { x: 930, y: 3290 },
       northBase: { x: 1150, y: 670 },
-      delta: { x: 2370, y: 2790 },
-      inlet: { x: 710, y: 850 },
       column: { x: 2530, y: 1650 },
       crossing: { x: 3650, y: 1650 },
       northBank: { x: 2230, y: 1650 },
       northExit: { x: 4520, y: 1650 },
       bend: { x: 1600, y: 2660 },
-      fork: { x: 2330, y: 2830 },
+      fork: { x: 2090, y: 2830 },
       quay: { x: 3980, y: 2830 },
       southExit: { x: 3980, y: 4610 },
       depot: { x: 2200, y: 4750 },
@@ -334,6 +335,8 @@ export const GREEN_LINE = [
       unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty"], reserve: true }),
       unit("northBase", "fob"),
       unit("westBase", "fob"),
+      unit("northExit", "lookout"),
+      unit("southExit", "fob"),
       unit("depot", "fob"),
       squad("guard"),
       unit("gate", "motorcycle"),
@@ -346,20 +349,31 @@ export const GREEN_LINE = [
       strike("depot", "SOUTH FOB", "west"),
       strike("westBase", "WEST FOB", "west"),
       strike("northBase", "NORTH FOB", "west"),
-      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "delta", radius: "map", after: "west" },
-      home("sweep"),
+      strike("southExit", "SOUTHEAST FOB", "west"),
+      strike("northExit", "EAST LOOKOUT", "west"),
+      strike("relay", "SOUTHWEST AA", "west"),
+      home(DELTA_TARGETS),
     ],
     [
       opening("Blind the radar on the east bank. Their couriers will run for the bridges."),
       done("dish", "Three trucks breaking east. Cut them off at the north bridge.", "column"),
       done("column", "Armored cars on the southern causeway. Stop them before they reach the east bank.", "west"),
-      done("west", "Convoys stopped. Destroy the three west-bank bases, then hunt down every remaining enemy across the map."),
-      done("sweep", "Delta secure. Return to the northeast pad."),
+      done("west", "Both columns stopped. Knock out their four bases, east lookout and southwest AA tower. Pick your route."),
+      done(DELTA_TARGETS, "Delta secure. Return to the northeast pad."),
     ],
     first("relay", "dish", "TOWER BEFORE RADAR"),
     [],
     false,
-    { roads: [["inlet", "northBank", "northExit"], ["marsh", "bend", "fork", "quay", "southExit"], ["fork", "depot"]] }
+    {
+      roads: [
+        ["northBase", "northBank", "northExit"],
+        ["northBase", "marsh", "westBase"],
+        ["westBase", "bend", "fork", "quay", "dish"],
+        ["westBase", "relay", "depot"],
+        ["northExit", "dish"],
+        ["southExit", "quay", "northExit"],
+      ],
+    }
   ),
   sortie(
     "s1m4",
@@ -438,6 +452,7 @@ export const GREEN_LINE = [
       guard: { x: 3850, y: 2900 },
       depot: { x: 4000, y: 3075 },
       relief: { x: 700, y: 3000 },
+      reserveBase: { x: 1890, y: 3750 },
     },
     [
       unit("northNest", "mounted_mg"),
@@ -449,6 +464,7 @@ export const GREEN_LINE = [
       unit("depot", "bunker"),
       unit("patrol", "ptboat"),
       unit("relief", "lookout"),
+      unit("reserveBase", "fob"),
     ],
     [
       strike("tower", "WEST TOWER"),
@@ -456,8 +472,9 @@ export const GREEN_LINE = [
       escort("drop", "DEPLOY HUMVEE", "aa", 240, "port"),
       strike("depot", "PORT BUNKER", "drop"),
       escort("port", "ESCORT TO PORT", "depot", 375),
-      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "port", radius: "map", after: "port" },
-      home("sweep"),
+      strike("reserveBase", "SOUTH FOB", "port"),
+      strike("relief", "WEST LOOKOUT", "port"),
+      home(["reserveBase", "relief"]),
     ],
     [
       opening("Sweep north, then east. Keep your Humvees in the bay until the air defenses are down."),
@@ -465,8 +482,8 @@ export const GREEN_LINE = [
       done("aa", "Fly low [Shift] over the drop zone. Deploy a Humvee [5, left click] and cover its advance to the port."),
       done("drop", "Our trucks are rolling. Take the bunker before its guns can rake the road.", "guard"),
       done("depot", "Cover the road until a Humvee reaches the docks."),
-      done("port", "Humvee on the docks. Clear the entire map. Check inland patrols and boats off the coast."),
-      done("sweep", "Harbor secured. Leave the garrison in place and fly southwest to base."),
+      done("port", "Our Humvee made the docks. Cut off reinforcements at the southern base and the west lookout."),
+      done(["reserveBase", "relief"], "Harbor secured. Leave the garrison in place and fly southwest to base."),
     ],
     first("relief", "tower", "LOOKOUT BEFORE TOWER"),
     ["patrol"]
@@ -510,21 +527,22 @@ export const GREEN_LINE = [
       strike("west", "WEST FOB"),
       strike("channel", "PATROL LEADER", "west"),
       strike("south", "SOUTH HANGAR", "channel"),
-      strike("aa", "STRAIT SAM", "south"),
+      strike("control", "CONTROL TOWER", "channel"),
+      strike("aa", "STRAIT SAM", ["south", "control"]),
       strike("east", "EAST TOWER", "aa"),
       strike("central", "COMMAND", "east"),
-      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "central", radius: "map", after: "central" },
-      home("sweep"),
+      strike("radar", "NORTH RADAR", "central"),
+      home("radar"),
     ],
     [
       opening("The west garrison covers the crossing. Hit their radar first if you can spare the detour."),
       done("west", "A patrol boat is cutting across the southern channel. Sink it before it reaches our supply ships."),
-      done("channel", "Channel clear. The southern hangar is east of you."),
-      done("south", "Follow the eastern ridge north. A mobile launcher covers the strait."),
+      done("channel", "Channel clear. Hit the hangar and control tower on the southeast island."),
+      done(["south", "control"], "Follow the eastern ridge north. A mobile launcher covers the strait."),
       done("aa", "They’re calling the fleet. Cut the east tower."),
       done("east", "Command bunker identified on the inner island. Make your run from the water."),
-      done("central", "Bunker down. Sweep every island and channel. Take out all remaining hostiles."),
-      done("sweep", "We have the ship’s position. Return northwest."),
+      done("central", "Bunker down. Silence the northern radar on your way home."),
+      done("radar", "We have the ship’s position. Return northwest."),
     ],
     first("radar", "west", "RADAR BEFORE OUTPOST"),
     ["channel", "boat1", "boat3", "boat4", "boat5"]

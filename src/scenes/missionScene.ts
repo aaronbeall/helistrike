@@ -1413,15 +1413,7 @@ export class MissionScene extends Phaser.Scene {
         const z = (corpse?.z ?? groundZ(this.world, x, y)) + 36;
         completedTarget = { x, y, z };
         if (this.player.phase !== "dead" && this.completedHv.size < this.world.hv.length) {
-          this.flow.showStinger(
-            "OBJECTIVE COMPLETE",
-            `${h.name} · KILL`,
-            0xe8b84a,
-            4.2,
-            completedTarget,
-            undefined,
-            "subtle"
-          );
+          this.flow.objectiveComplete(`${h.name} · KILL`, completedTarget);
         }
       }
     }

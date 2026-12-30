@@ -10,6 +10,7 @@ const bundle = await build({
   stdin: {
     contents: `
 export * from "./src/worldgen/world";
+export { chartPixels } from "./src/worldgen/topoMap";
 export * from "./src/worldgen/shapeImage";
 export * from "./src/catalog/missions";
 export * from "./src/sim/checkDesign";
@@ -38,6 +39,7 @@ export * from "./src/sim/campaign";
 });
 const {
   CHAPTERS,
+  chartPixels,
   DIFFICULTIES,
   prepareMission,
   decodeShapeImage,
@@ -144,14 +146,12 @@ for (const map of DESIGNED_MAPS) {
           if (Math.hypot(part.x - world.spawnX, part.y - world.spawnY) < 640) throw Error("Building in base defense perimeter");
       }
     }
-    if (["s1m3", "s1m5", "s1m6"].includes(map.id)) {
-      const plan = world.layout.plan;
-      const sweep = plan.objectives.find(o => o.type === "clear" && o.radius === "map");
-      if (!sweep || !plan.objectives.some(o => o.type === "land" && o.after === sweep.id))
-        throw Error("Map clearance must precede return to base");
-      if (map.id === "s1m3" && plan.groups.filter(g => g.kind === "fob").length < 3)
-        throw Error("Missing delta FOB");
-    }
+    if (index >= 0 && world.layout.plan.objectives.some(o => o.type === "clear" && o.radius === "map"))
+      throw Error("Campaign objectives must name targets instead of requiring a map sweep");
+    const sites = { s1m5: ["depot", "relief", "reserveBase"], s1m6: ["south", "control", "central", "radar"] };
+    for (const id of sites[map.id] ?? [])
+      if (!world.layout.plan.objectives.some(o => o.type === "destroy" && o.group === id))
+        throw Error("Missing strike target " + id);
     if (map.id === "s1m4" && (world.theme !== "desert" || world.spawns.some(u => ["boat", "ptboat"].includes(u.kind))))
       throw Error("Invalid desert rescue layout");
     if (map.id === "s1m4") {
@@ -176,10 +176,23 @@ for (const map of DESIGNED_MAPS) {
     if (map.id === "s1m3" && world.roads.filter(r => r.paved && r.nodes.some(n => n.water)).length < 2)
       throw Error("Missing delta crossings");
     if (map.id === "s1m3") {
+      const { plan, points } = world.layout;
+      const sites = plan.objectives.filter(o => o.type === "destroy");
+      const landing = plan.objectives.find(o => o.type === "land");
+      if (plan.objectives.some(o => o.type === "clear") || sites.length < 7 ||
+          !Array.isArray(landing?.after) || sites.some(o => o.after === "west" && !landing.after.includes(o.id)))
+        throw Error("Delta landing must require every strike site");
+      for (const road of world.roads) {
+        for (const end of [road.nodes[0], road.nodes.at(-1)]) {
+          if (Math.min(end.x, end.y, WORLD - end.x, WORLD - end.y) <= 1) continue;
+          if (!sites.some(o => Math.hypot(points[o.group].x - end.x, points[o.group].y - end.y) < 1))
+            throw Error("Unconnected delta road at " + end.x + ", " + end.y);
+        }
+      }
       for (let x = 0; x < WORLD; x++)
         if (!isWater(world, x, WORLD - 1)) throw Error("Land on southern edge at " + x);
     }
-    if (charts) await (await import("./campaign-charts.mjs")).chart(world, map.id);
+    if (charts) await (await import("./campaign-charts.mjs")).chart(map.id, chartPixels(world, 900));
     if (index >= 0 && !charts) {
       for (const difficulty of Object.keys(DIFFICULTIES)) {
         if (difficulty === "regular") continue;

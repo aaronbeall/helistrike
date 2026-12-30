@@ -991,17 +991,12 @@ export class MissionCamera {
       const x = unit ? unit.x : spec.x;
       const y = unit ? unit.y : spec.y;
       const dead = this.s.designed ? this.s.completedHv.has(spec.id) : !unit || unit.dead;
-      const kind = this.s.designed ? "OBJECTIVE" : String(spec.kind ?? "HV").toUpperCase();
-      const status = dead
-        ? (this.s.designed ? "COMPLETE" : "DESTROYED")
-        : !unit ? "ACTIVE" : `ACTIVE  ${(Math.max(0, (unit.health / unit.max) * 100) | 0)}%`;
       setTextColor(t, dead ? "#8a8470" : "#ffe08a")
         .setVisible(true)
         .setScrollFactor(1)
         .setPosition(x + u(16), y)
-        .setText(`${spec.name}\n${kind}  ·  ${status}`)
+        .setText(spec.name)
         .setFontSize(`${fs}px`)
-        .setLineSpacing(u(1.5))
         .setStroke("#12100c", Math.max(3, u(3.5)));
     }
   }

@@ -10,10 +10,10 @@ For unscored testing, press `/` on the main menu or use the links below. Add `&c
 |---|---|---|
 | `?campaign=s1m1` | First Light | Destroy both trucks and the tank column, then the SAM truck, radar site (tower and dish) and final SAM tower. Return to land. The river ravine offers optional cover. Destroy the guarded relay before the dish to prevent reinforcements. |
 | `?campaign=s1m2` | Low and Fast | Trace both radio signals low, intercept the officer within 75 seconds of the fix, transfer the recording and return. |
-| `?campaign=s1m3` | Bridge Out | Blind the radar, stop both columns before the gate, destroy the depot, signal civilians and return. |
+| `?campaign=s1m3` | Bridge Out | Blind the radar, stop both convoys, destroy four FOBs, the east lookout and southwest AA tower, then return. |
 | `?campaign=s1m4` | Dustoff | Destroy the jammer, collect two pilots and three medics and deliver them home. |
-| `?campaign=s1m5` | Heavy Lift | Break air defenses. Deploy a Humvee [5, left click] over the drop site. Cover the advance, bomb the bunker, secure the port with a surviving truck and return. |
-| `?campaign=s1m6` | Island Hopper | Sweep the western base, locate the fleet over the channel and clear the rest of the chain before returning. |
+| `?campaign=s1m5` | Heavy Lift | Break air defenses. Deploy a Humvee [5, left click] over the drop site. Cover the advance, bomb the bunker, secure the port with a surviving truck, hit the southern FOB and west lookout and return. |
+| `?campaign=s1m6` | Island Hopper | Strike the western base, patrol leader, airfield, strait SAM, east tower, bunker and radar before returning. |
 | `?campaign=s1m7` | Ironclad | Cut radar and uplink, tap the network, destroy HQ and sink the ship. Each lost gun stops firing. The final health segment is the engine. |
 | `?arena=crossroads` | Crossroads · defense, route orders, escalating waves | Protect the warehouse marked in cyan. Each breach costs a third of its original health. Tank kills score 100. Clear each wave for a 12-second break. |
 | `?test=script_range` | Signal Hill · generated town, airfield and bridge anchors, zone entry, ring reinforcements, timed radio, clearance and extraction | Approach the relay, clear the 260 m zone, then hold Shift within 60 m for 5 continuous seconds at 20 m AGL or less. The final stage allows 90 seconds. |

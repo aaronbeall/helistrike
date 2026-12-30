@@ -24,10 +24,19 @@ export interface Group {
   speed?: number;
   route?: string[];
 }
+/** Parallel objectives may be completed in any order. */
+export type Prerequisite = string | string[];
+
+export function objectivesMet(done: ReadonlySet<string>, required: Prerequisite): boolean {
+  if (typeof required === "string") return done.has(required);
+  for (const id of required) if (!done.has(id)) return false;
+  return required.length > 0;
+}
+
 export type Objective = {
   id: string;
   label: string;
-  after?: string;
+  after?: Prerequisite;
   limit?: number;
   boss?: boolean;
   escort?: boolean;
@@ -43,7 +52,7 @@ export type Objective = {
 export type Trigger = {
   when:
     | { bonus: boolean }
-    | { objective: string; nearGroup?: { id: string; radius: number } }
+    | { objective: Prerequisite; nearGroup?: { id: string; radius: number } }
     | { dead: string }
     | { enter: string; radius: number }
     | { time: number }

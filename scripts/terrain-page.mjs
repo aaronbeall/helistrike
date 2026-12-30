@@ -1,5 +1,5 @@
+import { chartPixels } from "../src/worldgen/topoMap";
 import { paintNavCell } from "../src/render/previewNavigation";
-import { chartPixels } from "./chart-pixels.mjs";
 import { previewData } from "./preview-data.mjs";
 import Phaser from "phaser";
 import { preloadArt, prepareArt, extractBiomeTiles } from "../src/art/sprites";

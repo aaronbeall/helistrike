@@ -5,7 +5,7 @@ import { isNeutral } from "../../../sim/roster";
 import type { Unit } from "../../../sim/combat";
 import type { MissionScene } from "../../missionScene";
 
-/** Applies sortie rules once per spawn and snapshots the verdict before the victory stinger. */
+/** Applies sortie rules once per spawn and snapshots the verdict before the result stinger. */
 export class CampaignSortie {
   readonly tuning;
   readonly tint;

@@ -45,7 +45,7 @@ export function previewData(world) {
     if (!(name in threats)) threats[name] = threat(p) ?? null;
   }
   const layout = world.layout;
-  const objectiveName = id => world.hv.find(p => p.id === id)?.name ?? id;
+  const objectiveName = id => Array.isArray(id) ? id.map(objectiveName).join(", ") : world.hv.find(p => p.id === id)?.name ?? id;
   const objectives = world.hv.map((p, i) => {
     const o = layout?.plan.objectives.find(o => o.id === p.id);
     const after = o?.after ? " after " + objectiveName(o.after) : "";

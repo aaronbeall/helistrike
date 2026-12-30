@@ -105,7 +105,7 @@ export class Minimap {
         this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,7,0x68ffff);
       }
       for (const o of plan.objectives) {
-        if (!("at" in o) || this.s.completedHv.has(o.id) || (o.after && !this.s.completedHv.has(o.after))) continue;
+        if (!("at" in o) || !designed.active(o.id)) continue;
         const target = o.type === "clear" && designed.target(o.id);
         if (target) {
           const tx = (target.x - px) * s, ty = (target.y - py) * s;

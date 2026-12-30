@@ -1,3 +1,4 @@
+import { objectivesMet } from "../worldgen/design";
 import { campaignEnemies } from "./campaignEnemies";
 import { deckCells } from "../render/deckCells";
 import { groundZ, isWater, WORLD, type WorldData } from "../worldgen/world";
@@ -81,7 +82,7 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
   const ids = new Set<string>();
   if (!plan.defense && !plan.objectives.length) throw Error("Add an objective");
   for (const o of plan.objectives) {
-    if (!o.id || ids.has(o.id) || (o.after && !ids.has(o.after)))
+    if (!o.id || ids.has(o.id) || (o.after && !objectivesMet(ids, o.after)))
       throw Error("Duplicate or out-of-order objective " + o.id);
     if (!["hold", "land", "enter", "intercept", "destroy", "clear"].includes(o.type))
       throw Error("Unknown objective " + o.id);
@@ -133,7 +134,7 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     if (t.timer && !(t.timer.seconds >= 0)) throw Error("Invalid timer");
     if ("enter" in w) point(w.enter);
     if ("dead" in w) group(w.dead);
-    if ("objective" in w && !ids.has(w.objective)) throw Error("Unknown objective " + w.objective);
+    if ("objective" in w && !objectivesMet(ids, w.objective)) throw Error("Unknown objective " + w.objective);
     if ("objective" in w && w.nearGroup) {
       group(w.nearGroup.id);
       if (!(w.nearGroup.radius > 0)) throw Error("Invalid group proximity radius");
