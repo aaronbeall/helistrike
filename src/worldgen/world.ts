@@ -99,7 +99,7 @@ export interface Road {
   toHv: string;
   /** Narrower spur linking a trunk road to a secondary building. */
   spur?: boolean;
-  /** Two-lane asphalt (steel bridges over water); otherwise a dirt road (plank bridges). Nothing sets it yet. */
+  /** Two-lane asphalt with steel bridges, otherwise dirt and planks. */
   paved?: boolean;
 }
 
@@ -988,8 +988,21 @@ export function generateWorld(
       return { id, ...layout.points[id]! };
     }) : hv;
   const roads = earlyRoads ?? makeRoads(hubs, spawns, height, biome, rng, profile.roadDensity, settlements);
+  const prior = earlyRoads ? roads.length : 0;
+  if (layout && layout.plan.roads) for (const route of layout.plan.roads) {
+    const nodes: RoadNode[] = [];
+    for (let i = 1; i < route.length; i++) {
+      const a = layout.points[route[i - 1]!]!, b = layout.points[route[i]!]!;
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12);
+      for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
+        const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
+        nodes.push({ x, y, water: waterAtTex(biome, x / SCALE, y / SCALE) });
+      }
+    }
+    roads.push({ nodes, width: 18, paved: true, fromHv: route[0]!, toHv: route[route.length - 1]! });
+  }
   roads.push(...townStreets(settlements, water));
-  const bridges = earlyRoads ? [] : placeBridges(roads, height, water);
+  const bridges = placeBridges(prior ? roads.slice(prior) : roads, height, water);
   settlements.push(...bridges);
   if (!layout) spawns.push(...bridgeSpawns(bridges, spawns, seed));
   // Road sprites stamp on the main-thread canvas (worker has no document canvas).
@@ -1010,6 +1023,16 @@ export function generateWorld(
         doodads[i] = doodads[doodads.length-1]!;
         doodads.pop();
       }
+    }
+  }
+  if (layout && layout.plan.groves) for (const id of layout.plan.groves) {
+    const p = layout.points[id]!;
+    for (let i = 0; i < 52; i++) {
+      const angle = i * 2.4 + rng.range(-0.15, 0.15);
+      const r = 13 * Math.sqrt(i);
+      const x = p.x + Math.cos(angle) * r, y = p.y + Math.sin(angle) * r;
+      if (!waterAtTex(biome, x / SCALE, y / SCALE))
+        doodads.push({ kind: i % 4 ? "pine" : "tree", x, y, size: rng.range(10, 15) * DOODAD_U, rot: angle });
     }
   }
   const trees = doodads.filter((d) => d.kind === "tree" || d.kind.startsWith("tree_") || d.kind === "pine" || d.kind === "palm").map((d) => ({ x: d.x, y: d.y }));
@@ -3207,7 +3230,8 @@ function placeBridges(roads: Road[], height: Float32Array, water: Float32Array):
       const za = topZ(a.x, a.y);
       const zb = topZ(b.x, b.y);
       // End to end at exactly one segment length, centred on the crossing (the ends run onto the banks).
-      const count = Math.max(1, Math.ceil(len / segL));
+      // Carry paved approaches past steep banks onto level ground.
+      const count = Math.max(1, Math.ceil(len / segL)) + (road.paved && len > 3 * segL ? 2 : 0);
       const parts: Structure[] = [];
       for (let k = 0; k < count; k++) {
         const t = 0.5 + ((k + 0.5 - count / 2) * segL) / len;

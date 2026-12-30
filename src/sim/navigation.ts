@@ -86,6 +86,11 @@ export function groundGrade(world: WorldData, x0: number, y0: number, x1: number
   return d < 1e-6 ? 0 : (bedZ(world, x1, y1) - bedZ(world, x0, y0)) / d;
 }
 
+/** Pulsed footfalls shared by infantry and evacuees. */
+export function infantryGait(walk: number): number {
+  return 0.22 + 0.78 * Math.pow(0.5 + 0.5 * walk, 1.45);
+}
+
 /** Soft rim where map-edge steering ramps up. */
 export const MAP_EDGE_MARGIN = 280;
 /** Hard pad ground units cannot cross. */

@@ -407,7 +407,7 @@ export class FireControl {
 
     if (h.phase === "flight" && this.canFire && !this.s.debugMenu.open && !this.s.relief.open && !this.s.help.open && !this.s.flow.exitOpen) {
       this.tickAutomaticStations(dt, ptr);
-      this.s.remoteAi.tickAutoSkiffLaunch();
+      this.s.remoteAi.tickAutoLaunch();
     }
 
     this.s.lockOn.tick(dt, ptr);

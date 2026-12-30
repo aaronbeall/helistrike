@@ -1,3 +1,4 @@
+import { campaignEnemies } from "../../../sim/campaignEnemies";
 
 import Phaser from "phaser";
 import { makeUnit, spawnCrewFor } from "../../../sim/units";
@@ -54,6 +55,7 @@ export class DebugMenu {
   panel!: Phaser.GameObjects.Graphics;
   rows: Phaser.GameObjects.Text[] = [];
   title!: Phaser.GameObjects.Text;
+  private spawnKinds: ReturnType<typeof allKinds> = [];
   spawnOpen = false;
   spawnIdx = 0;
   spawnRows: Phaser.GameObjects.Text[] = [];
@@ -142,7 +144,10 @@ export class DebugMenu {
       });
       return t;
     });
-    const kinds = allKinds();
+    const pool = campaignEnemies(this.s.world.layout?.plan.chapter);
+    const kinds = allKinds().filter(k => !pool || pool.allows(k));
+    this.spawnKinds = kinds;
+    this.spawnIdx = 0;
     this.spawnRows = kinds.map((_kind, i) => {
       const t = this.s.add
         .text(12, 34 + i * 18, "", {
@@ -208,7 +213,7 @@ export class DebugMenu {
       return;
     }
     if (this.spawnOpen) {
-      const kinds = allKinds();
+      const kinds = this.spawnKinds;
       const n = kinds.length;
       const hgt = 36 + n * 18 + 10;
       this.panel.clear();
@@ -427,14 +432,14 @@ export class DebugMenu {
   }
 
   nudgeSpawn(dir: number): void {
-    const n = allKinds().length;
+    const n = this.spawnKinds.length;
     if (!n) return;
     this.spawnIdx = (this.spawnIdx + dir + n) % n;
     this.sync();
   }
 
   spawnSelected(): void {
-    const kind = allKinds()[this.spawnIdx];
+    const kind = this.spawnKinds[this.spawnIdx];
     if (!kind) return;
     const h = this.s.player;
     const a = Math.random() * Math.PI * 2;

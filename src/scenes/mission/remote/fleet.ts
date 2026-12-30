@@ -1,6 +1,7 @@
+import { ceaseFire } from "./targeting";
 import Phaser from "phaser";
 import { groundHull, settleGroundMove } from "../../../sim/navigation";
-import { remoteAiStickAim, tickRemoteIdle } from "../../../sim/remoteRules";
+import { remoteAiStickAim, remoteControls, tickRemoteIdle } from "../../../sim/remoteRules";
 import { payloadIsRemote } from "../../../sim/payload";
 import { nextId, PLAYER_WPNS, type PlayerWpnSpec, type WpnId } from "../../../sim/combat";
 import { initRemoteLoadout, remoteHasPovHud, remoteRotorParts, remoteSpecOf, type RemoteCraft, type BayRemote, type RemoteSpec } from "../../../sim/remote";
@@ -29,6 +30,7 @@ function bayRemoteRank(a: BayRemote, b: BayRemote): number {
 
 /** Remote fleet: launch from the bay, piloting + POV view, dock approach/capture + stow, bay pools, host escort, per-frame remote update. */
 export class RemoteFleet {
+  private readonly dockControls = remoteControls();
   /** Player is actively flying a remote (WASD owned by remote, not host). */
   remotePilotActive = false;
   /** Camera + WASD are on the live remote (independent of which weapon is selected). */
@@ -660,7 +662,7 @@ export class RemoteFleet {
 
     const want = Math.atan2(dy, dx);
     const approach = Phaser.Math.Clamp(dist / 220, 0.22, 1);
-    const { stick, aim } = remoteAiStickAim(drone, want, 0.35 + approach * 0.75);
+    const { stick, aim } = remoteAiStickAim(drone, want, 0.35 + approach * 0.75, this.dockControls);
     this.driveRemoteCraft(drone, dt, stick, aim, { syncGun: false });
     drone.gunAngle = drone.angle;
     drone.vz += dz * 2.6 * dt;
@@ -733,6 +735,11 @@ export class RemoteFleet {
     const pilotedId = this.pilotingRemote()?.id;
     // Drive AI pods / dock approaches every frame (piloted remotes steered earlier via shadow Craft).
     for (const r of this.s.remotes) {
+      if (r.detonate || r.airborne || r.dock || r.dockPending || r.id === pilotedId) {
+        ceaseFire(r);
+        r.aiTargetId = undefined;
+        r.aiPass = undefined;
+      }
       if (r.detonate || r.airborne) continue;
       if (r.dock || r.dockPending) {
         this.tickRemoteDockApproach(r, dt);

@@ -2,9 +2,12 @@ import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
 import type { Design, Group, Objective, Trigger, Point } from "../worldgen/design";
 
+const eastMesa = { x: 3780, y: 2020, radius: 285 };
+const westMesa = { x: 1240, y: 1690, radius: 262 };
+
 // Tributary density for each watershed. The heightmaps supply the main channels.
 const drainage: Record<string, number> = {
-  s1m1: 14, s1m2: 32, s1m3: 18, s1m4: 28, s1m5: 12, s1m6: 5, s1m7: 12,
+  s1m1: 14, s1m2: 32, s1m3: 18, s1m4: 0, s1m5: 12, s1m6: 5, s1m7: 12,
 };
 
 function sortie(
@@ -20,7 +23,7 @@ function sortie(
   bonus?: Design["bonus"],
   water: string[] = [],
   protectCivilians = false,
-  facilities?: Pick<Design, "airbase" | "powerLines">
+  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "groves">
 ): TestMap {
   const stamps = Object.keys(anchors)
     .filter((at) => !water.includes(at))
@@ -31,7 +34,7 @@ function sortie(
         objectives.some((o) => "at" in o && o.at === at && o.board);
       const site = groups.find((g) => g.at === at);
       if (!landing && !site) return [];
-      const structure = site && ["tower", "lookout", "radar", "bunker", "hangar", "fob"].includes(site.kind);
+      const structure = site && ["tower", "lookout", "radar", "bunker", "hangar", "fob", "control_tower", "tent"].includes(site.kind);
       const radius = facilities?.airbase?.guards.includes(at)
         ? 24
         : at === "relay" && site?.kind === "military_power_station"
@@ -59,10 +62,13 @@ function sortie(
       edgeFalloff: 0,
       mainRivers: 0,
       riverTarget: drainage[id]!,
-      landforms: { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 },
+      landforms: id === "s1m4"
+        ? { mesa: 7, mesaSites: [eastMesa, westMesa], crater: 0, volcano: 0, pyramid: 0, dunes: 6 }
+        : { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 },
       design: {
         commander: true,
         chapter: id,
+        airbase: { guards: [] },
         ...facilities,
         title,
         briefing,
@@ -79,7 +85,7 @@ function sortie(
   };
 }
 const unit = (at: string, kind: Group["kind"], extra: Partial<Group> = {}): Group => ({ id: at, at, kind, ...extra });
-const squad = (at: string) => unit(at, "soldier", { count: 4, scaleGuards: true, formation: "ring", spacing: 32 });
+const squad = (at: string) => unit(at, "soldier", { count: 4, scaleGuards: true, formation: "loose", spacing: 36 });
 const strike = (group: string, label: string, after?: string): Objective => ({
   type: "destroy",
   id: group,
@@ -87,17 +93,10 @@ const strike = (group: string, label: string, after?: string): Objective => ({
   label,
   after,
 });
-const hold = (at: string, label: string, seconds: number, maxAgl: number, after?: string, radius = 110): Objective => ({
-  type: "hold",
-  at,
-  id: at,
-  label,
-  seconds,
-  maxAgl,
-  after,
-  radius,
+const escort = (at: string, label: string, after: string, radius: number, advance?: string): Objective => ({
+  type: "enter", at, id: at, label, after, radius, escort: true, advance,
 });
-const land = (at: string, label: string, after: string, board?: number): Objective => ({
+const land = (at: string, label: string, after: string | undefined, board?: number): Objective => ({
   type: "land",
   at,
   id: at,
@@ -126,6 +125,9 @@ export const GREEN_LINE = [
     "apache",
     {
       pad: { x: 600, y: 650 },
+      raiders: { x: 835, y: 1110 },
+      approach: { x: 820, y: 840 },
+      breach: { x: 715, y: 725 },
       westPost: { x: 507, y: 698 },
       eastPost: { x: 688, y: 610 },
       scouts: { x: 570, y: 1720 },
@@ -134,8 +136,8 @@ export const GREEN_LINE = [
       column: { x: 824, y: 3260 },
       gunWest: { x: 815, y: 3610 },
       gunEast: { x: 1030, y: 3460 },
-      south: { x: 2300, y: 4825 },
-      road: { x: 2425, y: 4750 },
+      south: { x: 2050, y: 4650 },
+      road: { x: 2150, y: 4590 },
       relay: { x: 1920, y: 1890 },
       line1: { x: 1920, y: 2080 },
       line2: { x: 1920, y: 2270 },
@@ -151,6 +153,7 @@ export const GREEN_LINE = [
       ridge: { x: 1790, y: 690 },
     },
     [
+      unit("raiders", "soldier", { route: ["approach", "breach"], speed: 78, count: 2, angle: -0.43, spacing: 43 }),
       unit("scouts", "truck"),
       squad("troops"),
       unit("fuel", "tanker"),
@@ -158,13 +161,13 @@ export const GREEN_LINE = [
       unit("gunWest", "tower", { mount: "arty" }),
       unit("gunEast", "tower", { mount: "arty" }),
       unit("south", "sam"),
-      unit("road", "gunner"),
+      unit("road", "soldier"),
       unit("relay", "military_power_station"),
       unit("line1", "military_pylon", { angle: 0 }),
       unit("line2", "military_pylon", { angle: 0 }),
       unit("line3", "military_pylon", { angle: 0 }),
       unit("perimeter", "tank"),
-      unit("sentries", "lav"),
+      unit("sentries", "tank"),
       squad("gate"),
       unit("station", "radar"),
       unit("battery", "tower", { mount: "sam" }),
@@ -239,13 +242,13 @@ export const GREEN_LINE = [
     first("relay", "station", "RELAY BEFORE RADAR"),
     [],
     false,
-    { airbase: { guards: ["westPost", "eastPost"] }, powerLines: [["relay", "line1", "line2", "line3"]] }
+    { airbase: { guards: ["westPost", "eastPost"], buildingClearance: 640 }, powerLines: [["relay", "line1", "line2", "line3"]] }
   ),
   sortie(
     "s1m2",
     "LOW AND FAST",
-    "Trace a radio call across the lakes and intercept the fleeing officer.",
-    "autumn_lakes",
+    "Lift two scouts from the woods and hunt down their quarry.",
+    "river_run",
     "little_bird",
     {
       pad: { x: 650, y: 650 },
@@ -257,132 +260,164 @@ export const GREEN_LINE = [
       flak: { x: 3600, y: 1025 },
       shore: { x: 2600, y: 3000 },
       picket: { x: 955, y: 4120 },
+      hunter: { x: 2700, y: 1500 },
+      pursuit: { x: 1140, y: 870 },
       exfil: { x: 1900, y: 1400 },
     },
     [
       unit("truck", "truck"),
       unit("post", "officer"),
       squad("guards"),
-      unit("flak", "lav_aa"),
-      unit("shore", "boat"),
+      unit("flak", "pickup"),
+      unit("shore", "boat", { mount: "cannon" }),
       unit("picket", "lookout"),
-      unit("exfil", "heli_small", { reserve: true }),
+      unit("hunter", "heli_small", { reserve: true, count: 2, spacing: 580, angle: 1.12 }),
+      unit("pursuit", "heli_small", { reserve: true }),
     ],
     [
-      hold("listen", "WEST RECEIVER ≤12m", 9, 12),
-      hold("east", "EAST RECEIVER ≤12m", 8, 12, "listen"),
+      land("listen", "WEST SCOUT", undefined, 1),
+      land("east", "EAST SCOUT", "listen", 1),
       { ...strike("post", "OFFICER", "east"), limit: 75 },
-      hold("exfil", "HANDOFF ≤18m", 7, 18, "post"),
+      { ...land("exfil", "MEET COURIER", "post"), handoff: 2 },
       home("exfil"),
     ],
     [
-      opening(
-        "His signal is weak. Fly low [Shift] over the west receiver. Stay below 12 m until the signal clears."
-      ),
-      done("listen", "That gives us a bearing. Cross the lake to the east receiver. Watch for boats in the channel."),
-      done("east", "Found him. You’ve got 75 seconds before he gets away. For the manifest, hit his truck first."),
-      approach("post", "He’s on foot. Line up your nose with the marker and fire short bursts."),
-      done("post", "Meet our courier west of the ridge. Watch for a hostile scout.", "exfil"),
-      done("exfil", "Recording received. Head back to the northwest pad."),
+      opening("Two scouts are hiding under the trees. Use thermals [T] to spot the first on the west bank. Set down low [Shift] beside him."),
+      done("listen", "One aboard. Skirt the patrol boat and pick up his partner in the eastern woods."),
+      done("east", "Their officer bolts in 75 seconds. Check the trees to the north with thermals [T]. His truck carries the manifest."),
+      approach("post", "Look for a single heat signature under the canopy. Line up your nose for a short burst."),
+      {
+        ...done("post", "Two scout helicopters inbound. Get our scouts to the truck west of the ridge.", "hunter"),
+        craftRadio: {
+          little_bird: "Two scout helicopters inbound. Stingers [3] are effective against fast air. Drop our scouts at the truck west of the ridge.",
+        },
+      },
+      done("exfil", "Scouts clear. One more helicopter between you and the northwest pad. Bring it home.", "pursuit"),
     ],
     first("truck", "post", "TRUCK BEFORE OFFICER"),
-    ["shore"]
+    ["shore"],
+    false,
+    { groves: ["listen", "east", "truck", "post", "picket"] }
   ),
   sortie(
     "s1m3",
     "BRIDGE OUT",
-    "Stop two armored advances before they reach the town.",
-    "river_run",
+    "Cut off two escaping convoys at the delta crossings.",
+    "blackwater",
     "cobra",
     {
       pad: { x: 4825, y: 525 },
-      dish: { x: 4100, y: 2900 },
-      column: { x: 650, y: 850 },
-      bend: { x: 1700, y: 2600 },
-      town: { x: 2400, y: 3525 },
+      dish: { x: 4340, y: 2800 },
+      westBase: { x: 930, y: 3290 },
+      northBase: { x: 1150, y: 670 },
+      delta: { x: 2370, y: 2790 },
+      inlet: { x: 710, y: 850 },
+      column: { x: 2530, y: 1650 },
+      crossing: { x: 3650, y: 1650 },
+      northBank: { x: 2230, y: 1650 },
+      northExit: { x: 4520, y: 1650 },
+      bend: { x: 1600, y: 2660 },
+      fork: { x: 2330, y: 2830 },
+      quay: { x: 3980, y: 2830 },
+      southExit: { x: 3980, y: 4610 },
       depot: { x: 2200, y: 4750 },
-      west: { x: 900, y: 1100 },
+      marsh: { x: 900, y: 1100 },
+      west: { x: 2320, y: 2830 },
+      jetty: { x: 3440, y: 2830 },
       guard: { x: 2275, y: 4650 },
       gate: { x: 2100, y: 3200 },
       relay: { x: 1350, y: 4250 },
     },
     [
       unit("dish", "radar"),
-      unit("column", "tank", { count: 3, spacing: 50, route: ["bend", "town"], reserve: true }),
-      unit("west", "lav", { count: 2, spacing: 50, route: ["bend", "town"], reserve: true }),
+      unit("column", "pickup", { count: 3, spacing: 160, speed: 21, route: ["crossing"], reserve: true }),
+      unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty"], reserve: true }),
+      unit("northBase", "fob"),
+      unit("westBase", "fob"),
       unit("depot", "fob"),
       squad("guard"),
-      unit("gate", "pickup"),
-      unit("relay", "tower"),
+      unit("gate", "motorcycle"),
+      unit("relay", "tower", { mount: "aa" }),
     ],
     [
       strike("dish", "TRAFFIC RADAR"),
-      { id: "column", type: "intercept", group: "column", label: "ARMOR", limit: 160, after: "dish" },
-      strike("depot", "MOTOR POOL", "column"),
-      { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", limit: 135, after: "column" },
-      hold("town", "SIGNAL BUSES ≤18m", 7, 18, "west"),
-      home("town"),
+      { id: "column", type: "intercept", group: "column", label: "NORTH CONVOY", limit: 75, after: "dish" },
+      { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", limit: 75, after: "column" },
+      strike("depot", "SOUTH FOB", "west"),
+      strike("westBase", "WEST FOB", "west"),
+      strike("northBase", "NORTH FOB", "west"),
+      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "delta", radius: "map", after: "west" },
+      home("sweep"),
     ],
     [
-      opening("Disable the traffic radar. They’ll make a break for town once their screens go dark."),
-      done("dish", "Three tanks rolling from the northwest. Stop them before they reach the gate.", "column"),
-      done(
-        "column",
-        "More vehicles coming down the same road. Stop them first, then wreck the depot south of town.",
-        "west"
-      ),
-      done("west", "The buses are waiting for your signal. Hover low [Shift] over the gate until they roll."),
-      done("town", "Civilians moving. Finish any remaining targets and return northeast."),
+      opening("Blind the radar on the east bank. Their couriers will run for the bridges."),
+      done("dish", "Three trucks breaking east. Cut them off at the north bridge.", "column"),
+      done("column", "Armored cars on the southern causeway. Stop them before they reach the east bank.", "west"),
+      done("west", "Convoys stopped. Destroy the three west-bank bases, then hunt down every remaining enemy across the map."),
+      done("sweep", "Delta secure. Return to the northeast pad."),
     ],
-    undefined,
+    first("relay", "dish", "TOWER BEFORE RADAR"),
     [],
-    true
+    false,
+    { roads: [["inlet", "northBank", "northExit"], ["marsh", "bend", "fork", "quay", "southExit"], ["fork", "depot"]] }
   ),
   sortie(
     "s1m4",
     "DUSTOFF",
-    "Find both halves of a downed flight and bring everyone home.",
-    "autumn_lakes",
+    "Silence both mesa batteries and bring the downed flight home.",
+    "desert_flats",
     "blackhawk",
     {
       pad: { x: 4300, y: 850 },
+      camp: { x: 1100, y: 4430 },
+      westRockets: { x: 990, y: 4340 },
+      eastRockets: { x: 3580, y: 3970 },
       crash: { x: 850, y: 4225 },
       signal: { x: 900, y: 850 },
       ridge: { x: 1500, y: 4150 },
-      picket: { x: 2025, y: 1200 },
-      shore: { x: 2800, y: 2800 },
+      eastSam: { x: eastMesa.x + 85, y: eastMesa.y - 75 },
+      eastDish: { x: eastMesa.x - 65, y: eastMesa.y + 55 },
+      westSam: { x: westMesa.x + 95, y: westMesa.y + 20 },
+      westDish: { x: westMesa.x - 80, y: westMesa.y - 40 },
+      mesa: { x: 2900, y: 2530 },
       rescue: { x: 3750, y: 4100 },
       watch: { x: 4300, y: 3625 },
       truck: { x: 1150, y: 4800 },
     },
     [
+      unit("camp", "tent"),
+      unit("westRockets", "rpg"),
+      unit("eastRockets", "rpg"),
       unit("signal", "lookout"),
-      unit("picket", "tower"),
+      unit("eastSam", "tower", { mount: "sam" }),
+      unit("eastDish", "radar"),
+      unit("westSam", "tower", { mount: "sam" }),
+      unit("westDish", "radar"),
       unit("ridge", "lav"),
-      unit("shore", "ptboat"),
+      unit("mesa", "pickup"),
       unit("watch", "tower"),
       unit("truck", "truck"),
-      unit("guards", "soldier", { at: "truck", reserve: true, count: 4, formation: "ring", spacing: 40 }),
+      unit("guards", "soldier", { at: "truck", reserve: true, count: 4, formation: "loose", spacing: 42 }),
     ],
     [
-      strike("signal", "JAMMER"),
-      land("crash", "PICK UP PILOTS", "signal", 2),
+      strike("eastSam", "EAST SAM"),
+      strike("eastDish", "EAST RADAR", "eastSam"),
+      strike("westSam", "WEST SAM", "eastDish"),
+      strike("westDish", "WEST RADAR", "westSam"),
+      land("crash", "PICK UP PILOTS", "westDish", 2),
       land("rescue", "PICK UP MEDICS", "crash", 3),
       home("rescue"),
     ],
     [
-      opening("Their jammer is masking two beacons. Silence it, then check the southwest shore."),
-      done(
-        "signal",
-        "Both pilots are on the southwest shore. Slow over their beacon and descend [Shift] to pick them up."
-      ),
+      opening("Two radar sites have the rescue crews pinned down. Head south to the east mesa. Take out the SAM tower and the dish on top."),
+      afterStrike("eastDish", "East site down. Cross the wash and hit the western battery. Knock out the lookout to its north first if you can."),
+      afterStrike("westDish", "Skies clear. Both pilots are in the southwest canyon. Slow over their beacon and descend [Shift] to pick them up."),
       approach("crash", "Riflemen coming from the road. Watch the ridge."),
       { when: { enter: "crash", radius: 850 }, spawn: "guards" },
-      done("crash", "Two aboard. The medics made it across the lake. Pick them up on the east shore."),
+      done("crash", "Two aboard. The medics crossed the wash. Look east behind the tall mesa."),
       done("rescue", "Five aboard. The hospital’s expecting us. Fly north and land on the pad."),
     ],
-    first("picket", "signal", "TOWER BEFORE JAMMER"),
-    ["shore"]
+    first("signal", "westSam", "LOOKOUT BEFORE WEST SAM")
   ),
   sortie(
     "s1m5",
@@ -395,6 +430,8 @@ export const GREEN_LINE = [
       tower: { x: 950, y: 850 },
       aa: { x: 3400, y: 900 },
       drop: { x: 2650, y: 2750 },
+      northNest: { x: 3420, y: 2640 },
+      southNest: { x: 3560, y: 3100 },
       port: { x: 3725, y: 3175 },
       patrol: { x: 5025, y: 3450 },
       road: { x: 3225, y: 2700 },
@@ -403,6 +440,8 @@ export const GREEN_LINE = [
       relief: { x: 700, y: 3000 },
     },
     [
+      unit("northNest", "mounted_mg"),
+      unit("southNest", "mounted_mg"),
       unit("tower", "tower"),
       unit("aa", "sam"),
       unit("road", "pickup"),
@@ -414,18 +453,20 @@ export const GREEN_LINE = [
     [
       strike("tower", "WEST TOWER"),
       strike("aa", "NORTH SAM", "tower"),
-      { ...hold("drop", "DROP HUMVEE ≤40m", 2, 40, "aa", 240), escort: true, advance: "port" },
+      escort("drop", "DEPLOY HUMVEE", "aa", 240, "port"),
       strike("depot", "PORT BUNKER", "drop"),
-      { ...hold("port", "SECURE PORT ≤65m", 10, 65, "depot", 375), escort: true },
-      home("port"),
+      escort("port", "ESCORT TO PORT", "depot", 375),
+      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "port", radius: "map", after: "port" },
+      home("sweep"),
     ],
     [
       opening("Sweep north, then east. Keep your Humvees in the bay until the air defenses are down."),
       done("tower", "Turn east for the launcher. Stay low until you can fire."),
       done("aa", "Fly low [Shift] over the drop zone. Deploy a Humvee [5, left click] and cover its advance to the port."),
       done("drop", "Our trucks are rolling. Take the bunker before its guns can rake the road.", "guard"),
-      done("depot", "Hover over the docks while the ground team secures the port."),
-      done("port", "Harbor secured. Leave the garrison in place and fly southwest to base."),
+      done("depot", "Cover the road until a Humvee reaches the docks."),
+      done("port", "Humvee on the docks. Clear the entire map. Check inland patrols and boats off the coast."),
+      done("sweep", "Harbor secured. Leave the garrison in place and fly southwest to base."),
     ],
     first("relief", "tower", "LOOKOUT BEFORE TOWER"),
     ["patrol"]
@@ -443,9 +484,9 @@ export const GREEN_LINE = [
       east: { x: 4250, y: 1250 },
       central: { x: 1800, y: 2200 },
       aa: { x: 4300, y: 2950 },
+      control: { x: 4730, y: 4890 },
       boat1: { x: 1100, y: 2900 },
       channel: { x: 2600, y: 4300 },
-      boat2: { x: 3000, y: 4400 },
       boat3: { x: 4800, y: 4075 },
       boat4: { x: 3000, y: 900 },
       boat5: { x: 3150, y: 2150 },
@@ -454,36 +495,39 @@ export const GREEN_LINE = [
     [
       unit("west", "fob"),
       unit("south", "hangar"),
+      unit("control", "control_tower"),
       unit("east", "tower"),
       unit("central", "bunker"),
       unit("aa", "sam"),
       unit("radar", "radar"),
       unit("boat1", "boat"),
-      unit("boat2", "ptboat"),
-      unit("boat3", "boat"),
+      unit("channel", "ptboat"),
+      unit("boat3", "boat", { mount: "aa" }),
       unit("boat4", "boat"),
-      unit("boat5", "ptboat"),
+      unit("boat5", "boat", { mount: "sam" }),
     ],
     [
       strike("west", "WEST FOB"),
-      hold("channel", "LOCATE FLEET ≤25m", 9, 25, "west", 170),
+      strike("channel", "PATROL LEADER", "west"),
       strike("south", "SOUTH HANGAR", "channel"),
       strike("aa", "STRAIT SAM", "south"),
       strike("east", "EAST TOWER", "aa"),
       strike("central", "COMMAND", "east"),
-      home("central"),
+      { id: "sweep", type: "clear", label: "CLEAR MAP", at: "central", radius: "map", after: "central" },
+      home("sweep"),
     ],
     [
       opening("The west garrison covers the crossing. Hit their radar first if you can spare the detour."),
-      done("west", "Head southeast. Stay below 25 m [Shift] over the channel while we track the ships."),
-      done("channel", "Fleet located. The southern hangar is east of you."),
-      done("south", "Follow the chain north. A mobile launcher covers the strait."),
+      done("west", "A patrol boat is cutting across the southern channel. Sink it before it reaches our supply ships."),
+      done("channel", "Channel clear. The southern hangar is east of you."),
+      done("south", "Follow the eastern ridge north. A mobile launcher covers the strait."),
       done("aa", "They’re calling the fleet. Cut the east tower."),
       done("east", "Command bunker identified on the inner island. Make your run from the water."),
-      done("central", "We have the ship’s position. Return northwest."),
+      done("central", "Bunker down. Sweep every island and channel. Take out all remaining hostiles."),
+      done("sweep", "We have the ship’s position. Return northwest."),
     ],
     first("radar", "west", "RADAR BEFORE OUTPOST"),
-    ["channel", "boat1", "boat2", "boat3", "boat4", "boat5"]
+    ["channel", "boat1", "boat3", "boat4", "boat5"]
   ),
   sortie(
     "s1m7",
@@ -496,12 +540,14 @@ export const GREEN_LINE = [
       west: { x: 750, y: 750 },
       east: { x: 3650, y: 850 },
       dock: { x: 3875, y: 3075 },
+      platform: { x: 4150, y: 3910 },
       ship: { x: 4300, y: 4475 },
       boat: { x: 3400, y: 4325 },
       escort: { x: 4875, y: 3875 },
       fleet: { x: 4500, y: 5100 },
       guard: { x: 3400, y: 1050 },
       aa: { x: 1350, y: 1250 },
+      lookout: { x: 2590, y: 2930 },
       relay: { x: 2450, y: 2850 },
       reserve: { x: 3600, y: 4775 },
     },
@@ -510,8 +556,10 @@ export const GREEN_LINE = [
       unit("east", "tower"),
       unit("aa", "sam"),
       squad("guard"),
-      unit("relay", "lookout"),
+      unit("lookout", "lookout"),
+      unit("relay", "military_power_station"),
       unit("dock", "fob"),
+      unit("platform", "military_heli_platform_sea"),
       unit("ship", "battleship", { reserve: true, angle: -0.65 }),
       unit("boat", "boat"),
       unit("escort", "ptboat"),
@@ -521,14 +569,14 @@ export const GREEN_LINE = [
     [
       strike("west", "RADAR"),
       strike("east", "UPLINK", "west"),
-      hold("relay", "TAP CABLE ≤18m", 10, 18, "east", 155),
+      strike("relay", "POWER STATION", "east"),
       strike("dock", "FLEET HQ", "relay"),
       { ...strike("ship", "IRONCLAD", "dock"), boss: true },
     ],
     [
       opening("Break their coastal fire control. The lookout in the center is relaying our position."),
       done("west", "Radar blind. Silence the eastern uplink before they can reroute."),
-      done("east", "There’s a cable under the central lookout. Hover below 18 m [Shift] while we listen for fleet orders."),
+      done("east", "Fleet HQ is on backup power. Knock out the station beside the central lookout."),
       done("relay", "Fleet HQ exposed on the coast. Save missiles for Ironclad."),
       done(
         "dock",
@@ -539,7 +587,7 @@ export const GREEN_LINE = [
       { when: { dead: "ship" }, radio: "Dreadnought sinking. Green Line is open." },
       { when: { bonus: false }, spawn: "reserve", radio: "Lookout called a second patrol. Watch your western flank." },
     ],
-    first("relay", "west", "LOOKOUT BEFORE RADAR"),
-    ["ship", "boat", "escort", "fleet", "reserve"]
+    first("lookout", "west", "LOOKOUT BEFORE RADAR"),
+    ["platform", "ship", "boat", "escort", "fleet", "reserve"]
   ),
 ];

@@ -4,6 +4,9 @@ const bundle = await build({
   stdin: {
     contents: `
  export * from "./src/sim/campaign";
+ export { campaignEnemies } from "./src/sim/campaignEnemies";
+ export { ENEMY_DEBUTS } from "./src/catalog/campaignEnemies";
+ export { allKinds, isNeutral, partsRollPickIds, TROOP_WEIGHTS } from "./src/sim/roster";
  export * from "./src/sim/fortifiedHull";
  export * from "./src/catalog/campaign";
  export * from "./src/util/storage";
@@ -17,7 +20,7 @@ const bundle = await build({
   platform: "node",
 });
 const {
-  CHAPTERS,
+  CHAPTERS, campaignEnemies, ENEMY_DEBUTS, allKinds, isNeutral, partsRollPickIds, TROOP_WEIGHTS,
   segmentDamage,
   brokenMounts,
   DIFFICULTIES,
@@ -67,19 +70,58 @@ for (const level of Object.values(DIFFICULTIES)) {
   }
   assert(segmentDamage(hull, max) >= hull.health);
 }
+assert.deepEqual(Object.keys(ENEMY_DEBUTS), CHAPTERS.map(c => c.id));
+assert.deepEqual(Object.values(ENEMY_DEBUTS).flatMap(d => d.units).sort(), allKinds().filter(k => !isNeutral(k)).sort());
+assert.equal(campaignEnemies(), undefined);
+assert.throws(() => campaignEnemies("missing"), /Unknown campaign/);
+for (const { id } of CHAPTERS) {
+  const pool = campaignEnemies(id);
+  for (const kind of allKinds().filter(isNeutral)) assert(pool.allows(kind));
+  for (const [kind] of pool.crew) assert(pool.allows(kind));
+  if (id < "s1m6") {
+    assert(!pool.allows("hangar") && !pool.allows("control_tower"));
+    if (id !== "s1m1") assert.equal(pool.weapon("boat"), "cannon");
+  }
+}
+assert.equal(campaignEnemies("s1m7").weapon("battleship"), undefined);
+assert.equal(campaignEnemies("s1m6").weapon("boat", "sam"), "sam");
+assert.throws(() => campaignEnemies("s1m7").check("lav_aa"), /unavailable/);
+assert.throws(() => campaignEnemies("s1m5").check("boat", "sam"), /unavailable/);
+assert.throws(() => campaignEnemies("s1m2").check("tower", "aa"), /unavailable/);
+assert.deepEqual(campaignEnemies("s1m1").crew.map(([k]) => k), ["soldier"]);
+assert.deepEqual(campaignEnemies("s1m2").crew.map(([k]) => k), ["soldier", "gunner"]);
+assert.deepEqual(campaignEnemies("s3m7").crew, TROOP_WEIGHTS);
+for (const kind of ["boat", "tower"])
+  assert.deepEqual(campaignEnemies("s1m7").guns[kind].map(([k]) => k), partsRollPickIds(kind));
 for (const chapter of CHAPTERS.slice(0, 7)) {
   const { design: plan, shapeImage } = chapter.sortie.map.profile;
   assert.equal(shapeImage?.url, "maps/" + chapter.id + ".png");
   assert.equal(shapeImage.mode, "height");
+  assert(plan.airbase, chapter.title + " needs a launch pad");
+  assert(!plan.objectives.some(o => o.type === "hold"), chapter.title + " has a timed hold");
+  let passengers = 0;
+  for (const o of plan.objectives) {
+    passengers += (o.board ?? 0) - (o.handoff ?? 0);
+    assert(passengers >= 0, chapter.title + " drops passengers before pickup");
+  }
   assert.equal(chapter.sortie.steps.length, chapter.sortie.objectives.length);
   assert.deepEqual(new Set(chapter.sortie.steps.flat()), new Set(plan.objectives.map((o) => o.id)));
   const sizes = Object.keys(DIFFICULTIES).map((difficulty) => {
     const map = prepareMission({ ...flight, chapter: CHAPTERS.indexOf(chapter), difficulty });
+    const { groups, chapter: id } = map.profile.design;
+    assert.equal(id, chapter.id);
+    const pool = campaignEnemies(id);
+    for (const g of groups) pool.check(g.kind, g.mount);
+    for (const kind of ENEMY_DEBUTS[id].units)
+      assert(groups.some(g => g.kind === kind), id + " missing " + kind);
+    for (const kind of ["boat", "tower"])
+      for (const mount of ENEMY_DEBUTS[id][kind] ?? [])
+        assert(groups.some(g => g.kind === kind && g.mount === mount), id + " missing " + kind + "/" + mount);
     return map.profile.design.groups.reduce((count, g) => count + (g.reserve ? 0 : (g.count ?? 1)), 0);
   });
   assert(sizes[1] >= 60 && sizes[0] < sizes[1] && sizes[1] < sizes[2] && sizes[2] < sizes[3], chapter.title);
   for (const o of plan.objectives)
-    if (o.board || o.at === plan.start) {
+    if (o.board || o.handoff || o.at === plan.start) {
       assert.equal(o.type, "land");
       assert.equal(o.seconds, undefined);
     }
@@ -122,7 +164,6 @@ for (const difficulty of Object.keys(DIFFICULTIES)) {
   const ambush = plan.triggers.find((t) => t.when.objective === trucks.id && t.when.nearGroup);
   assert.equal(ambush.when.nearGroup.id, "column");
   assert(ambush.when.nearGroup.radius > 0);
-  assert(!plan.objectives.some((o) => o.type === "hold"));
   assert.equal(plan.groups.find((g) => g.id === "relay").kind, "military_power_station");
   assert.equal(plan.groups.filter((g) => g.mount === "arty").length, 2);
   assert.equal(plan.groups.filter((g) => g.mount === "sam").length, 2);
@@ -183,4 +224,4 @@ await loadCampaign();
 assert.equal(campaignSave().difficulty, "veteran");
 assert.equal(cleared(campaignSave()), 0);
 assert(!saveFailed());
-console.log("Campaign checks passed: gating, difficulty, medals, replay, unlocks, save/load and reset.");
+console.log("Campaign checks passed: enemy progression, gating, difficulty, medals, replay, unlocks, save/load and reset.");

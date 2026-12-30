@@ -377,7 +377,7 @@ export function weaponPresetId(w: WeaponSpec): string {
   return w.look;
 }
 
-function pickWeighted(weights: [GunRollId, number][], rand = Math.random): GunRollId {
+export function pickWeighted(weights: [GunRollId, number][], rand = Math.random): GunRollId {
   const total = weights.reduce((s, [, w]) => s + w, 0);
   let r = rand() * total;
   for (const [id, w] of weights) {
@@ -535,10 +535,10 @@ export function spawnAngle(kind: UnitKind): number {
 
 export { TROOP_WEIGHTS } from "../catalog/units";
 
-export function pickTroop(rand = Math.random): UnitKind {
-  const r = rand() * TROOP_WEIGHTS.reduce((s, [, w]) => s + w, 0);
+export function pickTroop(rand = Math.random, weights = TROOP_WEIGHTS): UnitKind {
+  const r = rand() * weights.reduce((s, [, w]) => s + w, 0);
   let acc = 0;
-  for (const [kind, w] of TROOP_WEIGHTS) {
+  for (const [kind, w] of weights) {
     acc += w;
     if (r < acc) return kind;
   }

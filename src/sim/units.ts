@@ -1,3 +1,4 @@
+import { campaignEnemies } from "./campaignEnemies";
 import { mountAt } from "../render/spritePose";
 import Phaser from "phaser";
 import { resolveSkin, type CamoKind } from "../render/camo";
@@ -11,7 +12,8 @@ import { CRUISE_AGL } from "./craft";
 export function makeUnit(world: WorldData, kind: Unit["kind"], x: number, y: number, pinId?: number, pinMount?: number, mount?: string): Unit {
   const st = stats(kind);
   const sp = specOf(kind);
-  const parts = rollParts(kind, mount);
+  const pool = campaignEnemies(world.layout?.plan.chapter);
+  const parts = rollParts(kind, pool ? pool.weapon(kind, mount) : mount);
   const guns = gunsOf({ kind, parts });
   const ang = spawnAngle(kind);
   return {
@@ -55,12 +57,13 @@ function unitCamo(kind: UnitKind, world: WorldData, x: number, y: number): CamoK
   return pick === "none" ? undefined : pick;
 }
 
-/** Neutral civilian buildings from the world's settlements, facing their layout. */
+/** Available buildings from the world's settlements, facing their layout. */
 export function makeSettlementUnits(world: WorldData): Unit[] {
   const out: Unit[] = [];
+  const pool = campaignEnemies(world.layout?.plan.chapter);
   for (const st of world.settlements) {
     for (const p of st.parts) {
-      if (!isUnitStructure(p.kind)) continue;
+      if (!isUnitStructure(p.kind) || (pool && !pool.allows(p.kind))) continue;
       const u = makeUnit(world, p.kind, p.x, p.y);
       u.angle = u.turret = p.rot;
       if (p.z != null) u.z = p.z;
@@ -75,13 +78,14 @@ export function spawnCrewFor(world: WorldData, textures: Phaser.Textures.Texture
   const crew = crewOf(host.kind);
   if (!crew?.mounts.length) return [];
   const tex = resolveSkin(textures, textureOf(host.kind), host.camo);
+  const weights = campaignEnemies(world.layout?.plan.chapter)?.crew;
   const chance = crew.chance ?? 1;
   const out: Unit[] = [];
   for (let i = 0; i < crew.mounts.length; i++) {
     if (Math.random() >= chance) continue;
     const m = crew.mounts[i]!;
     const at = mountAt(textures, host, tex, m);
-    out.push(makeUnit(world, pickTroop(), at.x, at.y, host.id, i));
+    out.push(makeUnit(world, pickTroop(Math.random, weights), at.x, at.y, host.id, i));
   }
   return out;
 }

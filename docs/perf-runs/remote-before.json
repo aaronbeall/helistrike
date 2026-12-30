@@ -1,0 +1,155 @@
+[
+ {
+  "id": "first_light",
+  "label": "First Light, Apache attack with radio and authored defenders",
+  "frames": 604,
+  "cpu": {
+   "avg": 2.92,
+   "p50": 2.8,
+   "p95": 4,
+   "p99": 4.6,
+   "max": 8.4
+  },
+  "interval": {
+   "avg": 16.68,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.8,
+   "max": 16.8
+  },
+  "render": {
+   "avg": 1.38,
+   "p50": 1.4,
+   "p95": 1.9,
+   "p99": 2.2,
+   "max": 2.6
+  },
+  "stages": {
+   "scene": {
+    "avg": 1.55,
+    "p50": 1.5,
+    "p95": 2.2,
+    "p99": 2.8,
+    "max": 6.8
+   },
+   "player": {
+    "avg": 0.27,
+    "p50": 0.3,
+    "p95": 0.4,
+    "p99": 0.5,
+    "max": 0.7
+   },
+   "unit sim": {
+    "avg": 0.28,
+    "p50": 0.3,
+    "p95": 0.4,
+    "p99": 0.6,
+    "max": 1.1
+   },
+   "unit draw": {
+    "avg": 0.11,
+    "p50": 0.1,
+    "p95": 0.2,
+    "p99": 0.3,
+    "max": 0.6
+   },
+   "shot sim": {
+    "avg": 0.03,
+    "p50": 0,
+    "p95": 0.2,
+    "p99": 0.3,
+    "max": 0.6
+   },
+   "shot draw": {
+    "avg": 0.02,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.1,
+    "max": 0.2
+   },
+   "debris sim": {
+    "avg": 0.03,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.2,
+    "max": 0.2
+   },
+   "debris draw": {
+    "avg": 0.03,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.2,
+    "max": 0.2
+   },
+   "sim particle sim": {
+    "avg": 0.03,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.2,
+    "max": 1.2
+   },
+   "sim particle draw": {
+    "avg": 0.1,
+    "p50": 0.1,
+    "p95": 0.2,
+    "p99": 0.3,
+    "max": 0.4
+   },
+   "target/fx": {
+    "avg": 0.05,
+    "p50": 0,
+    "p95": 0.1,
+    "p99": 0.2,
+    "max": 5.1
+   },
+   "scene other": {
+    "avg": 0.59,
+    "p50": 0.5,
+    "p95": 1.1,
+    "p99": 1.6,
+    "max": 2.1
+   }
+  },
+  "cpuOver": {
+   "ms16": 0,
+   "ms33": 0,
+   "ms50": 0
+  },
+  "intervalOver": {
+   "ms33": 0,
+   "ms50": 0
+  },
+  "longTasks": {
+   "count": 0,
+   "totalMs": 0,
+   "maxMs": 0
+  },
+  "heap": {
+   "allocMBps": 56.27,
+   "gcCount": 22,
+   "freedMB": 541.43
+  },
+  "counts": {
+   "units": {
+    "avg": 142,
+    "max": 142
+   },
+   "liveUnits": {
+    "avg": 136,
+    "max": 140
+   },
+   "shots": {
+    "avg": 4,
+    "max": 11
+   },
+   "debris": {
+    "avg": 23,
+    "max": 38
+   },
+   "particles": {
+    "avg": 152,
+    "max": 297
+   }
+  }
+ }
+]

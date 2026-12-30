@@ -9,6 +9,7 @@
     "bench": "node scripts/bench.mjs",
     "bench:history": "node scripts/bench-history.mjs",
     "bench:report": "node scripts/bench-report.mjs",
+    "remote:check": "node scripts/remote-check.mjs",
     "campaign:check": "node scripts/campaign-check.mjs",
     "maps:previews": "node scripts/bake-terrain.mjs",
     "campaign:charts": "node scripts/maps-check.mjs --charts",

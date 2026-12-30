@@ -32,7 +32,7 @@ You fly for Talon Wing, a small coalition strike unit. The Vanta Consortium, a p
 
 | Sector | Theaters | Starts with | Unlocks | Boss → reward |
 |---|---|---|---|---|
-| 1 · Green Line | River Run, Autumn Lakes, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey | Ironclad (river dreadnought) → Viper, opens Sector 2 |
+| 1 · Green Line | River Run, Pine Lakes, Blackwater Delta, Red Rock Wash, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey | Ironclad (coastal dreadnought) → Viper, opens Sector 2 |
 | 2 · Dust Belt | Desert Flats, Golden Scar, Highland Siege | Viper + Sector 1 craft | Warthog, Lightning II, Gunship, Reaper, Stealth Hawk | Crawler (mobile launch platform) → Cyber Hawk, opens Sector 3 |
 | 3 · Black Sun | Blackwater Delta, Molten Peak, Xeno's Staircase | Cyber Hawk + 12 earlier craft | Murder Hornet, Wraith, Marauder, Leviathan | The Warden (alien construct) → Prometheus |
 
@@ -40,41 +40,47 @@ You fly for Talon Wing, a small coalition strike unit. The Vanta Consortium, a p
 
 Each mission's objective shows off the craft unlocked just before it.
 
+### Campaign enemy availability
+
+[Enemy introductions](../src/catalog/campaignEnemies.ts) are cumulative by mission, including replays. Each sortie chooses a subset. Difficulty changes guard counts within that roster. Initial groups, reserves, settlement buildings, posted crews and random weapon mounts follow the same limits. The marked officer in Low and Fast is excluded from random crews. Fixed battleship turrets stay together.
+
+Green Line is playable. Dust Belt schedules the remaining existing enemies. Mechanics currently flee and have no repair ability. Black Sun's alien roster and the proposed Dust Belt structures and boss still need implementation. Add each new kind to its debut when its spec lands.
+
 ### Sector 1 · Green Line
 
-| # | Mission | Theater | Objective | Built for | Unlocks |
-|---|---|---|---|---|---|
-| 1 | First Light | River Run | Destroy radar and SAM pickets; teaches flight, aim, pop-up, terrain cover | Apache | Little Bird |
-| 2 | Low and Fast | Autumn Lakes | Infiltrate under the canopy; kill an officer before he flees | Little Bird | Cobra |
-| 3 | Bridge Out | River Run | Stop an armored column before it crosses into a town; bonus: no civilian losses | Cobra | Black Hawk |
-| 4 | Dustoff | Autumn Lakes | Rescue: land at a downed crew, hold for boarding, return to the pad | Black Hawk | Chinook |
-| 5 | Heavy Lift | Coastal Strike | Escort: drop Humvees from the cargo bay and cover them taking the port | Chinook | Osprey |
-| 6 | Island Hopper | Island Chain | Destroy outposts across islands under naval patrols | Osprey | Green Line paint |
-| 7 | Ironclad | Coastal Strike | Boss: break the dreadnought's turrets, then its engine core | Any | Viper · Sector 2 |
+| # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
+|---|---|---|---|---|---|---|
+| 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
+| 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, marked officer, cannon boats, lookout |
+| 3 | Bridge Out | Blackwater Delta | Stop two escaping columns, destroy three FOBs and clear the whole map | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers |
+| 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | RPG teams and tents near the rescue sites |
+| 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, cover its drive to port and clear the whole map | Chinook | Osprey | Mounted machine guns, PT boats, bunkers |
+| 6 | Island Hopper | Island Chain | Break the island defenses, sink the patrol leader and clear the whole map | Osprey | Green Line paint | AA and SAM patrol boats, hangars, control towers |
+| 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the dreadnought | Any | Viper · Sector 2 | Offshore helicopter platform and battleship with four fixed guns |
 
 ### Sector 2 · Dust Belt
 
-| # | Mission | Theater | Objective | Built for | Unlocks |
-|---|---|---|---|---|---|
-| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog |
-| 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II |
-| 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship |
-| 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper |
-| 5 | Cold Trail | Highland Siege | Hunt mobile launchers hiding in the snow with thermal | Reaper | Stealth Hawk |
-| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Dust Belt paint |
-| 7 | Crawler | Desert Flats | Boss: stop the launch platform before it reaches its firing point | Any | Cyber Hawk · Sector 3 |
+| # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
+|---|---|---|---|---|---|---|
+| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Gunships and land helicopter platforms alongside returning scouts |
+| 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II | AA LAVs, mechanics and barns along the rift |
+| 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry covering the launchers |
+| 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Returning motorcycle, RPG, MG, armor and gunship ambushes |
+| 5 | Cold Trail | Highland Siege | Hunt mobile launchers hiding in the snow with thermal | Reaper | Stealth Hawk | Heavy helicopters screening the launchers |
+| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Dust Belt paint | Suicide drones respond to alarms. Research lab proposed |
+| 7 | Crawler | Desert Flats | Boss: stop the launch platform before it reaches its firing point | Any | Cyber Hawk · Sector 3 | Mobile launch platform boss proposed. Escort with AA LAVs, heavy helicopters and drones |
 
 ### Sector 3 · Black Sun
 
-| # | Mission | Theater | Objective | Built for | Unlocks |
-|---|---|---|---|---|---|
-| 1 | Blackwater | Blackwater Delta | Stop convoy: sink crystal barges before they reach the sea | Cyber Hawk | Murder Hornet |
-| 2 | Hornet's Nest | Blackwater Delta | Clear zone: camps under heavy canopy | Murder Hornet | Wraith |
-| 3 | Ash Road | Molten Peak | Destroy roadblocks up the volcano, on the ground | Wraith | Marauder |
-| 4 | Drop Zone | Molten Peak | Defend: drop a ground team at the crater rim and hold the dig site | Marauder | Leviathan |
-| 5 | Sky Fortress | Xeno's Staircase | Destroy fortified pyramids with wingmen | Leviathan | Black Sun paint |
-| 6 | Awakening | Xeno's Staircase | Extract: reach the evacuation point before the timer ends | Any | — |
-| 7 | The Warden | Xeno's Staircase | Boss: take down shield pylons, then the floating core | Any | Prometheus |
+| # | Mission | Theater | Objective | Built for | Unlocks | Proposed enemies and installations |
+|---|---|---|---|---|---|---|
+| 1 | Blackwater | Blackwater Delta | Stop convoy: sink crystal barges before they reach the sea | Cyber Hawk | Murder Hornet | Crystal barges, swarm drones and crystal refinery |
+| 2 | Hornet's Nest | Blackwater Delta | Clear zone: camps under heavy canopy | Murder Hornet | Wraith | Hunter drones, cloaked infantry and drone hives |
+| 3 | Ash Road | Molten Peak | Destroy roadblocks up the volcano, on the ground | Wraith | Marauder | Hover tanks, plasma crawlers and energy barricades |
+| 4 | Drop Zone | Molten Peak | Defend: drop a ground team at the crater rim and hold the dig site | Marauder | Leviathan | Alien walkers, burrowing drones and spawn vents |
+| 5 | Sky Fortress | Xeno's Staircase | Destroy fortified pyramids with wingmen | Leviathan | Black Sun paint | Interceptors, shield drones, fortified pyramids and beam towers |
+| 6 | Awakening | Xeno's Staircase | Extract: reach the evacuation point before the timer ends | Any | — | Alien hunters, phase drones and rift generator |
+| 7 | The Warden | Xeno's Staircase | Boss: take down shield pylons, then the floating core | Any | Prometheus | Guardian drones, shield pylons and a multi-phase floating core |
 
 ### Screens
 

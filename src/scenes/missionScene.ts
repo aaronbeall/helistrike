@@ -1,9 +1,12 @@
-import { heightOf, radius, playerLoadoutFromSockets, type Unit, type Debris, type Shot, type PlayerWpnSpec } from "../sim/combat";
+import { ObjectiveFeed } from "./mission/flow/objectiveFeed";
+import { FlightChecklist } from "./mission/hud/objectiveCard";
+import { playerLoadoutFromSockets, type Unit, type Debris, type Shot, type PlayerWpnSpec } from "../sim/combat";
 import { makeSettlementUnits, makeUnit, spawnCrewFor } from "../sim/units";
 import { GroundMarks } from "./mission/fx/groundMarks";
 import { Ripples } from "./mission/fx/ripples";
 import Phaser from "phaser";
 import { FieldBars } from "./mission/hud/fieldBars";
+import { ObjectivePointers } from "./mission/hud/objectivePointers";
 import { WaypointHud } from "./mission/hud/waypointHud";
 import { RemoteStatusHud } from "./mission/hud/remoteStatusHud";
 import { CampaignSortie } from "./mission/flow/campaignFlight";
@@ -146,6 +149,9 @@ export class MissionScene extends Phaser.Scene {
   prompts = new PromptsHud(this);
   help = new HelpPanel(this);
   fieldBars = new FieldBars(this);
+  objectiveFeed!: ObjectiveFeed;
+  checklist?: FlightChecklist;
+  objectivePointers = new ObjectivePointers(this);
   waypointHud = new WaypointHud(this);
   remoteStatusHud = new RemoteStatusHud(this);
   // debug
@@ -221,6 +227,7 @@ export class MissionScene extends Phaser.Scene {
     this.launch = data.dev;
     this.campaign = data.campaign ? new CampaignSortie(this, data.campaign) : undefined;
     this.designed = undefined;
+    this.checklist = undefined;
     this.over = false;
     this.flow.reset();
     this.stats.reset();
@@ -311,6 +318,8 @@ export class MissionScene extends Phaser.Scene {
     this.flow.setupExitMenu();
     this.setupHudCam();
     if (this.world.layout) this.designed = new DesignedMission(this,this.world.layout);
+    this.objectiveFeed = new ObjectiveFeed(this);
+    if (this.world.hv.length || this.objectiveFeed.defense) this.checklist = new FlightChecklist(this, this.objectiveFeed);
     if (this.launchCheats?.ammo) this.debugMenu.setInfAmmo(true);
     if (this.launchCheats?.god) this.debugMenu.setNoDamage(true);
     // Dev builds: read-only handle for the perf runner / console.
@@ -961,28 +970,6 @@ export class MissionScene extends Phaser.Scene {
       .setDepth(Layer.HUD + 5);
     this.postFx.syncHud();
     this.cornerHud.compact = false;
-    this.cornerHud.hvHud = this.add
-      .text(this.scale.width - 16, 12, "", {
-        fontFamily: "Share Tech Mono, monospace",
-        fontSize: "13px",
-        color: "#f0e6c8",
-        align: "right",
-      })
-      .setOrigin(1, 0)
-      .setScrollFactor(0)
-      .setDepth(Layer.HUD);
-    this.cornerHud.hvRows = this.world.hv.map((_, i) =>
-      this.add
-        .text(this.scale.width - 16, 12 + 20 + i * 17, "", {
-          fontFamily: "Share Tech Mono, monospace",
-          fontSize: "13px",
-          color: "#f0e6c8",
-          align: "right",
-        })
-        .setOrigin(1, 0)
-        .setScrollFactor(0)
-        .setDepth(Layer.HUD)
-    );
     this.weaponHud.wpnBar = this.add.graphics().setScrollFactor(0).setDepth(Layer.HUD);
     this.weaponHud.wpnHudSlots = this.loadout.map(() => {
       const mk = (size: string, color: string, originX: number, originY = 0.5) =>
@@ -1115,6 +1102,7 @@ export class MissionScene extends Phaser.Scene {
         .setLineSpacing(-1)
         .setVisible(false)
     );
+    this.objectivePointers.create();
     this.parentArrowLabel = this.add
       .text(0, 0, "", {
         fontFamily: "Share Tech Mono, monospace",
@@ -1411,19 +1399,15 @@ export class MissionScene extends Phaser.Scene {
     let hvAlive = false;
     let completedTarget: { x: number; y: number; z?: number } | undefined;
     for (const h of this.world.hv) {
-      let objectiveAlive = false;
-      for (const u of this.units) {
-        if (u.hv === h.id && !u.dead) {
-          hvAlive = true;
-          objectiveAlive = true;
-          break;
-        }
+      const corpse = this.objectiveFeed.target(h.id);
+      if (corpse && !corpse.dead) {
+        hvAlive = true;
+        continue;
       }
-      if (!objectiveAlive && !this.completedHv.has(h.id)) {
+      if (!this.completedHv.has(h.id)) {
         this.completedHv.add(h.id);
         this.stats.objective();
         // Moving HV (field officer) dies away from the site pin — focus the unit, not spawn.
-        const corpse = this.units.find((q) => q.hv === h.id);
         const x = corpse?.x ?? h.x;
         const y = corpse?.y ?? h.y;
         const z = (corpse?.z ?? groundZ(this.world, x, y)) + 36;
@@ -1522,7 +1506,7 @@ export class MissionScene extends Phaser.Scene {
     this.threatHud.sync();
 
     if (this.designed) this.designed.syncHud();
-    else this.cornerHud.syncObjectivesHud();
+    this.checklist?.draw();
     this.cornerHud.layoutUpperRightHud();
     this.runStatsHud.sync();
     this.weaponHud.draw();
@@ -1547,86 +1531,8 @@ export class MissionScene extends Phaser.Scene {
 
   drawHvArrows(): void {
     this.hvGfx.clear();
-    if (this.camera.mapBlend > 0.12) {
-      for (const t of this.hvArrowLabels) t.setVisible(false);
-      this.parentArrowLabel?.setVisible(false);
-      return;
-    }
-    const cam = this.cameras.main;
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const pad = 40;
-    const g = this.hvGfx;
-    let used = 0;
-    for (const spec of this.world.hv) {
-      if (this.designed && !this.designed.active(spec.id)) continue;
-      const u = this.designed ? this.designed.target(spec.id) : this.units.find((q) => q.hv === spec.id);
-      if (!this.designed && (!u || u.dead)) continue;
-      const marker = u ?? spec;
-      const vis = this.fireControl.unitOnHud(marker, pad);
-      let ax: number;
-      let ay: number;
-      let ang: number;
-      if (vis.on) {
-        const above = u ? (radius(u.kind) + heightOf(u.kind) * 0.35) * cam.zoom + 18 : 18;
-        ax = vis.sx;
-        ay = Math.max(pad, vis.sy - above);
-        ang = Math.PI / 2;
-      } else {
-        const look = this.camera.camLookWorld();
-        const camHud = this.worldToHudScreen(look.x, look.y, look.z);
-        ang = Math.atan2(vis.sy - camHud.sy, vis.sx - camHud.sx);
-        ax = Phaser.Math.Clamp(vis.sx, pad, w - pad);
-        ay = Phaser.Math.Clamp(vis.sy, pad, h - pad);
-        if (this.world.layout?.plan.chapter) ay = this.cornerHud.objectiveEdgeY(ax, ay);
-      }
-      g.save();
-      g.translateCanvas(ax, ay);
-      g.rotateCanvas(ang);
-      g.fillStyle(0x12100c, 0.62);
-      g.fillTriangle(15, 0, -10, -10, -10, 10);
-      g.fillStyle(0xff5a3a, 0.96);
-      g.fillTriangle(12, 0, -8, -7.5, -8, 7.5);
-      g.lineStyle(1.6, 0xe8b84a, 0.95);
-      g.strokeTriangle(12, 0, -8, -7.5, -8, 7.5);
-      g.restore();
-      const label = this.hvArrowLabels[used++];
-      if (!label) continue;
-      const look = this.camera.camLookWorld();
-      const dist = Math.hypot(marker.x - look.x, marker.y - look.y) | 0;
-      let lx: number;
-      let ly: number;
-      let ox: number;
-      let oy: number;
-      if (vis.on) {
-        lx = ax;
-        ly = ay - 12;
-        ox = 0.5;
-        oy = 1;
-      } else {
-        const inset = 26;
-        lx = Phaser.Math.Clamp(ax - Math.cos(ang) * inset, 52, w - 52);
-        ly = Phaser.Math.Clamp(ay - Math.sin(ang) * inset, 22, h - 22);
-        const miniDx = lx - (18 + 88);
-        const miniDy = ly - (h - 18 - 88);
-        if (Math.hypot(miniDx, miniDy) < 108) {
-          const n = Math.hypot(miniDx, miniDy) || 1;
-          lx = 18 + 88 + (miniDx / n) * 112;
-          ly = h - 18 - 88 + (miniDy / n) * 112;
-        }
-        ox = 0.5 + Math.cos(ang) * 0.42;
-        oy = 0.5 + Math.sin(ang) * 0.38;
-      }
-      const lp = this.hudLocal(lx, ly);
-      setTextColor(label, "#f0e6c8")
-        .setVisible(true)
-        .setText(`${spec.name}\n${formatMeters(dist)}`)
-        .setPosition(lp.x, lp.y)
-        .setOrigin(ox, oy)
-        .setAlpha(0.95);
-    }
-    for (let i = used; i < this.hvArrowLabels.length; i++) this.hvArrowLabels[i]!.setVisible(false);
-    this.drawParentCraftArrow(pad);
+    this.objectivePointers.draw();
+    this.drawParentCraftArrow();
   }
 
   /**
@@ -1752,8 +1658,6 @@ export class MissionScene extends Phaser.Scene {
       this.prompts.liftPrompt,
       this.prompts.remotePrompt,
       this.prompts.dockAglAlertTxt,
-      this.cornerHud.hvHud,
-      ...this.cornerHud.hvRows,
       this.statusHud.playerHud,
       this.statusHud.heliHudWireSh,
       this.statusHud.heliHudWire,
@@ -1929,8 +1833,6 @@ export class MissionScene extends Phaser.Scene {
     this.cornerHud.hud.setVisible(on);
     this.prompts.liftPrompt.setVisible(on && this.player.phase === "ready");
     this.prompts.remotePrompt.setVisible(on && !!this.remoteFleet.pilotingRemote() && !this.remoteFleet.povHudRemote());
-    this.cornerHud.hvHud.setVisible(on);
-    for (const t of this.cornerHud.hvRows) t.setVisible(on && !this.cornerHud.compact);
     this.wpnHud.setVisible(on);
     this.weaponHud.wpnBar.setVisible(on);
     this.weaponHud.cmHudLabel.setVisible(on);

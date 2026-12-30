@@ -14,6 +14,13 @@ export class FieldBars {
 
   constructor(readonly s: MissionScene) {}
 
+  /** Outlined blue chevron remains legible against trees and thermal palettes. */
+  friendly(x: number, y: number, scale: number): void {
+    const g = this.hpGfx, w = 8 * scale;
+    g.fillStyle(0x0a2034, 0.95).fillTriangle(x - w, y, x + w, y, x, y + w);
+    g.fillStyle(0x81cbff, 1).fillTriangle(x - w * 0.7, y + scale, x + w * 0.7, y + scale, x, y + w * 0.78);
+  }
+
   draw(): void {
     const g = this.hpGfx;
     g.clear();
@@ -32,12 +39,14 @@ export class FieldBars {
       g.fillStyle(ratio > 0.5 ? 0x6dbb4a : ratio > 0.25 ? 0xe8b84a : 0xff4a2a, 1);
       g.fillRect(x, y, w * ratio, 4 * zs);
     }
+    this.s.designed?.drawTeams();
     for (const r of this.s.remotes) {
       if (r.detonate) continue;
       if (!cameraPointVisible(r.z, r.y)) continue;
       const at = worldToScreen(r.x, r.y, r.z);
       const zs = at.scale;
       const batY = at.y - r.spec.height * zs - 22 * zs;
+      if (r.spec.kind === "ground_escort") this.friendly(at.x, batY - 10 * zs, zs);
       if (r.health < r.spec.health - 0.5) {
         const hw = 26.4 * zs;
         const hr = Phaser.Math.Clamp(r.health / Math.max(1, r.spec.health), 0, 1);

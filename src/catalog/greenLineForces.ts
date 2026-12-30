@@ -1,61 +1,61 @@
 import type { Group, Point } from "../worldgen/design";
+import { Rng } from "../util/rng";
 
 // Approach roads, fire support positions and offshore patrols, in flight order.
-type Detachment = "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
+type Detachment = "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
 type Site = [number, number, Detachment, number];
 const sites: Record<string, Site[]> = {
   s1m1: [
     [1720, 1510, "rifles", 1.9],
     [2020, 1810, "motor", 3.8],
-    [1800, 4000, "convoy", 5.7],
+    [1800, 4000, "supply", 5.7],
     [1730, 4700, "rifles", 1.3],
     [2850, 4500, "armor", 3.2],
     [3970, 3130, "rifles", 5.1],
     [4840, 2610, "armor", 0.7],
-    [4950, 2050, "convoy", 2.6],
+    [4950, 2050, "supply", 2.6],
     [4380, 680, "rifles", 4.4],
-    [3070, 670, "pickup", 0.1],
+    [3070, 670, "truck", 0.1],
     [1890, 460, "rifles", 1.9],
-    [2780, 3330, "convoy", 5.7],
+    [2750, 3350, "supply", 5.7],
     [1650, 2640, "armor", 1.3],
-    [4000, 4150, "boat", 3.2],
   ],
   s1m2: [
     [270, 1560, "rifles", 3],
     [1290, 3400, "motor", 4.9],
     [990, 3610, "rifles", 0.5],
-    [2020, 4590, "patrol", 2.4],
+    [2020, 4590, "convoy", 2.4],
     [3440, 4230, "convoy", 4.3],
     [4840, 4270, "rifles", 6.2],
     [4580, 3470, "armor", 1.8],
     [4260, 2670, "rifles", 3.7],
     [5120, 1600, "pickup", 5.6],
-    [3660, 1280, "patrol", 1.2],
+    [3660, 1280, "convoy", 1.2],
     [2850, 1130, "motor", 3.1],
     [1440, 1130, "rifles", 4.9],
     [2010, 1850, "pickup", 0.6],
-    [2650, 3450, "ptboat", 2.4],
+    [2650, 3450, "boat", 2.4],
     [4060, 2350, "rifles", 4.3],
     [1320, 5350, "armor", 6.2],
   ],
   s1m3: [
     [4830, 1180, "patrol", 6],
-    [3790, 2020, "motor", 1.6],
-    [4140, 3260, "armor", 3.5],
-    [3510, 2690, "rifles", 5.4],
-    [2540, 1860, "convoy", 1],
+    [3790, 1900, "motor", 1.6],
+    [4010, 3550, "armor", 3.5],
+    [3480, 2720, "rifles", 5.4],
+    [2540, 1860, "couriers", 1],
     [1340, 950, "armor", 2.9],
     [650, 1750, "rifles", 4.8],
-    [1630, 2320, "rifles", 0.4],
-    [1950, 2830, "patrol", 2.3],
-    [890, 3550, "convoy", 4.2],
-    [1650, 4520, "armor", 6.1],
-    [2820, 4860, "rifles", 1.7],
-    [2390, 3920, "motor", 3.6],
+    [1420, 1910, "rifles", 0.4],
+    [2070, 2990, "patrol", 2.3],
+    [1050, 3110, "couriers", 4.2],
+    [680, 4470, "armor", 6.1],
+    [2100, 4540, "rifles", 1.7],
+    [2350, 4010, "motor", 3.6],
     [3570, 3160, "rifles", 5.4],
     [3360, 1070, "patrol", 1.1],
     [3200, 4400, "boat", 2.9],
-    [4290, 3580, "ptboat", 4.8],
+    [4290, 3580, "boat", 4.8],
   ],
   s1m4: [
     [3420, 760, "rifles", 2.7],
@@ -70,11 +70,11 @@ const sites: Record<string, Site[]> = {
     [3180, 4600, "motor", 0.9],
     [3860, 4860, "rifles", 2.8],
     [4790, 4150, "convoy", 4.7],
-    [4150, 3050, "patrol", 0.3],
+    [4190, 3050, "patrol", 0.3],
     [4880, 2240, "rifles", 2.2],
     [3660, 1290, "armor", 4.1],
-    [2600, 3450, "boat", 5.9],
-    [2200, 2300, "ptboat", 1.6],
+    [2690, 3450, "motor", 5.9],
+    [2190, 2300, "rifles", 1.6],
   ],
   s1m5: [
     [630, 3430, "rifles", 5.7],
@@ -85,7 +85,7 @@ const sites: Record<string, Site[]> = {
     [2870, 980, "patrol", 2.6],
     [3790, 1260, "rifles", 4.5],
     [3020, 1580, "motor", 0.1],
-    [1750, 2570, "rifles", 2],
+    [1870, 2680, "rifles", 2],
     [3120, 2320, "patrol", 3.9],
     [3900, 2550, "rifles", 5.8],
     [4230, 3140, "armor", 1.4],
@@ -111,7 +111,7 @@ const sites: Record<string, Site[]> = {
     [3250, 1450, "rifles", 4.4],
     [2740, 1120, "ptboat", 6.3],
     [2100, 1770, "patrol", 1.9],
-    [2960, 1550, "rifles", 3.8],
+    [3560, 1750, "rifles", 3.8],
     [1000, 1910, "ptboat", 5.7],
     [2630, 3000, "boat", 1.3],
     [4700, 740, "ptboat", 3.2],
@@ -135,7 +135,7 @@ const sites: Record<string, Site[]> = {
     [1140, 4210, "convoy", 0.5],
     [1420, 1940, "rifles", 2.4],
     [4950, 2200, "ptboat", 4.3],
-    [2450, 4540, "boat", 6.2],
+    [2380, 4460, "boat", 6.2],
     [4980, 3420, "boat", 1.8],
     [4860, 4800, "ptboat", 3.7],
   ],
@@ -144,29 +144,44 @@ const sites: Record<string, Site[]> = {
 export function addGarrisons(id: string, anchors: Record<string, Point>, groups: Group[]): void {
   for (const [i, [x, y, role, angle]] of sites[id]!.entries()) {
     const name = role + "-" + (i + 1);
+    const rng = new Rng(x * 65537 + y);
     const place = (kind: Group["kind"], along: number, across: number, count = 1, scaleGuards = false) => {
       const at = name + "-" + kind;
+      const offset = along !== 0 || across !== 0;
+      if (offset) {
+        along *= rng.range(1.14, 1.48);
+        across = across * 1.24 + rng.range(-18, 18);
+      }
       anchors[at] = {
         x: x + along * Math.cos(angle) - across * Math.sin(angle),
         y: y + along * Math.sin(angle) + across * Math.cos(angle),
       };
-      groups.push({ at, id: at, kind, count, angle, spacing: 21, scaleGuards });
+      groups.push({
+        at, id: at, kind, count, scaleGuards,
+        mount: kind === "boat" && ["s1m2", "s1m3", "s1m5"].includes(id) ? "cannon" : undefined,
+        angle: offset ? angle + rng.range(-0.42, 0.42) : angle,
+        formation: count > 1 ? "loose" : undefined,
+        spacing: 35,
+      });
     };
     switch (role) {
       case "motor":
         place("tanker", -40, -23);
         place("truck", 22, -23);
-        place("gunner", 12, 38);
+        if (id !== "s1m1") place("gunner", 12, 38);
         place("soldier", -28, 29, 2);
         break;
+      case "supply":
+      case "couriers":
       case "convoy":
-        place("pickup", 49, 0);
+        if (role === "supply") place("soldier", 49, 0, 2);
+        else place(role === "couriers" ? "motorcycle" : "pickup", 49, 0);
         place("truck", -10, 6);
         place("tanker", -64, -6);
         break;
       case "rifles":
         place("soldier", 0, 0, 4, true);
-        place("gunner", 28, 44);
+        if (id !== "s1m1") place("gunner", 28, 44);
         break;
       case "armor":
         place("tank", 0, 0);

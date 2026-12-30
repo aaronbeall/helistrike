@@ -1,3 +1,4 @@
+import { screenOrbit } from "../../../sim/remoteBehavior";
 
 import Phaser from "phaser";
 import { AI_AIM_NARROW_BASE, AI_AIM_WIDE_MUL, aimPrecisionSpread, type StationTraverse } from "../../../sim/weaponRuntime";
@@ -314,16 +315,16 @@ export class DebugOverlays {
       this.strokeAimCone(r.x, r.y, r.z, tgt.x, tgt.y, tgt.z, spread, FRIENDLY);
     }
 
-    this.drawHumveeDebugAi(FRIENDLY);
+    this.drawEscortDebugAi(FRIENDLY);
   }
 
   /**
    * Ground-escort (HUMVEE-style) debug: current state label, follow inner/outer radii around
    * the host while idle, and the host→target attack-orbit circle while engaged — the same
-   * geometry `tickHumveeEscortAi` actually drives movement from, not an approximation.
+   * geometry `groundGoal` actually drives movement from, not an approximation.
    */
-  drawHumveeDebugAi(color: number): void {
-    const escorts = this.s.remotes.filter((r) => !r.detonate && !r.dock && r.spec.orbitEscort);
+  drawEscortDebugAi(color: number): void {
+    const escorts = this.s.remotes.filter((r) => !r.detonate && !r.dock && r.spec.ai?.attack.kind === "screen");
     while (this.escortAiLabels.length < escorts.length) {
       const t = this.s.add
         .text(0, 0, "", {
@@ -338,7 +339,9 @@ export class DebugOverlays {
     }
     for (const t of this.escortAiLabels) t.setVisible(false);
     escorts.forEach((r, i) => {
-      const host = this.s.remoteAi.wingmanOrbitHost(r);
+      const cfg = r.spec.ai;
+      if (cfg?.domain !== "ground" || cfg.attack.kind !== "screen") return;
+      const host = this.s.remoteAi.escortHost(r);
       const target = r.aiTargetId != null ? this.s.unitSim.unitById(r.aiTargetId) : undefined;
       const scr = worldToScreen(r.x, r.y, r.z);
       const label = this.escortAiLabels[i]!;
@@ -349,15 +352,10 @@ export class DebugOverlays {
 
       if (target && !target.dead) {
         label.setText(escortNavLabel(r, "ATTACK"));
-        const hostTargetDist = Math.hypot(target.x - host.x, target.y - host.y) || 1;
-        const bias = Phaser.Math.Clamp(r.spec.attackBias ?? 0.75, 0, 1);
-        const centerX = host.x + (target.x - host.x) * bias;
-        const centerY = host.y + (target.y - host.y) * bias;
-        const centerToTargetDist = hostTargetDist * (1 - bias);
-        const standoff = r.spec.attackStandoff ?? 60;
-        const desiredR = hostTargetDist * (r.spec.attackOrbitFrac ?? 0.5);
-        const orbitR = Math.min(desiredR, Math.max(20, centerToTargetDist - standoff));
-        const centerScr = worldToScreen(centerX, centerY, host.z);
+        const ring = { x: 0, y: 0, radius: 0 };
+        screenOrbit(ring, host, target, cfg.attack);
+        const orbitR = ring.radius;
+        const centerScr = worldToScreen(ring.x, ring.y, host.z);
         this.aiGfx.lineStyle(1.4, color, 0.8);
         this.aiGfx.strokeCircle(centerScr.x, centerScr.y, orbitR * centerScr.scale);
         const hostScr = worldToScreen(host.x, host.y, host.z);
@@ -367,8 +365,8 @@ export class DebugOverlays {
         this.aiGfx.fillCircle(centerScr.x, centerScr.y, 3);
       } else {
         label.setText(escortNavLabel(r, "FOLLOW"));
-        const innerR = r.spec.followInnerRadius ?? 90;
-        const outerR = r.spec.followOuterRadius ?? 220;
+        const innerR = cfg.follow.kind === "escort" ? cfg.follow.inner : cfg.follow.stop;
+        const outerR = cfg.follow.kind === "escort" ? cfg.follow.outer : cfg.follow.leash;
         const hostScr = worldToScreen(host.x, host.y, host.z);
         this.aiGfx.lineStyle(1.4, 0x8a8470, 0.4);
         this.aiGfx.strokeCircle(hostScr.x, hostScr.y, innerR * hostScr.scale);

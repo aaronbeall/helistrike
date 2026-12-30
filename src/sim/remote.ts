@@ -37,6 +37,30 @@ import { lookupSpriteOrigin } from "../art/spriteOrigin";
 // or none of the three can resolve. This is the smallest/lowest-churn catalog, so it's it.
 export type RemoteKind = "drone" | "wingman" | "fighter" | "agv" | "ground_escort" | "ugv";
 
+export type ScreenOrbit = { kind: "screen"; bias: number; fraction: number; standoff: number; leash: number };
+
+export type GroundBehavior = {
+  domain: "ground";
+  follow: { kind: "cursor"; stop: number; leash: number } | { kind: "escort"; inner: number; outer: number };
+  attack: { kind: "circle"; radius: number } | ScreenOrbit;
+  drive: "proportional" | "wheeled";
+  missionOrders?: { stop: number };
+};
+
+export type AirBehavior = {
+  domain: "air";
+  follow: { kind: "host" | "leader"; radius: number; pursuit: number };
+  attack: { kind: "pass"; overshoot: number; minRange: number } | { kind: "strafe"; radius: number; lean: number };
+};
+
+export type RemoteBehavior = (AirBehavior | GroundBehavior) & {
+  sensors: "local" | "shared";
+  awareRange: number;
+  engageRange: number;
+  fireCone: number;
+  closeFireFraction: number;
+};
+
 /**
  * Resolved remote — a `CraftSpec` (same physical hull data a player craft uses: flight,
  * sockets, art, ...) plus the deployed-instance lifecycle/AI layer that has no player
@@ -52,7 +76,7 @@ export interface RemoteSpec extends CraftSpec {
   scale: number;
   thermal?: boolean;
   /** AI patrols / attacks without player pilot. */
-  ai?: boolean;
+  ai?: RemoteBehavior;
   /** Player can take remote cam + WASD even when `ai` (HOUND). */
   pilotable?: boolean;
   /** Can re-dock with host craft (refunds ammo / despawns peacefully). */
@@ -68,24 +92,6 @@ export interface RemoteSpec extends CraftSpec {
   /** Ground-hugging AGV — clamps to terrain. */
   ground?: boolean;
   /**
-   * Manned, fully autonomous fire-support escort AI (HUMVEE) — tight leash-follow on the
-   * host when idle, orbit-attacks between host and target when engaged — instead of the
-   * default ground+gun mouse-park AI (HOUND). Never `pilotable`.
-   */
-  orbitEscort?: boolean;
-  /**
-   * Fixed-gun boom-pass AI (Skiff): line up → fire → overshoot → turn.
-   * Without this, sensor-net air AI uses a strafe ring (Raptor).
-   */
-  attackPass?: boolean;
-  /** Counts as a friendly sensor node for shared awareness. */
-  sensorNet?: boolean;
-  /**
-   * Idle orbit prefers another live sensor-net remote that is not itself
-   * orbit-preferring (Skiffs → Raptor), else the host craft.
-   */
-  orbitPreferRemote?: boolean;
-  /**
    * Auto-launches from the bay the instant a hostile enters the friendly awareness net,
    * sharing its fire cooldown with manual launch (Skiff wolfpack scramble). Not the same as
    * `dockable` — every dockable remote recalls home on bird-cam Q, but only this one self-deploys.
@@ -95,26 +101,6 @@ export interface RemoteSpec extends CraftSpec {
   // `pilotable` remote shows them as a POV weapon HUD, see `remoteHasPovHud`), `ammoScale`,
   // `track`/`trackGap`/`trackScale`, `antenna`, `rotOff`, `gunOverlayScale`, `sensorPalette`,
   // and everything else physical all inherit from `CraftSpec` — nothing to redeclare here.
-  /** AI engage / fire radius. */
-  engageRange?: number;
-  /** AI orbit radius around a locked hostile (strafe ring). */
-  orbitRange?: number;
-  /** Shared friendly sensor radius — enemies inside this of any friendly are known. */
-  awareRange?: number;
-  /** Idle escort ring around host (airship / raptor), beyond host radius. */
-  escortRange?: number;
-  /** Ground-escort idle follow: rest within this radius of host, no active repositioning. */
-  followInnerRadius?: number;
-  /** Ground-escort idle follow: beyond this radius (still no target), actively catches back up to host. */
-  followOuterRadius?: number;
-  /** Ground-escort: while pursuing/engaging a target, max allowed distance from host. */
-  pursueRadius?: number;
-  /** Ground-escort attack orbit: circle radius as a fraction of the host↔target distance. */
-  attackOrbitFrac?: number;
-  /** Ground-escort attack orbit: 0 = circle centered on host, 1 = centered on target (bias along the host→target line). */
-  attackBias?: number;
-  /** Ground-escort attack orbit: minimum standoff kept between the circle's nearest edge and the target. */
-  attackStandoff?: number;
   /**
    * When piloting this POV remote, the host craft escorts it.
    * Follow keeps within outerRadius (seeks innerRadius when outside);
@@ -126,13 +112,6 @@ export interface RemoteSpec extends CraftSpec {
     /** Soft leash — if broken, host heads back to innerRadius. */
     outerRadius: number;
   };
-  /** Idle park radius at the mouse while autonomous (HOUND orbits hostiles instead). */
-  mouseStopRange?: number;
-  /**
-   * Max standoff from the reticle while autonomous. Beyond this, HOUND drives
-   * back to the mouse even with a live target (turret still engages).
-   */
-  mouseLeashRange?: number;
   /**
    * While piloting this POV remote, the host hull yaws toward it (no follow thrust).
    * Used by Raptor / Leviathan — separate from HOUND FOLLOW|HOLD leash.
@@ -156,7 +135,7 @@ export type RemoteDef = {
   scale: number;
   craftLook: CraftKind;
   thermal?: boolean;
-  ai?: boolean;
+  ai?: RemoteBehavior;
   pilotable?: boolean;
   dockable?: boolean;
   unlimitedLife?: boolean;
@@ -164,26 +143,10 @@ export type RemoteDef = {
   dockRepairRate?: number;
   dockRepairMax?: number;
   ground?: boolean;
-  orbitEscort?: boolean;
-  attackPass?: boolean;
-  sensorNet?: boolean;
-  orbitPreferRemote?: boolean;
   autoLaunch?: boolean;
   sockets?: CraftSocket[];
   antenna?: RemoteSpec["antenna"];
-  engageRange?: number;
-  orbitRange?: number;
-  awareRange?: number;
-  escortRange?: number;
-  followInnerRadius?: number;
-  followOuterRadius?: number;
-  pursueRadius?: number;
-  attackOrbitFrac?: number;
-  attackBias?: number;
-  attackStandoff?: number;
   hostEscort?: RemoteSpec["hostEscort"];
-  mouseStopRange?: number;
-  mouseLeashRange?: number;
   hostFace?: boolean;
   /** Enemy spotting multiplier (lower = harder to notice); overrides the hull's. */
   enemyAwareMul?: number;
@@ -278,7 +241,7 @@ export interface RemoteCraft {
   };
   /** AI engage unit id. */
   aiTargetId?: number;
-  /** AI gun target id when it can differ from the move target (HUMVEE fires on the move). */
+  /** Target inside the active AI firing window, including time between shots. */
   gunTargetId?: number;
   /** Seconds continuously AI-firing on `aiTargetId` — narrows gun-aim jitter over time. */
   aimHoldT?: number;
@@ -392,6 +355,7 @@ function mergeRemoteDef(def: RemoteDef): RemoteSpec {
     dockRepairRate: 0.02,
     dockRepairMax: 0.5,
     ...def,
+    ground: def.ai ? def.ai.domain === "ground" : def.ground,
     ...def.overrides,
   };
 }

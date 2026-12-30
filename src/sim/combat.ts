@@ -494,7 +494,7 @@ export function playerWeaponClassMul(w: PlayerWpnSpec, cls: UnitClass): number {
 }
 
 export interface Unit {
-  orders?: { path: { x:number; y:number }[]; index:number };
+  orders?: { speed?: number; path: { x:number; y:number }[]; index:number };
   id: number;
   kind: UnitKind;
   x: number;

@@ -2,6 +2,7 @@ import type { CraftKind } from "../sim/crafts";
 import type { Settlement } from "./settlements";
 import type { HvSpec, Spawn } from "./world";
 import { SCALE, TEX, WORLD } from "./dims";
+import { Rng } from "../util/rng";
 import type { UnitKind } from "../sim/roster";
 
 export type Point = { x: number; y: number };
@@ -15,11 +16,12 @@ export interface Group {
   kind: UnitKind;
   count?: number;
   scaleGuards?: boolean;
-  mount?: "arty" | "aa" | "sam";
-  formation?: "line" | "column" | "ring";
+  mount?: "cannon" | "arty" | "aa" | "sam";
+  formation?: "line" | "column" | "ring" | "loose";
   spacing?: number;
   angle?: number;
   reserve?: boolean;
+  speed?: number;
   route?: string[];
 }
 export type Objective = {
@@ -31,10 +33,12 @@ export type Objective = {
   escort?: boolean;
   advance?: string;
   board?: number;
+  handoff?: number;
 } & (
   | { type: "destroy"; group: string; also?: string[] }
   | { type: "intercept"; group: string }
-  | { type: "hold" | "land" | "enter" | "clear"; at: string; radius: number; seconds?: number; maxAgl?: number }
+  | { type: "clear"; at: string; radius: number | "map"; seconds?: never; maxAgl?: never }
+  | { type: "hold" | "land" | "enter"; at: string; radius: number; seconds?: number; maxAgl?: number }
 );
 export type Trigger = {
   when:
@@ -53,8 +57,10 @@ export type Trigger = {
 };
 export interface Design {
   commander?: boolean;
+  groves?: string[];
+  roads?: string[][];
   powerLines?: string[][];
-  airbase?: { guards: string[] };
+  airbase?: { guards: string[]; buildingClearance?: number };
   chapter?: string;
   title: string;
   briefing: string;
@@ -87,6 +93,30 @@ export function position(g: Group, center: Point, i: number): Point {
   const a = (g.angle ?? 0) + (ring ? (i * Math.PI * 2) / n : g.formation === "column" ? Math.PI / 2 : 0);
   const d = ring ? gap : (i - (n - 1) / 2) * gap;
   return { x: center.x + Math.cos(a) * d, y: center.y + Math.sin(a) * d };
+}
+
+/** Keep authored squads reproducible and add reinforcements without moving existing troops. */
+function loosePosition(
+  center: Point, gap: number, placed: Spawn[], nearby: Point[], rng: Rng,
+  height: Float32Array, water: Float32Array
+): Point {
+  for (let attempt = 0; attempt < 160; attempt++) {
+    const a = rng.next() * Math.PI * 2;
+    const r = gap * Math.sqrt(rng.range(0.18, 1.6 + placed.length * 0.44 + attempt / 48));
+    const x = center.x + Math.cos(a) * r, y = center.y + Math.sin(a) * r;
+    if (x < 60 || y < 60 || x > WORLD - 60 || y > WORLD - 60) continue;
+    if (placed.some(p => Math.hypot(x - p.x, y - p.y) < gap)) continue;
+    if (nearby.some(p => Math.hypot(x - p.x, y - p.y) < 43)) continue;
+    const cell = Math.round(y / SCALE) * TEX + Math.round(x / SCALE);
+    const pad = Math.ceil(10 / SCALE);
+    let clear = true;
+    for (const dy of [-pad, 0, pad]) for (const dx of [-pad, 0, pad]) {
+      const j = cell + dy * TEX + dx;
+      if (water[j]! >= 0 || Math.abs(height[j]! - height[cell]!) > 0.03) clear = false;
+    }
+    if (clear) return { x, y };
+  }
+  throw Error("No room for squad at " + center.x + ", " + center.y);
 }
 
 export function layOut(
@@ -138,7 +168,12 @@ export function layOut(
   }
   if (Object.hasOwn(plan.anchors, "spawn")) throw Error("The generated spawn anchor is reserved");
   for (const id of Object.keys(plan.anchors)) resolve(id);
-  resolve(plan.start);
+  const pad = resolve(plan.start);
+  const clearance = plan.airbase?.buildingClearance;
+  if (clearance) for (const s of settlements) {
+    if (s.kind !== "bridge")
+      s.parts = s.parts.filter(b => Math.hypot(b.x - pad.x, b.y - pad.y) > clearance + Math.hypot(b.w, b.l) / 2);
+  }
   for (const stamp of plan.stamps) {
     const p = resolve(stamp.at),
       r = stamp.radius;
@@ -170,15 +205,27 @@ export function layOut(
       }
   }
   const placements: Record<string, Spawn[]> = Object.create(null);
+  const fixed: Point[] = [];
+  if (plan.groups.some(g => g.formation === "loose")) {
+    for (const g of plan.groups) {
+      if (g.formation === "loose") continue;
+      const origin = resolve(g.at);
+      for (let i = 0; i < Math.min(g.count ?? 1, 256); i++) fixed.push(position(g, origin, i));
+    }
+  }
   for (const g of plan.groups) {
     if (!g.id || placements[g.id] || !Number.isInteger(g.count ?? 1) || (g.count ?? 1) < 1 || (g.count ?? 1) > 256)
       throw Error("Invalid group " + g.id);
     const list: Spawn[] = (placements[g.id] = []);
     const objective = plan.objectives.find((o) => "group" in o && (o.group === g.id || (o.type === "destroy" && o.also?.includes(g.id))));
     for (const id of g.route ?? []) resolve(id);
+    const center = resolve(g.at);
+    const rng = g.formation === "loose" ? new Rng(Math.imul(center.x, 73856093) ^ Math.imul(center.y, 19349663)) : undefined;
+    const nearby = rng && fixed.filter(p => Math.hypot(p.x - center.x, p.y - center.y) < 200);
     for (let i = 0; i < (g.count ?? 1); i++) {
-      const p = position(g, resolve(g.at), i);
-      list.push({ ...p, kind: g.kind, mount: g.mount, angle: g.angle, hv: objective?.id, group: g.id });
+      const p = rng && nearby ? loosePosition(center, g.spacing ?? 35, list, nearby, rng, height, water) : position(g, center, i);
+      const angle = rng ? (g.angle ?? 0) + rng.range(-1.3, 1.3) : g.angle;
+      list.push({ ...p, kind: g.kind, mount: g.mount, angle, hv: objective?.id, group: g.id });
     }
     if (!g.reserve) spawns.push(...list);
   }

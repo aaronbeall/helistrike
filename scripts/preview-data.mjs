@@ -50,7 +50,7 @@ export function previewData(world) {
     const o = layout?.plan.objectives.find(o => o.id === p.id);
     const after = o?.after ? " after " + objectiveName(o.after) : "";
     const time = o?.limit ? " · " + o.limit + "s limit" : "";
-    return { at: point(p), label: (i + 1) + " " + p.name + after + time + (o?.seconds ? " · hold " + o.seconds + "s" : ""), radius: o?.radius ?? 0 };
+    return { at: point(p), label: (i + 1) + " " + p.name + after + time + (o?.seconds ? " · hold " + o.seconds + "s" : ""), radius: o?.radius === "map" ? 0 : o?.radius ?? 0 };
   });
   if (layout) {
     const { plan, placements, points } = layout;
@@ -60,6 +60,10 @@ export function previewData(world) {
     for (const g of plan.groups) {
       if (g.reserve) for (const p of placements[g.id]) add(p, "reserve", g.kind, g.id);
       if (g.route) line([g.at, ...g.route], "route");
+    }
+    for (const o of plan.objectives) {
+      if (o.board) add(points[o.at], "ally", o.board + " waiting to board");
+      if (o.handoff) add(points[o.at], "ally", "courier truck");
     }
     for (const id of plan.airbase?.guards ?? []) add(points[id], "ally", "base guard");
     for (const ids of plan.powerLines ?? []) line(ids, "power");

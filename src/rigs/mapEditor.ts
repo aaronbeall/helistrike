@@ -71,7 +71,7 @@ function draw(
   if (!layout) return;
   const { points, plan, placements } = layout;
   for (const s of plan.stamps) circle(points[s.at]!, s.radius * k, "#eac181");
-  for (const o of plan.objectives) if ("at" in o) circle(points[o.at]!, o.radius * k, "#68ffff");
+  for (const o of plan.objectives) if ("at" in o && o.radius !== "map") circle(points[o.at]!, o.radius * k, "#68ffff");
   for (const g of plan.groups) {
     for (const p of placements[g.id]!) circle(p, 5, g.reserve ? "#ffa657" : "#ff5050");
     if (!g.route) continue;

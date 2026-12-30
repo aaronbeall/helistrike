@@ -1,8 +1,23 @@
 /** Remote (drone / wingman / escort) catalog. */
-import type { RemoteKind, RemoteDef } from "../sim/remote";
+import type { RemoteKind, RemoteDef, RemoteBehavior } from "../sim/remote";
+
+const airEscort = {
+  domain: "air", sensors: "shared", awareRange: 560,
+} as const;
+const groundGun = {
+  domain: "ground", sensors: "local", fireCone: 0.22, closeFireFraction: 0.45,
+} as const;
+
+const cursorGuard = {
+  ...groundGun,
+  awareRange: 320, engageRange: 320,
+  follow: { kind: "cursor", stop: 80, leash: 420 },
+  attack: { kind: "circle", radius: 150 },
+  drive: "proportional",
+} satisfies RemoteBehavior;
 
 /**
- * Authored remote roster — lifecycle + overrides only.
+ * Remote lifecycle and reusable autopilot behaviors.
  * Hull / flight / default sockets come from `craftLook`.
  */
 export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
@@ -26,15 +41,14 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     launchSpeed: 200,
     scale: 0.55,
     craftLook: "skiff",
-    ai: true,
+    ai: {
+      ...airEscort,
+      follow: { kind: "leader", radius: 200, pursuit: 800 },
+      attack: { kind: "pass", overshoot: 280, minRange: 55 },
+      engageRange: 420, fireCone: 0.22, closeFireFraction: 0,
+    },
     dockable: true,
-    attackPass: true,
-    sensorNet: true,
-    orbitPreferRemote: true,
     autoLaunch: true,
-    orbitRange: 160,
-    awareRange: 560,
-    escortRange: 200,
   },
   fighter: {
     name: "RAPTOR",
@@ -44,15 +58,15 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     launchSpeed: 260,
     scale: 0.72,
     craftLook: "raptor",
-    ai: true,
+    ai: {
+      ...airEscort,
+      follow: { kind: "host", radius: 240, pursuit: 800 },
+      attack: { kind: "strafe", radius: 160, lean: 0.85 },
+      engageRange: 520, fireCone: 0.7, closeFireFraction: 0.45,
+    },
     pilotable: true,
     dockable: true,
-    sensorNet: true,
     hostFace: true,
-    engageRange: 520,
-    orbitRange: 160,
-    awareRange: 560,
-    escortRange: 240,
   },
   agv: {
     name: "HOUND",
@@ -62,15 +76,10 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     launchSpeed: 220,
     scale: 0.44,
     craftLook: "hound",
-    ai: true,
+    ai: cursorGuard,
     pilotable: true,
-    ground: true,
     dockable: true,
     antenna: { length: 11, aft: 1.8, stiffness: 28, damping: 2.8, yawWhip: 10, lag: 1.6 },
-    engageRange: 320,
-    orbitRange: 150,
-    mouseStopRange: 80,
-    mouseLeashRange: 420,
     hostEscort: { innerRadius: 220, outerRadius: 300 },
   },
   ground_escort: {
@@ -81,22 +90,17 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     launchSpeed: 220,
     scale: 0.4,
     craftLook: "humvee",
-    ai: true,
-    ground: true,
-    // Manned, fully autonomous fire-support escort — never pilotable. Tight leash-follow
-    // on the host when idle, orbits a point between host and target when engaged.
-    orbitEscort: true,
+    ai: {
+      ...groundGun,
+      awareRange: 480, engageRange: 420,
+      follow: { kind: "escort", inner: 90, outer: 220 },
+      attack: { kind: "screen", bias: 0.75, fraction: 0.5, standoff: 60, leash: 500 },
+      drive: "wheeled", missionOrders: { stop: 80 },
+    },
     // Live deployed units still count as available "ammo" on the HUD (dropped only on loss).
     dockable: true,
     unlimitedLife: true,
     antenna: { length: 9, aft: 1.6, stiffness: 26, damping: 2.6, yawWhip: 9, lag: 1.4 },
-    awareRange: 480,
-    followInnerRadius: 90,
-    followOuterRadius: 220,
-    pursueRadius: 500,
-    attackOrbitFrac: 0.5,
-    attackBias: 0.75,
-    attackStandoff: 60,
   },
   ugv: {
     name: "WOLF",
@@ -109,14 +113,9 @@ export const REMOTE_DEFS: Record<RemoteKind, Omit<RemoteDef, "kind">> = {
     launchSpeed: 220,
     scale: 0.44,
     craftLook: "wolf",
-    ai: true,
+    ai: cursorGuard,
     pilotable: true,
-    ground: true,
     dockable: true,
-    engageRange: 320,
-    orbitRange: 150,
-    mouseStopRange: 80,
-    mouseLeashRange: 420,
     hostEscort: { innerRadius: 220, outerRadius: 300 },
   },
 };

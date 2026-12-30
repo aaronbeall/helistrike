@@ -1,6 +1,7 @@
+import { campaignEnemies } from "./campaignEnemies";
 import { deckCells } from "../render/deckCells";
 import { groundZ, isWater, WORLD, type WorldData } from "../worldgen/world";
-import { isAerial, isGroundVehicle, isWaterCraft, specOf } from "./roster";
+import { partsRollPickIds, isInfantryBehavior, isAerial, isGroundVehicle, isWaterCraft, specOf } from "./roster";
 import { hullOf } from "./navigation";
 import { navMode, NavGrid } from "./navGrid";
 import type { Point } from "../worldgen/design";
@@ -40,7 +41,7 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
   }
   dry(plan.start, point(plan.start));
   function route(kind: Parameters<typeof specOf>[0], from: Point, ids: string[]) {
-    if (!isGroundVehicle(kind)) throw Error(kind + " requires a ground vehicle for routes");
+    if (!isGroundVehicle(kind) && !isInfantryBehavior(specOf(kind).behavior)) throw Error(kind + " cannot follow a ground route");
     const h = hullOf(specOf(kind)),
       mode = navMode(h.underwater ? "seabed" : "land", h.maxGrade);
     const region = grid.region(mode, grid.cellAt(from.x, from.y));
@@ -51,11 +52,11 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     }
   }
   for (const g of plan.groups) {
-    if (g.mount && (g.kind !== "tower" || !["arty", "aa", "sam"].includes(g.mount)))
-      throw Error("Invalid tower mount " + g.id);
     if (g.angle != null && !Number.isFinite(g.angle)) throw Error("Invalid heading " + g.id);
-    if (g.formation && !["line", "column", "ring"].includes(g.formation)) throw Error("Invalid formation " + g.id);
+    if (g.formation && !["line", "column", "ring", "loose"].includes(g.formation)) throw Error("Invalid formation " + g.id);
     if (!specOf(g.kind)) throw Error("Unknown unit " + g.kind);
+    if (g.mount && !partsRollPickIds(g.kind).includes(g.mount)) throw Error("Invalid mount " + g.id);
+    campaignEnemies(plan.chapter)?.check(g.kind, g.mount);
     for (const p of placements[g.id]!) {
       if (![p.x, p.y].every((v) => v >= 60 && v <= WORLD - 60)) throw Error(g.id + " outside map");
       if (isWaterCraft(g.kind)) {
@@ -95,11 +96,13 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
       (o.type !== "land" || !Number.isInteger(o.board) || o.board < 1 || (o.maxAgl ?? Infinity) > 11)
     )
       throw Error("Boarding needs a low landing zone and a crew count");
+    if (o.handoff != null && (o.type !== "land" || !Number.isInteger(o.handoff) || o.handoff < 1))
+      throw Error("Handoff needs a landing zone and passenger count");
     if (o.advance) {
-      if (!o.escort || o.type !== "hold") throw Error("Advance needs a drop zone");
+      if (!o.escort || (o.type !== "hold" && o.type !== "enter")) throw Error("Advance needs a drop zone");
       route("lav", point(o.at), [o.advance]);
     }
-    if (o.escort && o.type !== "hold") throw Error("Escort needs a capture zone");
+    if (o.escort && o.type !== "hold" && o.type !== "enter") throw Error("Escort needs a capture zone");
     ids.add(o.id);
     if ("group" in o) {
       const g = group(o.group);
@@ -112,7 +115,7 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
       if (g.reserve && !plan.triggers.some((t) => t.spawn === g.id)) throw Error("Unscheduled target " + g.id);
     } else {
       point(o.at);
-      if (!(o.radius > 0)) throw Error("Invalid zone " + o.id);
+      if (o.radius === "map" ? o.type !== "clear" : !(o.radius > 0)) throw Error("Invalid zone " + o.id);
     }
   }
   if (plan.bonus) {

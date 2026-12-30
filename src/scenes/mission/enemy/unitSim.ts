@@ -1,3 +1,4 @@
+import { infantryGait } from "../../../sim/navigation";
 import { resolveSkin } from "../../../render/camo";
 import { containOnMap, groundHull, mapEdgeSteer, steerUnitAngle, stepOnTerrain, turnsInPlace } from "../../../sim/navigation";
 import { WATER_MODE } from "../../../sim/navGrid";
@@ -607,9 +608,10 @@ export class UnitSim {
     vx = nx * fwd;
     vy = ny * fwd;
     const s = Math.hypot(vx, vy);
-    if (s > d.maxSpd) {
-      vx *= d.maxSpd / s;
-      vy *= d.maxSpd / s;
+    const limit = waypoint && orders?.speed ? Math.min(orders.speed, d.maxSpd) : d.maxSpd;
+    if (s > limit) {
+      vx *= limit / s;
+      vy *= limit / s;
     }
     u.vx = vx;
     u.vy = vy;
@@ -981,7 +983,9 @@ export class UnitSim {
         } else if (!wounded && (dist >= reactR || dist <= 36)) {
           u.reacting = false;
         }
-        const fleeing = !downed && u.aiMood === "flee";
+        const orders = u.orders;
+        const waypoint = !wounded && orders?.path[orders.index];
+        const fleeing = !waypoint && !downed && u.aiMood === "flee";
         const kiting = canShoot && !downed && u.aiMood === "kite" && dist < reactR && dist > 36;
         if (downed) {
           u.vx = 0;
@@ -1001,17 +1005,24 @@ export class UnitSim {
             this.s.groundMarks.stampSoldierBlood(u, range(-4.5, 4.5), range(-4.5, 4.5), range(0, Math.PI * 2));
             u.track = -range(1.5, 3.4);
           }
-        } else if ((fleeing || kiting) && vision > 0) {
-          u.orbit += (fleeing ? 0.35 : 0.55) * dt;
-          const away = Math.atan2(-dy, -dx);
-          const ring = fleeing ? screenR : 250;
-          const weave = fleeing ? 0.35 : 0.7;
-          let ox = h.x + Math.cos(away + Math.sin(u.orbit) * weave) * ring;
-          let oy = h.y + Math.sin(away + Math.sin(u.orbit) * weave) * ring;
-          if (fleeing) {
-            const f = this.s.nav.fleePoint(u, h.x, h.y, this.s.nav.modeOf(u), dt);
-            ox = f.x;
-            oy = f.y;
+        } else if (waypoint || ((fleeing || kiting) && vision > 0)) {
+          let ox: number, oy: number;
+          if (waypoint) {
+            ox = waypoint.x;
+            oy = waypoint.y;
+            if (Math.hypot(ox - u.x, oy - u.y) < 32) orders.index++;
+          } else {
+            u.orbit += (fleeing ? 0.35 : 0.55) * dt;
+            const away = Math.atan2(-dy, -dx);
+            const ring = fleeing ? screenR : 250;
+            const weave = fleeing ? 0.35 : 0.7;
+            ox = h.x + Math.cos(away + Math.sin(u.orbit) * weave) * ring;
+            oy = h.y + Math.sin(away + Math.sin(u.orbit) * weave) * ring;
+            if (fleeing) {
+              const f = this.s.nav.fleePoint(u, h.x, h.y, this.s.nav.modeOf(u), dt);
+              ox = f.x;
+              oy = f.y;
+            }
           }
           const r = this.s.nav.route(u, ox, oy, this.s.nav.modeOf(u), dt);
           const steered = this.steerGround(u, r.x, r.y);
@@ -1029,9 +1040,10 @@ export class UnitSim {
           const limp = fleeing && wounded && sp.organic;
           const gaitHz = limp ? 0.0044 : fleeing ? 0.0128 : 0.0075;
           const walk = Math.sin(this.s.time.now * gaitHz + u.id * 2.1);
-          const gait = 0.22 + 0.78 * Math.pow(0.5 + 0.5 * walk, 1.45);
-          const base =
-            sp.behavior === "flee_infantry" && !sp.organic
+          const gait = infantryGait(walk);
+          const base = waypoint
+            ? (orders.speed ?? 58)
+            : sp.behavior === "flee_infantry" && !sp.organic
               ? (sp.fleeRunSpeed ?? 90)
               : fleeing
                 ? 78
@@ -1057,7 +1069,7 @@ export class UnitSim {
               u.track = -range(22, 48);
             }
           }
-          u.aiState = fleeing ? "FLEE" : (u.burstLeft ?? 0) > 0 ? "BURST" : "KITE";
+          u.aiState = waypoint ? "ADVANCE" : fleeing ? "FLEE" : (u.burstLeft ?? 0) > 0 ? "BURST" : "KITE";
           u.aiTx = ox;
           u.aiTy = oy;
         } else {

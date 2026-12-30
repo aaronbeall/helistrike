@@ -1,9 +1,13 @@
 /** Landform stamps: mesas + buttes, impact craters, volcanoes, pyramids, dune fields. */
 import { fbm } from "./noise";
 import { Rng } from "../util/rng";
+import { WORLD } from "./dims";
 
 export type LandformKind = "mesa" | "crater" | "volcano" | "pyramid" | "dunes";
-export type Landforms = Record<LandformKind, number>;
+export type Landforms = Record<LandformKind, number> & {
+  /** Fixed centers and radii in world units for the first mesas in the budget. */
+  mesaSites?: readonly { x: number; y: number; radius: number }[];
+};
 
 export const NO_LANDFORMS: Landforms = { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 };
 
@@ -192,7 +196,10 @@ export function applyLandforms(
     stampVolcano(height, n, s, seed + 31 * k, 0.9);
   }
   for (let k = 0; k < lf.mesa; k++) {
-    const s = place(rng, n, n * rng.range(0.025, 0.05), placed, avoid, dry);
+    const site = lf.mesaSites?.[k];
+    const s = site
+      ? { x: site.x * n / WORLD, y: site.y * n / WORLD, r: site.radius * n / WORLD }
+      : place(rng, n, n * rng.range(0.025, 0.05), placed, avoid, dry);
     if (!s) continue;
     placed.push(s);
     stampMesa(height, n, s, seed + 17 * k, rng.range(0.1, 0.15));

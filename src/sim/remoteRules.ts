@@ -25,6 +25,10 @@ export function remoteSocketPoints(
   return socketPointsOnKey(drone.spec.body, socket);
 }
 
+export function remoteControls() {
+  return { stick: { up: false, down: false, left: false, right: false }, aim: { x: 0, y: 0 } };
+}
+
 /**
  * Map AI face angle + throttle (−1..1) onto the same stick/aim Craft.update expects.
  * Orbit/ground: A/D yaw + W/S thrust. Plane/aim: nose follows aim, W/S throttle.
@@ -32,37 +36,19 @@ export function remoteSocketPoints(
 export function remoteAiStickAim(
   drone: RemoteCraft,
   faceAng: number,
-  throttle: number
-): {
-  stick: { up: boolean; down: boolean; left: boolean; right: boolean };
-  aim: { x: number; y: number };
-} {
-  const aim = {
-    x: drone.x + Math.cos(faceAng) * 220,
-    y: drone.y + Math.sin(faceAng) * 220,
-  };
+  throttle: number,
+  out: ReturnType<typeof remoteControls>
+) {
+  const { aim, stick } = out;
+  aim.x = drone.x + Math.cos(faceAng) * 220;
+  aim.y = drone.y + Math.sin(faceAng) * 220;
   const hull = craftOf(drone.spec.craftLook);
-  if (craftControlScheme(hull) === "orbit") {
-    const err = Phaser.Math.Angle.Wrap(faceAng - drone.angle);
-    return {
-      aim,
-      stick: {
-        left: err < -0.06,
-        right: err > 0.06,
-        up: throttle > 0.2,
-        down: throttle < -0.2,
-      },
-    };
-  }
-  return {
-    aim,
-    stick: {
-      up: throttle > 0.2,
-      down: throttle < -0.2,
-      left: false,
-      right: false,
-    },
-  };
+  const err = craftControlScheme(hull) === "orbit" ? Phaser.Math.Angle.Wrap(faceAng - drone.angle) : 0;
+  stick.left = err < -0.06;
+  stick.right = err > 0.06;
+  stick.up = throttle > 0.2;
+  stick.down = throttle < -0.2;
+  return out;
 }
 
 /** Catalog weapon id whose host ammo a POV remote slot spends, if any. */

@@ -1,11 +1,12 @@
 import { brokenMounts } from "../../../sim/fortifiedHull";
+import { FieldTeam } from "./fieldTeam";
 import { CampaignHud } from "../hud/campaignHud";
 import type { MissionScene } from "../../missionScene";
 import type { Unit } from "../../../sim/combat";
 import { makeUnit, spawnCrewFor } from "../../../sim/units";
 import { isNeutral } from "../../../sim/roster";
 import type { Layout, Objective, Point, Trigger } from "../../../worldgen/design";
-import { groundZ } from "../../../worldgen/world";
+import { groundZ, WORLD } from "../../../worldgen/world";
 import { SP_ANY } from "../world/spatial";
 
 function near(p: Point, q: Point, r: number): boolean {
@@ -21,6 +22,10 @@ export class DesignedMission {
   private waveUnits: Unit[] = [];
   escortGoal?: Point;
   aboard = 0;
+  private readonly teams = new Map<number, FieldTeam>();
+  private courier?: FieldTeam;
+  private readonly sweepTargets = new Map<string, Unit>();
+  private readonly drawTeam = (team: FieldTeam) => team.draw();
   private cargo = -1;
   private port?: Point;
   private captureId = "";
@@ -28,7 +33,6 @@ export class DesignedMission {
   private radioUntil = 0;
   private pendingCall = "";
   private callAt = 0;
-  private refresh = 0;
   private waveDelay = 6;
   private remaining = 0;
   private cadence = 0;
@@ -36,7 +40,7 @@ export class DesignedMission {
   private score = 0;
   private text?: Phaser.GameObjects.Text;
   private campaignHud?: CampaignHud;
-  readonly progress: { held: number; elapsed: number; hint: string }[];
+  readonly progress: { remaining: number; nextCheck: number; held: number; elapsed: number; hint: string }[];
   bonus?: boolean;
   private bonusTargets = new Map<Unit, boolean>();
   wave = 0;
@@ -54,7 +58,11 @@ export class DesignedMission {
         this.captureId = o.id;
       }
     }
-    this.progress = layout.plan.objectives.map(() => ({ held: 0, elapsed: 0, hint: "" }));
+    this.progress = layout.plan.objectives.map((o, i) => {
+      if (o.type === "land" && (o.board || o.handoff))
+        this.teams.set(i, new FieldTeam(s, layout.points[o.at]!, o.board ?? o.handoff!, !!o.handoff));
+      return { remaining: 0, nextCheck: 0, held: 0, elapsed: 0, hint: "" };
+    });
     for (const g of layout.plan.groups) {
       if (!g.reserve) this.groups.set(g.id, []);
     }
@@ -62,7 +70,7 @@ export class DesignedMission {
       if (p.group) this.groups.get(p.group)!.push(s.units[i]!);
     });
     for (const g of layout.plan.groups) {
-      if (!g.reserve && g.route?.length) for (const u of this.groups.get(g.id)!) this.order(u, g.route);
+      if (!g.reserve && g.route?.length) for (const u of this.groups.get(g.id)!) this.order(u, g.route, g.speed);
     }
     const bonus = layout.plan.bonus;
     if (bonus) {
@@ -104,9 +112,9 @@ export class DesignedMission {
     }
   }
 
-  private order(u: Unit, route: string[]): void {
+  private order(u: Unit, route: string[], speed?: number): void {
     const path = route.map((id) => this.layout.points[id]!);
-    u.orders = { path, index: 0 };
+    u.orders = { path, index: 0, speed };
     u.angle = Math.atan2(path[0]!.y - u.y, path[0]!.x - u.x);
   }
 
@@ -123,7 +131,7 @@ export class DesignedMission {
         u.disabledGuns = 0;
       }
       if (p.angle != null) u.angle = u.turret = p.angle;
-      if (g.route?.length) this.order(u, g.route);
+      if (g.route?.length) this.order(u, g.route, g.speed);
       units.push(u);
       crew.push(...spawnCrewFor(this.s.world, this.s.textures, u));
     }
@@ -143,6 +151,7 @@ export class DesignedMission {
 
   target(id: string): Unit | undefined {
     const o = this.targets.get(id);
+    if (o?.type === "clear") return this.sweepTargets.get(id);
     if (!o || !("group" in o)) return;
     const first = this.live(o.group);
     if (first || o.type !== "destroy" || !o.also) return first;
@@ -204,7 +213,7 @@ export class DesignedMission {
     }
   }
 
-  private escortAt(at: Point, radius: number): boolean {
+  escortAt(at: Point, radius: number): boolean {
     for (const r of this.s.remotes)
       if (
         r.spec.kind === "ground_escort" &&
@@ -254,18 +263,31 @@ export class DesignedMission {
     }
     const at = this.layout.points[o.at]!;
     if (o.type === "clear") {
-      const hits = s.spatial.near(at.x, at.y, o.radius, SP_ANY);
-      let clear = true;
+      if (p.elapsed < p.nextCheck && !this.sweepTargets.get(o.id)?.dead) return false;
+      p.nextCheck = p.elapsed + 0.35;
+      const hits = o.radius === "map"
+        ? s.spatial.near(WORLD / 2, WORLD / 2, WORLD, SP_ANY)
+        : s.spatial.near(at.x, at.y, o.radius, SP_ANY);
+      const current = this.sweepTargets.get(o.id);
+      let nearest: Unit | undefined, distance = Infinity;
+      p.remaining = 0;
       for (let k = 0; k < hits.n; k++) {
         const u = hits.at(k);
-        if (!u.dead && !isNeutral(u.kind) && near(u, at, o.radius)) {
-          clear = false;
-          break;
+        if (u.dead || isNeutral(u.kind) || (o.radius !== "map" && !near(u, at, o.radius))) continue;
+        p.remaining++;
+        // Keep the current contact unless a challenger is at least 25% closer.
+        const d = ((u.x - s.player.x) ** 2 + (u.y - s.player.y) ** 2) * (u === current ? 0.5625 : 1);
+        if (d < distance) {
+          nearest = u;
+          distance = d;
         }
       }
       hits.done();
-      return clear;
+      if (nearest) this.sweepTargets.set(o.id, nearest);
+      else this.sweepTargets.delete(o.id);
+      return !nearest;
     }
+    if (o.escort && o.type === "enter") return this.escortAt(at, o.radius);
     const inside = near(s.player, at, o.radius);
     const agl = s.player.z - groundZ(s.world, s.player.x, s.player.y);
     const steady = o.type !== "land" || Math.hypot(s.player.vx, s.player.vy) < 22;
@@ -276,6 +298,17 @@ export class DesignedMission {
         : o.escort && !this.escortAt(at, o.radius)
           ? "NEED HUMVEE"
           : "";
+    if (o.type === "land" && (o.board || o.handoff)) {
+      const team = this.teams.get(i)!;
+      if ((!inside || p.hint) && !(o.handoff && team.departed)) return false;
+      if (o.handoff && this.aboard + team.transferred < o.handoff) return false;
+      const before = team.transferred;
+      const done = team.advance(dt);
+      if (done && o.handoff) this.courier = team;
+      this.aboard += (team.transferred - before) * (o.handoff ? -1 : 1);
+      p.hint = o.handoff ? "UNLOADING" : "BOARDING";
+      return done;
+    }
     if (o.type === "land" || o.type === "enter") return inside && !p.hint;
     p.held = inside && !p.hint ? p.held + dt : 0;
     return p.held >= (o.seconds ?? 1);
@@ -332,6 +365,7 @@ export class DesignedMission {
       plan = this.layout.plan;
     if (dt <= 0 || s.player.phase !== "flight" || s.missionEndQueued || s.over) return;
     this.elapsed += dt;
+    if (this.courier?.driveHome(dt)) this.courier = undefined;
     if (plan.protectCivilians) this.bonus = s.stats.collateral === 0;
     if (
       this.port &&
@@ -355,7 +389,6 @@ export class DesignedMission {
       }
       s.completedHv.add(o.id);
       if (o.advance) this.escortGoal = this.layout.points[o.advance];
-      if (o.board) this.aboard += o.board;
       s.stats.objective();
       if (!this.campaignHud) this.say(o.label + " complete");
       this.triggers();
@@ -367,76 +400,23 @@ export class DesignedMission {
     }
   }
 
+  drawTeams(): void {
+    if (this.teams.size) this.teams.forEach(this.drawTeam);
+  }
+
   syncHud(): void {
-    const s = this.s,
-      hud = s.cornerHud,
-      plan = this.layout.plan;
     this.campaignHud?.draw(this, this.elapsed);
-    if (this.campaignHud?.checklist) return;
-    if (hud.compact) {
-      this.refresh = 0;
-      return hud.syncCompact();
-    }
-    if (s.time.now < this.refresh) return;
-    this.refresh = s.time.now + 150;
-    const d = plan.defense;
-    if (d) {
-      const base = this.live(d.base);
-      const hp = base ? Math.ceil((100 * base.health) / base.max) : 0;
-      const info =
-        this.waveDelay > 0
-          ? d.entries[this.wave % d.entries.length]!.toUpperCase() + " IN " + Math.ceil(this.waveDelay) + "s"
-          : this.entry.toUpperCase() + "  /  " + (this.remaining + this.waveUnits.length) + " LEFT";
-      hud.hvHud.setText("BASE " + hp + "%   /   " + this.score + " PTS\nWAVE " + this.wave + "   " + info);
-      return;
-    }
-    const par = s.campaign
-      ? this.elapsed < s.campaign.par
-        ? "   PAR " + Math.ceil(s.campaign.par - this.elapsed) + "s"
-        : "   OVER PAR"
-      : "";
-    hud.hvHud.setText(
-      "[O] " + plan.title +
-        "  " +
-        s.completedHv.size +
-        "/" +
-        plan.objectives.length +
-        par +
-        (this.aboard ? "   " + this.aboard + " ABOARD" : "")
-    );
-    for (let i = 0; i < plan.objectives.length; i++) {
-      const o = plan.objectives[i]!,
-        row = hud.hvRows[i]!;
-      const done = s.completedHv.has(o.id);
-      const show = hud.hvHud.visible && (!o.after || s.completedHv.has(o.after));
-      row.setVisible(show);
-      if (!show) continue;
-      const unit = this.target(o.id);
-      const target = "at" in o ? this.layout.points[o.at] : unit;
-      if (done || !target) {
-        row.setText((done ? "OK  " : "WAIT  ") + o.label);
-        continue;
-      }
-      const dx = target.x - s.player.x,
-        dy = target.y - s.player.y;
-      const angle = Math.round((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
-      const p = this.progress[i]!;
-      const timer = o.limit ? "  " + Math.ceil(o.limit - p.elapsed) + "s" : "";
-      const detail =
-        o.boss && unit
-          ? "  " +
-            ((unit.disabledGuns ?? 0) < unit.turrets.length
-              ? unit.turrets.length - (unit.disabledGuns ?? 0) + " GUNS"
-              : "CORE") +
-            " " +
-            Math.ceil((100 * unit.health) / unit.max) +
-            "%"
-          : o.escort && "at" in o && !this.escortAt(target, o.radius)
-            ? "  NEED HUMVEE"
-            : o.type === "hold"
-              ? "  " + p.held.toFixed(1) + "/" + (o.seconds ?? 1) + "s"
-              : "";
-      row.setText(o.label + "  " + angle + "°  " + Math.round(Math.hypot(dx, dy)) + "m" + detail + timer);
-    }
+  }
+
+  defenseStatus(): string {
+    const d = this.layout.plan.defense;
+    if (!d) return "";
+    const base = this.live(d.base);
+    const hp = base ? Math.ceil((100 * base.health) / base.max) : 0;
+    const info =
+      this.waveDelay > 0
+        ? d.entries[this.wave % d.entries.length]!.toUpperCase() + " IN " + Math.ceil(this.waveDelay) + "s"
+        : this.entry.toUpperCase() + "  /  " + (this.remaining + this.waveUnits.length) + " LEFT";
+    return "BASE " + hp + "%   /   " + this.score + " PTS\nWAVE " + this.wave + "   " + info;
   }
 }

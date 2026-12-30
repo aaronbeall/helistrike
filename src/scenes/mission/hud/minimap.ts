@@ -106,6 +106,14 @@ export class Minimap {
       }
       for (const o of plan.objectives) {
         if (!("at" in o) || this.s.completedHv.has(o.id) || (o.after && !this.s.completedHv.has(o.after))) continue;
+        const target = o.type === "clear" && designed.target(o.id);
+        if (target) {
+          const tx = (target.x - px) * s, ty = (target.y - py) * s;
+          const f = Math.min(1, rimR / Math.max(1, Math.hypot(tx, ty)));
+          this.s.drawMiniDiamond(cx + tx * f, cy + ty * f, 6, 0xff7045);
+          continue;
+        }
+        if (o.radius === "map") continue;
         const p = points[o.at]!, dx = (p.x-px)*s, dy = (p.y-py)*s;
         const k = Math.min(1, rimR/Math.max(1,Math.hypot(dx,dy)));
         this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,6,0x68ffff);
