@@ -496,7 +496,7 @@ export class UnitSprites {
         if (!part) return;
         const spinKey = `${r.tex}_spin`;
         const rotorKey =
-          r.tex !== "enemy_drone_rotor" && this.s.textures.exists(spinKey) ? spinKey : r.tex;
+          (!u.launch || u.launch.elapsed > u.launch.spool * 0.55) && r.tex !== "enemy_drone_rotor" && this.s.textures.exists(spinKey) ? spinKey : r.tex;
         const mounts = rotorMountsOf(textureOf(u.kind));
         const sign = rotorSpinSign(mounts, ri);
         place(part, rotorKey, r.origin, r.mount, sign * u.rotor, ZOff.rotor, r.scale ?? 1);

@@ -6,6 +6,12 @@ import { ENEMY_WPNS } from "../catalog/enemyWeapons";
 import { gun, TROOP_WEIGHTS, UNIT_SPECS } from "../catalog/units";
 
 export type UnitKind =
+  | "fuel_tank"
+  | "ammo_depot"
+  | "apc"
+  | "flak"
+  | "parked_bomber"
+  | "destroyer"
   | "tank"
   | "soldier"
   | "heli"
@@ -131,6 +137,7 @@ export interface WeaponSpec {
   burst?: number;
   burstGap?: number;
   jitter?: number;
+  scatter?: { rounds: number; arc: number };
   /** Target domains it engages (default: AA / seekers air only, else air + ground). `underwater` = a torpedo. */
   reach?: readonly TargetDomain[];
   /**
@@ -202,6 +209,9 @@ export type BoatReact = {
 };
 
 export interface UnitSpec {
+  volatile?: { radius: number; damage: number; cookoff?: number };
+  deploy?: { range: number; troops: readonly UnitKind[] };
+  launch?: { range: number; kind: UnitKind; spool: number };
   /** Display name (roster / HUD). */
   label: string;
   health: number;

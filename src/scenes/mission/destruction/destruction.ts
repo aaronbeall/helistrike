@@ -94,6 +94,7 @@ type WreckPart = { key: string; x: number; y: number; rot: number; scale: number
 
 /** Destruction: unit death, vehicle/heli crashes, boat sinking, player crash, rotor hulks, debris sim + settle + trails + sprites. */
 export class Destruction {
+  private magazines: { source: Unit; delay: number; salvo: number }[] = [];
   debrisG!: Phaser.GameObjects.Group;
   playerCrashStarted = false;
   playerCrashLanded = false;
@@ -112,6 +113,7 @@ export class Destruction {
 
   /** Per-mission state reset (called from the scene's init). */
   reset(): void {
+    this.magazines.length = 0;
     this.playerCrashStarted = false;
     this.playerCrashLanded = false;
     this.playerCrashEndT = -1;
@@ -261,7 +263,10 @@ export class Destruction {
       }
       this.s.camera.shake = Math.min(10, this.s.camera.shake + (zap ? 1.2 : collapse ? 1.8 : 3));
       // Buildings/vehicles: splash at ~3× body radius (FX blast can be larger); aircraft splash on impact instead.
-      if (!skipSplash && !sp.organic && !sp.aerial) {
+      if (sp.volatile) {
+        // Defer even a direct hit so a fuel chain never recurses through the damage loop.
+        this.magazines.push({ source: u, delay: 0.12, salvo: 0 });
+      } else if (!skipSplash && !sp.organic && !sp.aerial) {
         if (mech) {
           const inferno = sp.deathFx === "inferno";
           const splashR = radius(u.kind) * (inferno ? 5 : 3);
@@ -1083,7 +1088,32 @@ export class Destruction {
     });
   }
 
+  private tickMagazines(dt: number): void {
+    let budget = 4;
+    for (let i = this.magazines.length - 1; i >= 0; i--) {
+      const event = this.magazines[i]!;
+      if ((event.delay -= dt) > 0 || !budget) continue;
+      budget--;
+      const u = event.source;
+      const load = specOf(u.kind).volatile!;
+      const salvo = event.salvo++;
+      const angle = u.angle + salvo * 2.4;
+      const offset = salvo ? 42 + (salvo % 3) * 27 : 0;
+      const x = u.x + Math.cos(angle) * offset, y = u.y + Math.sin(angle) * offset;
+      const z = groundZ(this.s.world, x, y) + 6;
+      const r = load.radius * (salvo ? 0.65 : 1);
+      this.s.fx.heFireBurst(x, y, z, 0, 0, 1, r * 0.72, true, 1, 0.8, 1);
+      this.s.projectiles.applyBlastDamage(x, y, z, r, load.damage * (salvo ? 0.65 : 1), undefined, 0, 0, 1, true);
+      if (salvo < (load.cookoff ?? 0)) event.delay = 0.28 + (salvo % 3) * 0.09;
+      else {
+        this.magazines[i] = this.magazines[this.magazines.length - 1]!;
+        this.magazines.pop();
+      }
+    }
+  }
+
   updateDebris(dt: number): void {
+    if (dt > 0 && this.magazines.length) this.tickMagazines(dt);
     const keep: Debris[] = [];
     for (const f of this.s.debris) {
       if (f.trailOnly && !f.settled) f.life -= dt;

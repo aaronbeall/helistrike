@@ -1,13 +1,22 @@
 /** Shared named enemy weapons. */
 import type { WeaponSpec } from "../sim/roster";
 
-export type EnemyWpnId = "he" | "mg" | "arty" | "aa" | "seeker" | "tower_cannon" | "torpedo";
+export type EnemyWpnId = "flak" | "he" | "mg" | "arty" | "aa" | "seeker" | "tower_cannon" | "torpedo";
 
 /**
  * Shared named enemy weapons — combat rig iterates this list.
  * Each `w` is a stable identity for usesOfWeapon / SPECS refs.
  */
 export const ENEMY_WPNS: { id: EnemyWpnId; label: string; w: WeaponSpec }[] = [
+  {
+    id: "flak",
+    label: "FLAK CANNON",
+    w: {
+      kind: "cannon", fireCd: 2.4, range: 365, speed: 590, dmg: 3, blast: 8,
+      look: "shot_cannon_enemy_aa", scale: 0.96, jitter: 0.018, reach: ["air"],
+      scatter: { rounds: 7, arc: 0.29 }, muzzleFire: "alternate",
+    },
+  },
   {
     id: "he",
     label: "HE SHELL",

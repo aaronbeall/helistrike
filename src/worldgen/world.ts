@@ -964,7 +964,10 @@ export function generateWorld(
     river: (i) => biome[i] === BIOME_ID.river,
     riverRad,
     rng,
-    avoid: [{ x: spawnX, y: spawnY }, ...hv],
+    avoid: [{ x: spawnX, y: spawnY }, ...hv, ...(profile.design?.runways ?? []).flatMap(strip => {
+      const center = profile.design!.anchors[strip.at];
+      return center && "x" in center ? [center] : [];
+    })],
     density: profile.settlement,
     dryOnly: !profile.waterSites,
     occupied: spawns.filter((sp) => !UNIT_SPECS[sp.kind].aerial).map((sp) => ({ x: sp.x, y: sp.y, r: footprintR(sp.kind) + 8 })),
@@ -3333,6 +3336,28 @@ export function paintSettlementsOntoCanvas(canvas: HTMLCanvasElement, settlement
       g.save();
       g.translate(p.x / SCALE, p.y / SCALE);
       g.rotate(p.rot);
+      if (p.apron) {
+        g.save();
+        g.scale(1 / SCALE, 1 / SCALE);
+        g.translate(-p.l / 2, p.w / 2 - 1);
+        g.fillStyle = "#5d5c52";
+        g.fillRect(0, 0, p.l, p.apron);
+        for (let y = 0; y < p.apron; y += 32) for (let x = 0; x < p.l; x += 32) {
+          g.fillStyle = ((x * 7 + y * 11) % 96) ? "#79786a" : "#737164";
+          g.fillRect(x, y, Math.min(31, p.l - x), Math.min(31, p.apron - y));
+        }
+        g.strokeStyle = "#dfc77f";
+        g.lineWidth = 2.5;
+        g.strokeRect(10, 10, p.l - 20, p.apron - 20);
+        for (let y = 62; y < p.apron; y += 144) {
+          g.beginPath();
+          g.moveTo(190, 0);
+          g.lineTo(190, y);
+          g.lineTo(140, y);
+          g.stroke();
+        }
+        g.restore();
+      }
       const x0 = -p.l / SCALE / 2;
       const y0 = -p.w / SCALE / 2;
       if (ground) {

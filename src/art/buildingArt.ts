@@ -40,17 +40,24 @@ const town = (kind: string, hulk = true): BuildingArtSpec => ({
   ...(hulk ? { hulk: `${B}${kind}_hulk.png` } : {}),
   landscape: true,
 });
-/** Enemy roster art: magenta-keyed, upright, sized in world units. */
-const roster = (kind: string, len: number, trim = true): BuildingArtSpec => ({
+const transparent = (kind: string, len: number): BuildingArtSpec => ({
   file: `${B}${kind}.png`,
   hulk: `${B}${kind}_hulk.png`,
+  len,
+});
+/** Enemy roster art: magenta-keyed, upright, sized in world units. */
+const roster = (kind: string, len: number, trim = true): BuildingArtSpec => ({
+  ...transparent(kind, len),
   magenta: true,
   trim,
-  len,
 });
 const cell = (i: number, len: number): BuildingArtSpec => ({ sheet: { ...STRUCTURES, cell: i }, magenta: true, len });
 
 export const BUILDING_ART: Record<BuildingArtKey, BuildingArtSpec> = {
+  building_parked_bomber: transparent("parked_bomber", 126),
+  building_ammo_depot: transparent("ammo_depot", 110),
+  building_fuel_tank: transparent("fuel_tank", 64),
+  building_flak: transparent("flak", 46),
   building_bunker: roster("bunker", 128),
   building_tower: roster("tower", 78),
   building_radar: roster("radar", 220),

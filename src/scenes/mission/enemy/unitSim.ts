@@ -2,7 +2,7 @@ import { infantryGait } from "../../../sim/navigation";
 import { resolveSkin } from "../../../render/camo";
 import { containOnMap, groundHull, mapEdgeSteer, steerUnitAngle, stepOnTerrain, turnsInPlace } from "../../../sim/navigation";
 import { WATER_MODE } from "../../../sim/navGrid";
-import { rollSoldierMood } from "../../../sim/units";
+import { makeUnit, rollSoldierMood } from "../../../sim/units";
 import { troopSoftTurret } from "../../../sim/roster";
 import { enemyWeaponIsAa, REACT_DRONE, REACT_FLEE, REACT_INFANTRY, REACT_ORBIT, REACT_SCOUT, REACT_VEHICLE, weaponUnderwater } from "../../../sim/targetRules";
 import { craftRotorDiscs, mountAt, rotorDiscs, spriteHalf } from "../../../render/spritePose";
@@ -823,8 +823,10 @@ export class UnitSim {
     this.s.spatial.sync();
     const units = this.s.units;
     const lod = this.s.unitLod;
-    lod.prepare(units.length);
-    for (let i = 0; i < units.length; i++) {
+    // Passengers spawned during this pass join the LOD schedule next frame.
+    const count = units.length;
+    lod.prepare(count);
+    for (let i = 0; i < count; i++) {
       const u = units[i]!;
       const udt = lod.step(i, u, dt);
       if (udt == null) continue;
@@ -843,6 +845,37 @@ export class UnitSim {
     }
   }
 
+  /** Release one passenger at a time from the rear ramp, retrying if the exit is obstructed. */
+  private dismount(u: Unit, troops: readonly Unit["kind"][], dt: number): void {
+    const i = u.deployed ?? 0;
+    u.vx = u.vy = 0;
+    u.deployCd = (u.deployCd ?? 0.65) - dt;
+    if (u.deployCd > 0) return;
+    u.deployCd = 0.55;
+    for (let j = 0; j < 8; j++) {
+      const a = u.angle + Math.PI + (i % 2 ? -1 : 1) * (0.45 + j * 0.78);
+      const x = u.x + Math.cos(a) * 58, y = u.y + Math.sin(a) * 58;
+      if (x < 40 || y < 40 || x > WORLD - 40 || y > WORLD - 40 || isWater(this.s.world, x, y)) continue;
+      if (Math.abs(groundZ(this.s.world, x, y) - u.z) > 14) continue;
+      const near = this.s.spatial.near(x, y, 15, SP_SOLID);
+      let clear = true;
+      for (let k = 0; k < near.n; k++) {
+        const other = near.at(k);
+        if (other !== u && !other.dead && pointInFootprint(x, y, footprintInto(other, 10, 0))) {
+          clear = false;
+          break;
+        }
+      }
+      near.done();
+      if (!clear) continue;
+      const passenger = makeUnit(this.s.world, troops[i]!, x, y);
+      passenger.angle = a;
+      this.s.addUnits([passenger]);
+      u.deployed = i + 1;
+      break;
+    }
+  }
+
   private updateUnit(u: Unit, dt: number): void {
     const prevTurrets = PREV_TURRETS;
     if (u.dead || isNeutral(u.kind)) return;
@@ -857,6 +890,19 @@ export class UnitSim {
       return;
     }
     if (!gunsOf(u).length) u.fireCd -= dt; // turrets keep their own cooldowns
+    if (u.launch) {
+      const pad = u.launch;
+      const player = this.s.player;
+      if (!pad.elapsed && (player.phase !== "flight" || Math.hypot(player.x - u.x, player.y - u.y) > pad.range)) return;
+      pad.elapsed += dt;
+      u.rotor += 28 * Math.min(1, pad.elapsed / pad.spool) * dt;
+      if (pad.elapsed < pad.spool) return;
+      u.pinId = undefined;
+      const lift = Math.min(1, (pad.elapsed - pad.spool) / 2);
+      u.z = pad.deck + CRUISE_AGL * lift * lift;
+      if (lift === 1) u.launch = undefined;
+      return;
+    }
     // AA platforms are blind to dirt HOUND — chase/aim the host instead.
     const h = this.s.targeting.unitCombatFocus(u);
     const aimMul = h.spec.enemyAimMul ?? 1;
@@ -951,7 +997,11 @@ export class UnitSim {
     } else {
       if (sp.behavior === "patrol_boat") this.driveBoat(u, dt, h, dist, vision);
       if (isGroundVehicle(u.kind)) {
-        this.driveGroundVehicle(u, dt, h, dist, vision);
+        const deploy = sp.deploy;
+        const unload = deploy && (u.deployed ?? 0) < deploy.troops.length &&
+          (u.deployCd != null || (u.orders ? u.orders.index >= u.orders.path.length : vision > 0 && dist <= deploy.range));
+        if (unload) this.dismount(u, deploy.troops, dt);
+        else this.driveGroundVehicle(u, dt, h, dist, vision);
       }
       if ((sp.behavior === "attack_infantry" || sp.behavior === "flee_infantry") && !this.s.unitSprites.snapHost(u)) {
         const canShoot = !!sp.weapon;

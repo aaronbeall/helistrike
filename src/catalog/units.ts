@@ -228,7 +228,29 @@ const ENEMY_UNITS = {
     guns: [],
     rotors: []
   },
+  fuel_tank: roundBuilding("fuel_tank", "FUEL TANK", 75, 32, 32, {
+    ...MILITARY, deathFx: "inferno", volatile: { radius: 164, damage: 345 },
+  }),
+  ammo_depot: building("ammo_depot", "AMMO DEPOT", 160, 42, 55, 29, {
+    ...MILITARY, volatile: { radius: 118, damage: 210, cookoff: 5 },
+  }),
+  parked_bomber: building("parked_bomber", "PARKED BOMBER", 110, 57, 63, 15, {
+    ...MILITARY, debris: "mech", volatile: { radius: 125, damage: 170 },
+  }),
+  flak: roundBuilding("flak", "FLAK CANNON", 165, 23, 20, {
+    ...MILITARY, throwGuns: true, weapon: WPN.flak,
+    guns: [gun("building_tower_aa", 0.8, { x: 0.5, y: 0.5 })],
+  }),
+  apc: {
+    label: "APC", health: 195, radius: 23, box: { halfW: 16, halfL: 36 }, height: 18,
+    texture: "enemy_apc", hulk: "enemy_apc_hulk", camo: "theater", debris: "mech",
+    rotOff: Math.PI / 2, behavior: "orbit_attack_vehicle", terrain: { climb: "medium" },
+    drive: { maxSpd: 42, accel: 22, brake: 24, turn: 1.1, track: "tire", trackGap: 15, trackScale: 1 },
+    deploy: { range: 500, troops: ["soldier", "gunner", "rpg", "soldier"] },
+    weapon: WPN.mg, guns: [gun("enemy_ptboat_gun", 0.74, { x: 0.5, y: 0.32 })], rotors: [],
+  },
   tanker: {
+    deathFx: "inferno", volatile: { radius: 126, damage: 215 },
     label: "TANKER",
     health: 112,
     radius: 22,
@@ -360,6 +382,17 @@ const ENEMY_UNITS = {
     weapon: wpn("mg", { fireCd: 0.85, range: 420, speed: 560, dmg: 3, blast: 6, burst: 3, burstGap: 0.09 }),
     guns: [gun("enemy_ptboat_gun", 0.74, mountOf("enemy_ptboat", "gun"))],
     rotors: []
+  },
+  destroyer: {
+    label: "DESTROYER", health: 580, radius: 59, box: { halfW: 21, halfL: 94 }, height: 34,
+    texture: "enemy_destroyer", hulk: "enemy_destroyer_hulk", debris: "mech", rotOff: Math.PI / 2,
+    behavior: "patrol_boat", boatSpeed: 25, boatYaw: 0.56, boatReact: { seen: "retreat" },
+    water: true, noCrater: true, throwGuns: true, weapon: WPN.arty,
+    guns: [
+      gun("enemy_battleship_gun", 0.8, { x: 0.5, y: 0.22 }, undefined, WPN.arty),
+      gun("enemy_battleship_gun_aa", 0.72, { x: 0.5, y: 0.79 }, undefined, WPN.aa),
+    ],
+    rotors: [],
   },
   battleship: {
     label: "BATTLESHIP",
@@ -547,8 +580,8 @@ const ENEMY_UNITS = {
   hangar: building("hangar", "HANGAR", 280, 44, 70, 34, MILITARY),
   control_tower: building("control_tower", "CONTROL TOWER", 200, 21, 21, 60, MILITARY),
   // Base heli platform: same art as the settlement platform; land or sea by where the base lands.
-  military_heli_platform: building("heli_platform", "HELI PLATFORM", 220, 42, 48, 40, { ...MILITARY, debris: "mech" }),
-  military_heli_platform_sea: building("heli_platform", "HELI PLATFORM", 220, 42, 48, 40, { ...OFFSHORE, ...MILITARY, debris: "mech" }),
+  military_heli_platform: building("heli_platform", "HELI PLATFORM", 220, 42, 48, 40, { ...MILITARY, debris: "mech", launch: { kind: "heli_small", range: 1150, spool: 4 } }),
+  military_heli_platform_sea: building("heli_platform", "HELI PLATFORM", 220, 42, 48, 40, { ...OFFSHORE, ...MILITARY, debris: "mech", launch: { kind: "heli_small", range: 1150, spool: 4 } }),
   drone: {
     label: "DRONE",
     health: 24,

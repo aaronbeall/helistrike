@@ -3,7 +3,7 @@ import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
 import type { Design, Group, Objective, Trigger, Point, Prerequisite } from "../worldgen/design";
 
-export const DELTA_TARGETS = ["northBase", "westBase", "depot", "southExit", "northExit", "relay"];
+export const DELTA_TARGETS = ["northBase", "westBase", "depot", "southExit", "northExit", "relay", "magazine"];
 
 const eastMesa = { x: 3780, y: 2020, radius: 285 };
 const westMesa = { x: 1240, y: 1690, radius: 262 };
@@ -26,7 +26,7 @@ function sortie(
   bonus?: Design["bonus"],
   water: string[] = [],
   protectCivilians = false,
-  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "groves">
+  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "groves" | "runways">
 ): TestMap {
   const stamps = Object.keys(anchors)
     .filter((at) => !water.includes(at))
@@ -37,7 +37,7 @@ function sortie(
         objectives.some((o) => "at" in o && o.at === at && o.board);
       const site = groups.find((g) => g.at === at);
       if (!landing && !site) return [];
-      const structure = site && ["tower", "lookout", "radar", "bunker", "hangar", "fob", "control_tower", "tent"].includes(site.kind);
+      const structure = site && ["tower", "lookout", "radar", "bunker", "hangar", "fob", "control_tower", "tent", "ammo_depot", "fuel_tank", "flak", "parked_bomber", "military_heli_platform"].includes(site.kind);
       const radius = facilities?.airbase?.guards.includes(at)
         ? 24
         : at === "relay" && site?.kind === "military_power_station"
@@ -97,7 +97,7 @@ const strike = (group: string, label: string, after?: Prerequisite): Objective =
   label,
   after,
 });
-const escort = (at: string, label: string, after: string, radius: number, advance?: string): Objective => ({
+const escort = (at: string, label: string, after: Prerequisite, radius: number, advance?: string): Objective => ({
   type: "enter", at, id: at, label, after, radius, escort: true, advance,
 });
 const land = (at: string, label: string, after: Prerequisite | undefined, board?: number): Objective => ({
@@ -327,6 +327,10 @@ export const GREEN_LINE = [
       quay: { x: 3980, y: 2830 },
       southExit: { x: 3980, y: 4610 },
       depot: { x: 2200, y: 4750 },
+      magazine: { x: 2390, y: 4590 },
+      tanks: { x: 2290, y: 4560 },
+      airNorth: { x: 3160, y: 1240 },
+      airSouth: { x: 3090, y: 3370 },
       marsh: { x: 900, y: 1100 },
       west: { x: 2320, y: 2830 },
       jetty: { x: 3440, y: 2830 },
@@ -340,6 +344,10 @@ export const GREEN_LINE = [
       unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty", "southRoad", "southEscape"], reserve: true }),
       unit("northBase", "fob"),
       unit("westBase", "fob"),
+      unit("magazine", "ammo_depot", { angle: -Math.PI / 2 }),
+      unit("tanks", "fuel_tank", { count: 2, spacing: 84, angle: Math.PI / 2 }),
+      unit("airNorth", "heli_small", { reserve: true }),
+      unit("airSouth", "heli_small", { reserve: true }),
       unit("northExit", "lookout"),
       unit("southExit", "fob"),
       unit("depot", "fob"),
@@ -352,6 +360,7 @@ export const GREEN_LINE = [
       { id: "column", type: "intercept", group: "column", label: "NORTH CONVOY", after: "dish" },
       { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", after: "column" },
       strike("depot", "SOUTH FOB", "west"),
+      strike("magazine", "AMMO DEPOT", "west"),
       strike("westBase", "WEST FOB", "west"),
       strike("northBase", "NORTH FOB", "west"),
       strike("southExit", "SOUTHEAST FOB", "west"),
@@ -361,13 +370,15 @@ export const GREEN_LINE = [
     ],
     [
       opening("Blind the radar on the east bank. Their couriers will run for the bridges."),
-      done("dish", "Three trucks breaking east. Cut them off at the north bridge.", "column"),
-      done("column", "Armored cars on the southern causeway. Stop them before they leave the eastern edge of the delta.", "west"),
-      done("west", "Both columns stopped. Knock out their four bases, east lookout and southwest AA tower. Pick your route."),
+      done("dish", "Three trucks heading east with a scout overhead. Cut them off at the north bridge.", "column"),
+      done("column", "Armored cars on the southern causeway. Another scout is inbound. Stop the column before it leaves the delta.", "west"),
+      { when: { objective: "dish" }, spawn: "airNorth" },
+      { when: { objective: "column" }, spawn: "airSouth" },
+      done("west", "Columns stopped. Hit the bases, lookout and AA. At the southern ammo dump, shoot the fuel tanks and stay clear of the cookoff."),
       done(DELTA_TARGETS, "Delta secure. Return to the northeast pad."),
     ],
     first("relay", "dish", "TOWER BEFORE RADAR"),
-    [],
+    ["airNorth", "airSouth"],
     false,
     {
       roads: [
@@ -450,6 +461,9 @@ export const GREEN_LINE = [
       aa: { x: 3400, y: 900 },
       drop: { x: 2650, y: 2750 },
       northNest: { x: 3420, y: 2640 },
+      battery: { x: 3680, y: 2600 },
+      carrier: { x: 4050, y: 2760 },
+      ramp: { x: 3390, y: 2810 },
       southNest: { x: 3560, y: 3100 },
       port: { x: 3725, y: 3175 },
       patrol: { x: 5025, y: 3450 },
@@ -461,6 +475,8 @@ export const GREEN_LINE = [
     },
     [
       unit("northNest", "mounted_mg"),
+      unit("battery", "flak"),
+      unit("carrier", "apc", { reserve: true, route: ["ramp"], speed: 37 }),
       unit("southNest", "mounted_mg"),
       unit("tower", "tower"),
       unit("aa", "sam"),
@@ -476,7 +492,8 @@ export const GREEN_LINE = [
       strike("aa", "NORTH SAM", "tower"),
       escort("drop", "DEPLOY HUMVEE", "aa", 240, "port"),
       strike("depot", "PORT BUNKER", "drop"),
-      escort("port", "ESCORT TO PORT", "depot", 375),
+      strike("battery", "PORT FLAK", "drop"),
+      escort("port", "ESCORT TO PORT", ["depot", "battery"], 375),
       strike("reserveBase", "SOUTH FOB", "port"),
       strike("relief", "WEST LOOKOUT", "port"),
       home(["reserveBase", "relief"]),
@@ -485,8 +502,9 @@ export const GREEN_LINE = [
       opening("Sweep north, then east. Keep your Humvees in the bay until the air defenses are down."),
       done("tower", "Turn east for the launcher. Stay low until you can fire."),
       done("aa", "Fly low [Shift] over the drop zone. Deploy a Humvee [5, left click] and cover its advance to the port."),
-      done("drop", "Our trucks are rolling. Take the bunker before its guns can rake the road.", "guard"),
-      done("depot", "Cover the road until a Humvee reaches the docks."),
+      done("drop", "APC moving west. Stop it before it unloads. Engage the flak cannon from outside the port.", "guard"),
+      { when: { objective: "drop" }, spawn: "carrier" },
+      done(["depot", "battery"], "Cover the road until a Humvee reaches the docks."),
       done("port", "Our Humvee made the docks. Cut off reinforcements at the southern base and the west lookout."),
       done(["reserveBase", "relief"], "Harbor secured. Leave the garrison in place and fly southwest to base."),
     ],
@@ -507,6 +525,9 @@ export const GREEN_LINE = [
       central: { x: 1800, y: 2200 },
       aa: { x: 4300, y: 2950 },
       control: { x: 4730, y: 4890 },
+      strip: { x: 4660, y: 4660 },
+      apron: { x: 4520, y: 4820 },
+      scramble: { x: 4370, y: 4890 },
       boat1: { x: 1100, y: 2900 },
       channel: { x: 2600, y: 4300 },
       boat3: { x: 4800, y: 4075 },
@@ -518,6 +539,8 @@ export const GREEN_LINE = [
       unit("west", "fob"),
       unit("south", "hangar"),
       unit("control", "control_tower"),
+      unit("apron", "parked_bomber", { count: 2, angle: -Math.PI / 2, spacing: 144 }),
+      unit("scramble", "military_heli_platform", { angle: -Math.PI / 2 }),
       unit("east", "tower"),
       unit("central", "bunker"),
       unit("aa", "sam"),
@@ -533,7 +556,8 @@ export const GREEN_LINE = [
       strike("channel", "PATROL LEADER", "west"),
       strike("south", "SOUTH HANGAR", "channel"),
       strike("control", "CONTROL TOWER", "channel"),
-      strike("aa", "STRAIT SAM", ["south", "control"]),
+      strike("apron", "PARKED BOMBERS", "channel"),
+      strike("aa", "STRAIT SAM", ["south", "control", "apron"]),
       strike("east", "EAST TOWER", "aa"),
       strike("central", "COMMAND", "east"),
       strike("radar", "NORTH RADAR", "central"),
@@ -542,15 +566,17 @@ export const GREEN_LINE = [
     [
       opening("The west garrison covers the crossing. Hit their radar first if you can spare the detour."),
       done("west", "A patrol boat is cutting across the southern channel. Sink it before it reaches our supply ships."),
-      done("channel", "Channel clear. Hit the hangar and control tower on the southeast island."),
-      done(["south", "control"], "Follow the eastern ridge north. A mobile launcher covers the strait."),
+      done("channel", "Southeast airfield ahead. Hit the pad before the scout lifts off, then wreck the parked bombers, hangar and tower."),
+      done(["south", "control", "apron"], "Follow the eastern ridge north. A mobile launcher covers the strait."),
       done("aa", "They’re calling the fleet. Cut the east tower."),
       done("east", "Command bunker identified on the inner island. Make your run from the water."),
       done("central", "Bunker down. Silence the northern radar on your way home."),
       done("radar", "We have the ship’s position. Return northwest."),
     ],
     first("radar", "west", "RADAR BEFORE OUTPOST"),
-    ["channel", "boat1", "boat3", "boat4", "boat5"]
+    ["channel", "boat1", "boat3", "boat4", "boat5"],
+    false,
+    { runways: [{ at: "strip", angle: 0, width: 55, length: 560, apron: 276 }] }
   ),
   sortie(
     "s1m7",
@@ -585,7 +611,7 @@ export const GREEN_LINE = [
       unit("platform", "military_heli_platform_sea"),
       unit("ship", "battleship", { reserve: true, angle: -0.65 }),
       unit("boat", "boat"),
-      unit("escort", "ptboat"),
+      unit("escort", "destroyer", { angle: Math.PI }),
       unit("fleet", "ptboat", { reserve: true }),
       unit("reserve", "boat", { reserve: true }),
     ],
@@ -594,19 +620,20 @@ export const GREEN_LINE = [
       strike("east", "UPLINK", "west"),
       strike("relay", "POWER STATION", "east"),
       strike("dock", "FLEET HQ", "relay"),
-      { ...strike("ship", "IRONCLAD", "dock"), boss: true },
+      strike("escort", "DESTROYER", "relay"),
+      { ...strike("ship", "IRONCLAD", ["dock", "escort"]), boss: true },
     ],
     [
       opening("Break their coastal fire control. The lookout in the center is relaying our position."),
       done("west", "Radar blind. Silence the eastern uplink before they can reroute."),
       done("east", "Fleet HQ is on backup power. Knock out the station beside the central lookout."),
-      done("relay", "Fleet HQ exposed on the coast. Save missiles for Ironclad."),
+      done("relay", "Hit fleet HQ and sink the destroyer. Stay clear of its bow gun and watch for a scout lifting off offshore."),
       done(
-        "dock",
+        ["dock", "escort"],
         "There she is. Ironclad, out in the bay. Keep firing at the ship. Each gun you knock out buys you breathing room.",
         "ship"
       ),
-      { when: { objective: "dock" }, spawn: "fleet" },
+      { when: { objective: ["dock", "escort"] }, spawn: "fleet" },
       { when: { dead: "ship" }, radio: "Dreadnought sinking. Green Line is open." },
       { when: { bonus: false }, spawn: "reserve", radio: "Lookout called a second patrol. Watch your western flank." },
     ],

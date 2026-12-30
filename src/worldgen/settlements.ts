@@ -63,6 +63,8 @@ export function isGroundPrint(kind: StructureKind): boolean {
 
 /** A footprint in world units: centered at (x, y), `l` along `rot`, `w` across. */
 export interface Structure {
+  /** Parking apron depth on the positive transverse side of an authored runway. */
+  apron?: number;
   kind: StructureKind;
   x: number;
   y: number;

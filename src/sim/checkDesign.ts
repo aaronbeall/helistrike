@@ -69,7 +69,11 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     if (g.formation && !["line", "column", "ring", "loose"].includes(g.formation)) throw Error("Invalid formation " + g.id);
     if (!specOf(g.kind)) throw Error("Unknown unit " + g.kind);
     if (g.mount && !partsRollPickIds(g.kind).includes(g.mount)) throw Error("Invalid mount " + g.id);
-    campaignEnemies(plan.chapter)?.check(g.kind, g.mount);
+    const roster = campaignEnemies(plan.chapter);
+    roster?.check(g.kind, g.mount);
+    const { launch, deploy } = specOf(g.kind);
+    if (launch) roster?.check(launch.kind);
+    if (deploy) for (const passenger of deploy.troops) roster?.check(passenger);
     for (const p of placements[g.id]!) {
       if (![p.x, p.y].every((v) => v >= 60 && v <= WORLD - 60)) throw Error(g.id + " outside map");
       if (isWaterCraft(g.kind)) {

@@ -150,10 +150,20 @@ for (const map of DESIGNED_MAPS) {
     }
     if (index >= 0 && world.layout.plan.objectives.some(o => o.type === "clear" && o.radius === "map"))
       throw Error("Campaign objectives must name targets instead of requiring a map sweep");
-    const sites = { s1m5: ["depot", "relief", "reserveBase"], s1m6: ["south", "control", "central", "radar"] };
+    const sites = {
+      s1m3: ["magazine"], s1m5: ["depot", "battery", "relief", "reserveBase"],
+      s1m6: ["south", "control", "apron", "central", "radar"], s1m7: ["escort"],
+    };
     for (const id of sites[map.id] ?? [])
       if (!world.layout.plan.objectives.some(o => o.type === "destroy" && o.group === id))
         throw Error("Missing strike target " + id);
+    if (map.id === "s1m6") {
+      if (!world.settlements.some(s => s.parts.some(p => p.kind === "runway" && p.apron)))
+        throw Error("Missing bomber apron");
+      const planes = world.layout.placements.apron;
+      if (planes.length !== 2 || !planes.every(p => p.kind === "parked_bomber"))
+        throw Error("Expected two parked bombers");
+    }
     if (map.id === "s1m4" && (world.theme !== "desert" || world.spawns.some(u => ["boat", "ptboat"].includes(u.kind))))
       throw Error("Invalid desert rescue layout");
     if (map.id === "s1m4") {
@@ -179,6 +189,11 @@ for (const map of DESIGNED_MAPS) {
       throw Error("Missing delta crossings");
     if (map.id === "s1m3") {
       const { plan, points } = world.layout;
+      for (const objective of ["dish", "column"]) {
+        if (!plan.triggers.some(t => t.when.objective === objective && plan.groups.some(g =>
+            g.id === t.spawn && g.kind === "heli_small" && g.reserve)))
+          throw Error("Missing scout cover after " + objective);
+      }
       const convoys = plan.objectives.filter(o => o.type === "intercept");
       if (convoys.length !== 2) throw Error("Expected both delta convoys");
       for (const objective of convoys) {

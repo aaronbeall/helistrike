@@ -6,7 +6,7 @@ const bundle = await build({
  export * from "./src/sim/campaign";
  export { campaignEnemies } from "./src/sim/campaignEnemies";
  export { ENEMY_DEBUTS } from "./src/catalog/campaignEnemies";
- export { allKinds, isNeutral, partsRollPickIds, TROOP_WEIGHTS } from "./src/sim/roster";
+ export { allKinds, specOf, isNeutral, partsRollPickIds, TROOP_WEIGHTS } from "./src/sim/roster";
  export * from "./src/sim/fortifiedHull";
  export * from "./src/catalog/campaign";
  export * from "./src/util/storage";
@@ -20,7 +20,7 @@ const bundle = await build({
   platform: "node",
 });
 const {
-  CHAPTERS, campaignEnemies, ENEMY_DEBUTS, allKinds, isNeutral, partsRollPickIds, TROOP_WEIGHTS,
+  CHAPTERS, campaignEnemies, ENEMY_DEBUTS, allKinds, specOf, isNeutral, partsRollPickIds, TROOP_WEIGHTS,
   segmentDamage,
   brokenMounts,
   DIFFICULTIES,
@@ -83,6 +83,24 @@ for (const { id } of CHAPTERS) {
     if (id !== "s1m1") assert.equal(pool.weapon("boat"), "cannon");
   }
 }
+for (const [chapter, kinds] of Object.entries({
+  s1m3: ["ammo_depot", "fuel_tank"], s1m5: ["apc", "flak"],
+  s1m6: ["parked_bomber", "military_heli_platform"], s1m7: ["destroyer"],
+})) {
+  const previous = CHAPTERS[CHAPTERS.findIndex(c => c.id === chapter) - 1].id;
+  for (const kind of kinds) {
+    assert(!campaignEnemies(previous).allows(kind));
+    assert(campaignEnemies(chapter).allows(kind));
+  }
+}
+assert(specOf("tanker").volatile.damage > specOf("truck").health);
+assert(specOf("ammo_depot").volatile.cookoff > 1);
+assert(specOf("flak").weapon.scatter.rounds > 1);
+assert(specOf("flak").weapon.range < specOf("tower").weapon.range);
+assert.deepEqual(specOf("destroyer").guns.map(g => g.weapon.kind), ["cannon", "cannon"]);
+assert(specOf("apc").deploy.troops.every(k => campaignEnemies("s1m5").allows(k)));
+for (const pad of ["military_heli_platform", "military_heli_platform_sea"])
+  assert.equal(specOf(pad).launch.kind, "heli_small");
 assert.equal(campaignEnemies("s1m7").weapon("battleship"), undefined);
 assert.equal(campaignEnemies("s1m6").weapon("boat", "sam"), "sam");
 assert.throws(() => campaignEnemies("s1m7").check("lav_aa"), /unavailable/);

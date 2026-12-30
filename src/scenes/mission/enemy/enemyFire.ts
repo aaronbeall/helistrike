@@ -134,9 +134,9 @@ export class EnemyFire {
         const tipCount = guns[gi]!.muzzles?.length || 1;
         const simultaneous = wpn.muzzleFire === "simultaneous" && tipCount > 1;
         const tipI = wpn.muzzleFire === "alternate" ? st.tip % tipCount : 0;
-        const fireTips = simultaneous ? Array.from({ length: tipCount }, (_, i) => i) : [tipI];
         st.tip = tipCount > 1 && wpn.muzzleFire === "alternate" ? (tipI + 1) % tipCount : tipI;
-        for (const tip of fireTips) {
+        for (let barrel = 0; barrel < (simultaneous ? tipCount : 1); barrel++) {
+          const tip = simultaneous ? barrel : tipI;
           const extra = flashUsed || (simultaneous && tip !== tipI);
           this.fireEnemyRound(u, wpn, gi, tip, barrelAng, tgt, st.holdT, fxInterval, extra);
         }
@@ -210,30 +210,36 @@ export class EnemyFire {
       (sp.organic ? 18 : 28) * muzzleAt.scale * (u.muzzleJitS ?? 1)
     );
     const flightT = Math.max(0.12, shotDist / (home ? wpn.speed * 0.72 : wpn.speed));
-    this.s.projectiles.spawnShot({
-      from: "enemy",
-      srcKind: u.kind,
-      srcWpn: enemyWeaponKey(wpn),
-      x: muzzle.x,
-      y: muzzle.y,
-      z: muzzleZ,
-      vx: Math.cos(fireAng) * leaveSpd,
-      vy: Math.sin(fireAng) * leaveSpd,
-      vz: Phaser.Math.Clamp((tgtZ - muzzleZ) / flightT, -280, 420),
-      angle: fireAng,
-      life: flightT + (home ? 1.1 : 0.35),
-      blast: wpn.blast,
-      dmg: wpn.dmg * (this.s.campaign?.tuning.damage ?? 1),
-      look: wpn.look,
-      homePlayer: home,
-      homeRemoteId: home ? this.s.targeting.remoteOfCraft(aimTgt)?.id : undefined,
-      torpedo: weaponUnderwater(wpn) || undefined,
-      motor: home ? -0.06 : undefined,
-      cruise: home ? wpn.speed : undefined,
-      scale: wpn.scale,
-      beh: enemyShotBeh(wpn),
-      fxInterval,
-    });
+    const rounds = wpn.scatter?.rounds ?? 1;
+    const step = rounds > 1 ? wpn.scatter!.arc / (rounds - 1) : 0;
+    const beh = enemyShotBeh(wpn);
+    for (let i = 0; i < rounds; i++) {
+      const angle = fireAng + step * (i - (rounds - 1) / 2);
+      this.s.projectiles.spawnShot({
+        from: "enemy",
+        srcKind: u.kind,
+        srcWpn: enemyWeaponKey(wpn),
+        x: muzzle.x,
+        y: muzzle.y,
+        z: muzzleZ,
+        vx: Math.cos(angle) * leaveSpd,
+        vy: Math.sin(angle) * leaveSpd,
+        vz: Phaser.Math.Clamp((tgtZ - muzzleZ) / flightT, -280, 420),
+        angle,
+        life: wpn.scatter ? wpn.range / leaveSpd : flightT + (home ? 1.1 : 0.35),
+        blast: wpn.blast,
+        dmg: wpn.dmg * (this.s.campaign?.tuning.damage ?? 1),
+        look: wpn.look,
+        homePlayer: home,
+        homeRemoteId: home ? this.s.targeting.remoteOfCraft(aimTgt)?.id : undefined,
+        torpedo: weaponUnderwater(wpn) || undefined,
+        motor: home ? -0.06 : undefined,
+        cruise: home ? wpn.speed : undefined,
+        scale: wpn.scale,
+        beh,
+        fxInterval,
+      });
+    }
     if (wpn.kind === "cannon") {
       const ejectAt = guns.length ? gunMountPos(this.s.textures, u, gunI) : { x: u.x, y: u.y };
       const shellZ = sp.aerial ? u.z - 10 : u.z + heightOf(u.kind) + 6;

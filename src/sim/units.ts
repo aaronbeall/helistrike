@@ -73,8 +73,17 @@ export function makeSettlementUnits(world: WorldData): Unit[] {
   return out;
 }
 
-/** Spawn pinned crew from host UnitSpec.crew (any kind with seats). */
+/** Spawn a parked aircraft or posted crew attached to the host until release. */
 export function spawnCrewFor(world: WorldData, textures: Phaser.Textures.TextureManager, host: Unit): Unit[] {
+  const pad = specOf(host.kind);
+  if (pad.launch) {
+    const { kind, range, spool } = pad.launch;
+    const craft = makeUnit(world, kind, host.x, host.y, host.id);
+    craft.z = host.z + pad.height;
+    craft.angle = host.angle;
+    craft.launch = { range, spool, elapsed: 0, deck: craft.z };
+    return [craft];
+  }
   const crew = crewOf(host.kind);
   if (!crew?.mounts.length) return [];
   const tex = resolveSkin(textures, textureOf(host.kind), host.camo);

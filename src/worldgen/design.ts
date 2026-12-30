@@ -68,6 +68,7 @@ export interface Design {
   commander?: boolean;
   groves?: string[];
   roads?: string[][];
+  runways?: { at: string; angle: number; width: number; length: number; apron?: number }[];
   powerLines?: string[][];
   airbase?: { guards: string[]; buildingClearance?: number };
   chapter?: string;
@@ -215,6 +216,20 @@ export function layOut(
         height[j] += (height[center]! - height[j]!) * t;
         raw[j] += (raw[center]! - raw[j]!) * t;
       }
+  }
+  for (const strip of plan.runways ?? []) {
+    const { x, y } = resolve(strip.at);
+    const { angle: rot, width: w, length: l, apron = 0 } = strip;
+    if (![rot, w, l, apron].every(Number.isFinite) || !(l > w && w > 0 && l <= WORLD && apron >= 0 && apron <= WORLD)) throw Error("Invalid runway " + strip.at);
+    const c = Math.cos(rot), s = Math.sin(rot);
+    for (let a = -l / 2; a <= l / 2; a += 8) {
+      for (let b = -w / 2; b <= w / 2 + apron; b += 8) {
+        const tx = Math.round((x + a * c - b * s) / SCALE), ty = Math.round((y + a * s + b * c) / SCALE);
+        if (tx < 0 || ty < 0 || tx >= TEX || ty >= TEX || water[ty * TEX + tx]! >= 0)
+          throw Error("Runway crosses water or boundary " + strip.at);
+      }
+    }
+    settlements.push({ kind: "airfield", x, y, parts: [{ kind: "runway", x, y, rot, w, l, apron }] });
   }
   const placements: Record<string, Spawn[]> = Object.create(null);
   const fixed: Point[] = [];

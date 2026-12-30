@@ -50,7 +50,7 @@ Not required for 1.0: full campaign, Rogue Operation, Steam achievements, contro
   * [x] Murder Hornet (extra)
   * [x] (Secret) Prometheus (cloak)
   * [x] Steamship (steampunk airship — Leviathan)
-  * [ ] Destroyer (water ship with heli remote)
+  * [x] Destroyer (water ship with heli remote)
   * [ ] Carrier (big water ship with lots of remotes)
 * [ ] Customize craft paint (camo pattern, color)
 * [ ] Single player progress, mission/vehicle unlocks, weapon/upgrade purchases
@@ -117,17 +117,17 @@ Not required for 1.0: full campaign, Rogue Operation, Steam achievements, contro
   * [ ] HV: nuclear weapons facility
   * [ ] Jet
   * [ ] Advanced attack heli
-  * [ ] Runway/heli pad with takeoffs
+  * [x] Runway/heli pad with takeoffs (scout helicopters scramble from land and offshore pads)
   * [ ] Drone swarm truck
-  * [ ] APC Troop truck
-  * [ ] Landed bomber planes near runways
-  * [ ] Ammo depot (with cookoff)
-  * [ ] Explosive tanks
-  * [ ] Explosive trucks
-  * [ ] Destroyer
+  * [x] APC Troop truck
+  * [x] Landed bomber planes near runways
+  * [x] Ammo depot (with cookoff)
+  * [x] Explosive tanks (fuel storage)
+  * [x] Explosive trucks (fuel tankers)
+  * [x] Destroyer
   * [ ] Carrier
   * [ ] Trains
-  * [ ] Flak cannon (close range scatter shot)
+  * [x] Flak cannon (close range scatter shot)
 * More doodads:
   * [x] Live foliage: trees + bushes at canopy height that ground units hide under, cover routes prefer, destructible, rotor-wash sway; per-map `foliage` density
   * [ ] destroyed buildings

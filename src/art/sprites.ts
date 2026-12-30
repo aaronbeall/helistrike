@@ -43,7 +43,11 @@ const SRC = {
 /**
  * Unit / building / gun parts that used to live in sparse sheets — one PNG per key.
  */
-const UNIT_PART_ART: readonly { key: string; size: number; hulk?: boolean }[] = [
+const UNIT_PART_ART: readonly { key: string; size: number; hulk?: boolean; alpha?: boolean }[] = [
+  { key: "enemy_apc", alpha: true, size: 72 },
+  { key: "enemy_apc_hulk", alpha: true, size: 72, hulk: true },
+  { key: "enemy_destroyer", alpha: true, size: 188 },
+  { key: "enemy_destroyer_hulk", alpha: true, size: 188, hulk: true },
   { key: "enemy_boat", size: 92 },
   { key: "enemy_boat_gun", size: 36 },
   { key: "building_tower_gun", size: 52 },
@@ -831,7 +835,8 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   for (const art of UNIT_PART_ART) {
     const srcKey = `src_${art.key}`;
     if (!textures.exists(srcKey)) continue;
-    const img = keyImage(src(textures, srcKey), "magenta");
+    const source = src(textures, srcKey);
+    const img = art.alpha ? copyToCanvas(source, source.width, source.height) : keyImage(source, "magenta");
     if (art.hulk) put(textures, art.key, darkenWreck(fit(img, art.size)));
     else putSprite(textures, art.key, img, art.size);
   }
@@ -1008,6 +1013,8 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   }
 
   const shadowSrc = [
+    "enemy_apc",
+    "enemy_destroyer",
     "enemy_heli",
     "enemy_heli_hulk",
     ...CRAFT_ART.map((a) => a.key),

@@ -50,31 +50,33 @@ Green Line is playable. Dust Belt schedules the remaining existing enemies. Mech
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
-| 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
+| 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, explosive fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
 | 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, marked officer, cannon boats, lookout |
-| 3 | Bridge Out | Blackwater Delta | Stop two escaping columns and destroy four FOBs, a lookout and an AA tower | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers |
+| 3 | Bridge Out | Blackwater Delta | Stop both convoys, destroy four FOBs, the lookout, AA tower and ammo dump | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Returning scout helicopters cover the convoys |
 | 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | RPG teams and tents near the rescue sites |
-| 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers |
-| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Green Line paint | AA and SAM patrol boats, hangars, control towers |
-| 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the dreadnought | Any | Viper · Sector 2 | Offshore helicopter platform and battleship with four fixed guns |
+| 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers, troop-deploying APCs and close-range flak cannons |
+| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Green Line paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
+| 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the destroyer and dreadnought | Any | Viper · Sector 2 | Destroyer, offshore launch platform and battleship with four fixed guns |
 
 ### Sector 2 · Dust Belt
 
+New strategic sites, trains, jets, VTOLs, carriers and swarm trucks are planned additions. A satellite array consists of several small dishes. The heavy helicopter fills the advanced attack role.
+
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
-| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Gunships and land helicopter platforms alongside returning scouts |
-| 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II | AA LAVs, mechanics and barns along the rift |
-| 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry covering the launchers |
-| 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Returning motorcycle, RPG, MG, armor and gunship ambushes |
-| 5 | Cold Trail | Highland Siege | Hunt mobile launchers hiding in the snow with thermal | Reaper | Stealth Hawk | Heavy helicopters screening the launchers |
-| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Dust Belt paint | Suicide drones respond to alarms. Research lab proposed |
+| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Gunships and satellite arrays and returning scout launch pads |
+| 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II | AA LAVs, mechanics, barns and armored trains along the rift |
+| 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry and missile silos |
+| 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Jets, VTOL aircraft and an enemy carrier supporting convoy ambushes |
+| 5 | Cold Trail | Highland Siege | Hunt mobile launchers hiding in the snow with thermal | Reaper | Stealth Hawk | Heavy attack helicopters screening the launchers |
+| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Dust Belt paint | Drone swarm trucks and suicide drones guard a nuclear weapons research facility |
 | 7 | Crawler | Desert Flats | Boss: stop the launch platform before it reaches its firing point | Any | Cyber Hawk · Sector 3 | Mobile launch platform boss proposed. Escort with AA LAVs, heavy helicopters and drones |
 
 ### Sector 3 · Black Sun
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Proposed enemies and installations |
 |---|---|---|---|---|---|---|
-| 1 | Blackwater | Blackwater Delta | Stop convoy: sink crystal barges before they reach the sea | Cyber Hawk | Murder Hornet | Crystal barges, swarm drones and crystal refinery |
+| 1 | Blackwater | Blackwater Delta | Stop convoy: sink crystal barges before they reach the sea | Cyber Hawk | Murder Hornet | Submarines, crystal barges, swarm drones and crystal refinery |
 | 2 | Hornet's Nest | Blackwater Delta | Clear zone: camps under heavy canopy | Murder Hornet | Wraith | Hunter drones, cloaked infantry and drone hives |
 | 3 | Ash Road | Molten Peak | Destroy roadblocks up the volcano, on the ground | Wraith | Marauder | Hover tanks, plasma crawlers and energy barricades |
 | 4 | Drop Zone | Molten Peak | Defend: drop a ground team at the crater rim and hold the dig site | Marauder | Leviathan | Alien walkers, burrowing drones and spawn vents |
