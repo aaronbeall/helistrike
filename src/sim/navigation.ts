@@ -134,10 +134,27 @@ export function mapEdgeInland(x: number, y: number): { x: number; y: number; w: 
   return { x: px / w, y: py / w, w: Math.min(1, w) };
 }
 
+/** Route to a dry approach before driving straight through the navigation grid's blocked rim. */
+export function exitApproach(goal: { x: number; y: number }) {
+  const inset = MAP_EDGE_MARGIN + MAP_EDGE_PAD + 60;
+  const inner = (v: number) => v === 0 ? inset : v === WORLD ? WORLD - inset : v;
+  return { x: inner(goal.x), y: inner(goal.y) };
+}
+
 /** Kill outbound velocity and clamp; aircraft may leave then forced-turn inland. */
 export function containOnMap(u: Unit, dt: number): void {
   const sp = specOf(u.kind);
   if (sp.building || sp.behavior === "static_hold") return;
+  const goal = u.orders?.path[u.orders.index];
+  if (goal?.exit && u.orders) {
+    const horizontal = goal.x === WORLD || goal.x === 0;
+    const axis = horizontal ? "x" : "y";
+    if (goal[axis] === 0 ? u[axis] <= 0 : u[axis] >= WORLD) {
+      u[axis] = goal[axis];
+      u.orders.index++;
+    }
+    return;
+  }
   const lo = MAP_EDGE_PAD;
   const hi = WORLD - MAP_EDGE_PAD;
   const m = MAP_EDGE_MARGIN;

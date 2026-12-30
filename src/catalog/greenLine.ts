@@ -1,3 +1,4 @@
+import { WORLD } from "../worldgen/dims";
 import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
 import type { Design, Group, Objective, Trigger, Point, Prerequisite } from "../worldgen/design";
@@ -315,6 +316,10 @@ export const GREEN_LINE = [
       northBase: { x: 1150, y: 670 },
       column: { x: 2530, y: 1650 },
       crossing: { x: 3650, y: 1650 },
+      northRoad: { x: 4450, y: 1490 },
+      northEscape: { x: WORLD, y: 1490, exit: true },
+      southRoad: { x: 4430, y: 2900 },
+      southEscape: { x: WORLD, y: 2900, exit: true },
       northBank: { x: 2230, y: 1650 },
       northExit: { x: 4520, y: 1650 },
       bend: { x: 1600, y: 2660 },
@@ -331,8 +336,8 @@ export const GREEN_LINE = [
     },
     [
       unit("dish", "radar"),
-      unit("column", "pickup", { count: 3, spacing: 160, speed: 21, route: ["crossing"], reserve: true }),
-      unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty"], reserve: true }),
+      unit("column", "pickup", { count: 3, spacing: 160, speed: 21, route: ["crossing", "northRoad", "northEscape"], reserve: true }),
+      unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty", "southRoad", "southEscape"], reserve: true }),
       unit("northBase", "fob"),
       unit("westBase", "fob"),
       unit("northExit", "lookout"),
@@ -344,8 +349,8 @@ export const GREEN_LINE = [
     ],
     [
       strike("dish", "TRAFFIC RADAR"),
-      { id: "column", type: "intercept", group: "column", label: "NORTH CONVOY", limit: 75, after: "dish" },
-      { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", limit: 75, after: "column" },
+      { id: "column", type: "intercept", group: "column", label: "NORTH CONVOY", after: "dish" },
+      { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", after: "column" },
       strike("depot", "SOUTH FOB", "west"),
       strike("westBase", "WEST FOB", "west"),
       strike("northBase", "NORTH FOB", "west"),
@@ -357,7 +362,7 @@ export const GREEN_LINE = [
     [
       opening("Blind the radar on the east bank. Their couriers will run for the bridges."),
       done("dish", "Three trucks breaking east. Cut them off at the north bridge.", "column"),
-      done("column", "Armored cars on the southern causeway. Stop them before they reach the east bank.", "west"),
+      done("column", "Armored cars on the southern causeway. Stop them before they leave the eastern edge of the delta.", "west"),
       done("west", "Both columns stopped. Knock out their four bases, east lookout and southwest AA tower. Pick your route."),
       done(DELTA_TARGETS, "Delta secure. Return to the northeast pad."),
     ],
@@ -366,11 +371,11 @@ export const GREEN_LINE = [
     false,
     {
       roads: [
-        ["northBase", "northBank", "northExit"],
+        ["northBase", "northBank", "crossing", "northRoad", "northEscape"],
         ["northBase", "marsh", "westBase"],
-        ["westBase", "bend", "fork", "quay", "dish"],
+        ["westBase", "bend", "fork", "jetty", "southRoad", "southEscape"],
         ["westBase", "relay", "depot"],
-        ["northExit", "dish"],
+        ["northExit", "northRoad", "dish"],
         ["southExit", "quay", "northExit"],
       ],
     }

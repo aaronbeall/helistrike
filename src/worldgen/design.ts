@@ -5,7 +5,7 @@ import { SCALE, TEX, WORLD } from "./dims";
 import { Rng } from "../util/rng";
 import type { UnitKind } from "../sim/roster";
 
-export type Point = { x: number; y: number };
+export type Point = { x: number; y: number; exit?: true };
 export type Anchor =
   | Point
   | { from: string; dx?: number; dy?: number }
@@ -171,7 +171,10 @@ export function layOut(
       if (!hit) throw Error(id + " needs " + a.feature);
       p = { x: hit.x, y: hit.y };
     } else p = a;
-    if (![p.x, p.y].every((v) => Number.isFinite(v) && v >= 60 && v <= WORLD - 60)) throw Error(id + " outside map");
+    const inside = (v: number) => v >= 60 && v <= WORLD - 60;
+    const edge = (v: number) => v === 0 || v === WORLD;
+    const valid = p.exit ? (edge(p.x) && inside(p.y)) || (edge(p.y) && inside(p.x)) : inside(p.x) && inside(p.y);
+    if (!valid) throw Error(id + " outside map");
     pending.delete(id);
     return (points[id] = p);
   }

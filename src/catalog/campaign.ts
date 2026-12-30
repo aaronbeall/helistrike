@@ -123,7 +123,7 @@ export const CHAPTERS: Chapter[] = [
       steps: [["dish", "column", "west"], DELTA_TARGETS, ["pad"]],
       objectives: ["Destroy radar and stop both columns", "Destroy four FOBs, the lookout and AA tower", "Return to base"],
       bonus: "Destroy the southwest tower before radar",
-      intel: "Attack the lead vehicle first. One escape across either bridge ends the mission.",
+      intel: "Attack the lead vehicle first. You lose the mission if a convoy vehicle reaches the eastern map edge.",
       next: "The delta is sealed. A rescue flight went down over the sandstone canyons.",
     },
   },

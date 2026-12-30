@@ -1,3 +1,4 @@
+import type { Point } from "../worldgen/design";
 import { specOf, type DebrisCat, type ShotLook, type UnitKind, type PartMount } from "./roster";
 import type { SocketClass } from "./crafts";
 import type { CamoKind } from "../render/camo";
@@ -494,7 +495,7 @@ export function playerWeaponClassMul(w: PlayerWpnSpec, cls: UnitClass): number {
 }
 
 export interface Unit {
-  orders?: { speed?: number; path: { x:number; y:number }[]; index:number };
+  orders?: { speed?: number; path: Point[]; index: number };
   id: number;
   kind: UnitKind;
   x: number;

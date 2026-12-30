@@ -10,7 +10,7 @@ import { trackPrintAlpha } from "../../../render/fxCurves";
 import { noteEnemyVolley } from "./enemyFire";
 import { textureOf, heightOf, radius, unitStunned, tickStunKinematics, recordUnitSpin, type Unit } from "../../../sim/combat";
 import { specOf, gunsOf, crewOf, isGroundVehicle, isInfantry, isNeutral, driveOf } from "../../../sim/roster";
-import { groundZ, worldToScreen, cameraPointVisible, isWater } from "../../../worldgen/world";
+import { WORLD, groundZ, worldToScreen, cameraPointVisible, isWater } from "../../../worldgen/world";
 import Phaser from "phaser";
 import { enemyShotBeh, AI_LOCK_BASE, AI_AIM_NARROW_BASE, AI_AIM_WIDE_MUL, advanceAimHold, aimNarrowTime, aimPrecisionSpread, holdProgress, lockAcquireTime } from "../../../sim/weaponRuntime";
 
@@ -304,7 +304,7 @@ export class UnitSim {
   }
 
   /** Solids are skipped when dead, self, or the post a unit is pinned to (its platform, never an obstacle). */
-  steerGround(u: Unit, wantX: number, wantY: number): { x: number; y: number } {
+  steerGround(u: Unit, wantX: number, wantY: number, exiting = false): { x: number; y: number } {
     let wx = wantX;
     let wy = wantY;
     const uR = circumRadiusOf(u.kind);
@@ -356,7 +356,7 @@ export class UnitSim {
     }
     ahead.done();
     const dry = this.s.nav.repel(u, wx, wy, this.s.nav.modeOf(u));
-    return mapEdgeSteer(u.x, u.y, dry.x, dry.y);
+    return exiting ? dry : mapEdgeSteer(u.x, u.y, dry.x, dry.y);
   }
 
   /** True when this hull is pressed into another solid — unlocks wheeled pivot. */
@@ -493,7 +493,7 @@ export class UnitSim {
       wantX = waypoint.x;
       wantY = waypoint.y;
       drive = true;
-      if (Math.hypot(wantX-u.x,wantY-u.y) < 50) orders.index++;
+      if (!waypoint.exit && Math.hypot(wantX-u.x,wantY-u.y) < 50) orders.index++;
     } else if (combat) {
       if (vision > 0 && dist < this.s.targeting.enemyScaledReach(REACT_VEHICLE, vision, h) && h.phase === "flight") {
         u.orbit += 0.24 * dt;
@@ -537,12 +537,16 @@ export class UnitSim {
       u.aiTx = undefined;
       u.aiTy = undefined;
     }
-    if (drive) {
+    if (waypoint?.exit) {
+      // Aim beyond the line to keep the vehicle moving through the last few metres.
+      if (wantX === 0 || wantX === WORLD) wantX += wantX === 0 ? -140 : 140;
+      else wantY += wantY === 0 ? -140 : 140;
+    } else if (drive) {
       const r = this.s.nav.route(u, wantX, wantY, this.s.nav.modeOf(u), dt);
       wantX = r.x;
       wantY = r.y;
     } else if (u.route) u.route.path.length = 0;
-    const wantSteer = this.steerGround(u, wantX, wantY);
+    const wantSteer = this.steerGround(u, wantX, wantY, waypoint?.exit);
     wantX = wantSteer.x;
     wantY = wantSteer.y;
     const twx = wantX - u.x;

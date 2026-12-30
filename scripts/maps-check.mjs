@@ -10,6 +10,7 @@ const bundle = await build({
   stdin: {
     contents: `
 export * from "./src/worldgen/world";
+export { containOnMap } from "./src/sim/navigation";
 export { chartPixels } from "./src/worldgen/topoMap";
 export * from "./src/worldgen/shapeImage";
 export * from "./src/catalog/missions";
@@ -39,6 +40,7 @@ export * from "./src/sim/campaign";
 });
 const {
   CHAPTERS,
+  containOnMap,
   chartPixels,
   DIFFICULTIES,
   prepareMission,
@@ -177,6 +179,21 @@ for (const map of DESIGNED_MAPS) {
       throw Error("Missing delta crossings");
     if (map.id === "s1m3") {
       const { plan, points } = world.layout;
+      const convoys = plan.objectives.filter(o => o.type === "intercept");
+      if (convoys.length !== 2) throw Error("Expected both delta convoys");
+      for (const objective of convoys) {
+        const group = plan.groups.find(g => g.id === objective.group);
+        const end = points[group.route.at(-1)];
+        if (objective.limit != null || !end.exit || end.x !== WORLD ||
+            !world.roads.some(r => r.toHv === group.route.at(-1)))
+          throw Error("Convoy needs an untimed road to the eastern edge");
+        const vehicle = { kind: group.kind, x: WORLD - 1, y: end.y, orders: { path: [end], index: 0 } };
+        containOnMap(vehicle, 1 / 60);
+        if (vehicle.orders.index !== 0 || vehicle.x !== WORLD - 1) throw Error("Premature escape");
+        vehicle.x = WORLD + 1;
+        containOnMap(vehicle, 1 / 60);
+        if (vehicle.orders.index !== 1 || vehicle.x !== WORLD) throw Error("Missed escape");
+      }
       const sites = plan.objectives.filter(o => o.type === "destroy");
       const landing = plan.objectives.find(o => o.type === "land");
       if (plan.objectives.some(o => o.type === "clear") || sites.length < 7 ||

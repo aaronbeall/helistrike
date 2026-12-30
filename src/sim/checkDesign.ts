@@ -3,7 +3,7 @@ import { campaignEnemies } from "./campaignEnemies";
 import { deckCells } from "../render/deckCells";
 import { groundZ, isWater, WORLD, type WorldData } from "../worldgen/world";
 import { partsRollPickIds, isInfantryBehavior, isAerial, isGroundVehicle, isWaterCraft, specOf } from "./roster";
-import { hullOf } from "./navigation";
+import { exitApproach, groundStepOk, hullOf } from "./navigation";
 import { navMode, NavGrid } from "./navGrid";
 import type { Point } from "../worldgen/design";
 
@@ -46,8 +46,20 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     const h = hullOf(specOf(kind)),
       mode = navMode(h.underwater ? "seabed" : "land", h.maxGrade);
     const region = grid.region(mode, grid.cellAt(from.x, from.y));
-    for (const id of ids) {
-      const p = point(id);
+    for (const [i, id] of ids.entries()) {
+      const goal = point(id);
+      const p = goal.exit ? exitApproach(goal) : goal;
+      if (goal.exit) {
+        if (i !== ids.length - 1 || !isGroundVehicle(kind)) throw Error("Invalid vehicle exit " + id);
+        const steps = Math.ceil(Math.hypot(goal.x - p.x, goal.y - p.y) / 8);
+        let x = p.x, y = p.y;
+        for (let j = 1; j <= steps; j++) {
+          const nx = p.x + (goal.x - p.x) * j / steps, ny = p.y + (goal.y - p.y) * j / steps;
+          if (!groundStepOk(world, x, y, nx, ny, undefined, h)) throw Error("Blocked exit " + id);
+          x = nx;
+          y = ny;
+        }
+      }
       dry(id, p);
       if (region < 0 || grid.region(mode, grid.cellAt(p.x, p.y)) !== region) throw Error("No route to " + id);
     }

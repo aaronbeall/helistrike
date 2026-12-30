@@ -1,3 +1,4 @@
+import { exitApproach } from "../../../sim/navigation";
 import { brokenMounts } from "../../../sim/fortifiedHull";
 import { FieldTeam } from "./fieldTeam";
 import { CampaignHud } from "../hud/campaignHud";
@@ -115,6 +116,8 @@ export class DesignedMission {
 
   private order(u: Unit, route: string[], speed?: number): void {
     const path = route.map((id) => this.layout.points[id]!);
+    const end = path[path.length - 1]!;
+    if (end.exit) path.splice(path.length - 1, 0, exitApproach(end));
     u.orders = { path, index: 0, speed };
     u.angle = Math.atan2(path[0]!.y - u.y, path[0]!.x - u.x);
   }
