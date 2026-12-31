@@ -44,6 +44,7 @@ const SRC = {
  * Unit / building / gun parts that used to live in sparse sheets — one PNG per key.
  */
 const UNIT_PART_ART: readonly { key: string; size: number; hulk?: boolean; alpha?: boolean }[] = [
+  { key: "enemy_tanker", alpha: true, size: 70 },
   { key: "enemy_apc", alpha: true, size: 72 },
   { key: "enemy_apc_hulk", alpha: true, size: 72, hulk: true },
   { key: "enemy_destroyer", alpha: true, size: 188 },
@@ -846,7 +847,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
   putGrid(textures, "src_enemy_vehicles", 3, 2, [
     ["enemy_pickup", 58],
     ["enemy_truck", 68],
-    ["enemy_tanker", 70],
+    ["", 0],
     ["enemy_lav", 56],
     ["enemy_sam", 68],
     ["enemy_ptboat", 50],

@@ -45,7 +45,7 @@ export type Objective = {
   handoff?: number;
 } & (
   | { type: "destroy"; group: string; also?: string[] }
-  | { type: "intercept"; group: string }
+  | { type: "intercept"; group: string; pickup?: { vehicle: string; approach: string[]; escape: string[]; speed: number; boarded?: string; stranded?: string } }
   | { type: "clear"; at: string; radius: number | "map"; seconds?: never; maxAgl?: never }
   | { type: "hold" | "land" | "enter"; at: string; radius: number; seconds?: number; maxAgl?: number }
 );
@@ -67,7 +67,9 @@ export type Trigger = {
 export interface Design {
   commander?: boolean;
   groves?: string[];
+  towns?: string[];
   roads?: string[][];
+  roadClearance?: number;
   runways?: { at: string; angle: number; width: number; length: number; apron?: number }[];
   powerLines?: string[][];
   airbase?: { guards: string[]; buildingClearance?: number };
@@ -181,6 +183,37 @@ export function layOut(
   }
   if (Object.hasOwn(plan.anchors, "spawn")) throw Error("The generated spawn anchor is reserved");
   for (const id of Object.keys(plan.anchors)) resolve(id);
+  // Keep procedural buildings out of scripted vehicle lanes, including their turning room.
+  const lane = plan.roadClearance;
+  if (lane) for (const road of plan.roads ?? []) {
+    for (let i = 1; i < road.length; i++) {
+      const a = resolve(road[i - 1]!), b = resolve(road[i]!);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      // Grade the final stretch where outbound vehicles steer straight to the border.
+      if (b.exit) {
+        const cell = (v: number) => Math.max(0, Math.min(TEX - 1, Math.floor(v / SCALE)));
+        const start = cell(a.y) * TEX + cell(a.x), end = cell(b.y) * TEX + cell(b.x);
+        const x1 = cell(Math.max(a.x, b.x) + lane), y1 = cell(Math.max(a.y, b.y) + lane);
+        for (let y = cell(Math.min(a.y, b.y) - lane); y <= y1; y++)
+          for (let x = cell(Math.min(a.x, b.x) - lane); x <= x1; x++) {
+            const j = y * TEX + x;
+            const px = x * SCALE - a.x, py = y * SCALE - a.y;
+            const t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+            const blend = Math.min(1, 2 * (1 - Math.hypot(px - t * dx, py - t * dy) / lane));
+            if (blend <= 0 || water[j]! >= 0) continue;
+            height[j] += (height[start]! * (1 - t) + height[end]! * t - height[j]!) * blend;
+            raw[j] += (raw[start]! * (1 - t) + raw[end]! * t - raw[j]!) * blend;
+          }
+      }
+      for (const site of settlements) {
+        if (site.kind === "bridge") continue;
+        site.parts = site.parts.filter(p => {
+          const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+          return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy) > lane + Math.hypot(p.w, p.l) / 2;
+        });
+      }
+    }
+  }
   const pad = resolve(plan.start);
   const clearance = plan.airbase?.buildingClearance;
   if (clearance) for (const s of settlements) {

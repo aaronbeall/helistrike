@@ -26,7 +26,7 @@ function sortie(
   bonus?: Design["bonus"],
   water: string[] = [],
   protectCivilians = false,
-  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "groves" | "runways">
+  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "roadClearance" | "towns" | "groves" | "runways">
 ): TestMap {
   const stamps = Object.keys(anchors)
     .filter((at) => !water.includes(at))
@@ -258,8 +258,14 @@ export const GREEN_LINE = [
       pad: { x: 650, y: 650 },
       listen: { x: 1200, y: 4450 },
       east: { x: 4475, y: 3900 },
-      truck: { x: 4100, y: 3140 },
-      post: { x: 4775, y: 1100 },
+      truck: { x: 4380, y: 350 },
+      junction: { x: 4200, y: 730 },
+      turn: { x: 4280, y: 980 },
+      rendezvous: { x: 4775, y: 980 },
+      post: { x: 4775, y: 1080 },
+      border: { x: WORLD, y: 980, exit: true },
+      westSam: { x: 1050, y: 2470 },
+      eastSam: { x: 4640, y: 2850 },
       guards: { x: 4300, y: 850 },
       flak: { x: 3600, y: 1025 },
       shore: { x: 2600, y: 3000 },
@@ -271,6 +277,8 @@ export const GREEN_LINE = [
     [
       unit("truck", "truck"),
       unit("post", "officer"),
+      unit("westSam", "sam"),
+      unit("eastSam", "sam"),
       squad("guards"),
       unit("flak", "pickup"),
       unit("shore", "boat", { mount: "cannon" }),
@@ -281,15 +289,21 @@ export const GREEN_LINE = [
     [
       land("listen", "WEST SCOUT", undefined, 1),
       land("east", "EAST SCOUT", "listen", 1),
-      { ...strike("post", "OFFICER", "east"), limit: 75 },
+      {
+        type: "intercept", group: "post", id: "post", label: "FIELD OFFICER", after: "east",
+        pickup: {
+          vehicle: "truck", approach: ["junction", "turn", "rendezvous"], escape: ["border"], speed: 32,
+          boarded: "Officer aboard! Stop that truck before it reaches the eastern border.",
+          stranded: "His ride is gone. Find the officer under the trees east of the bridge with thermals [T].",
+        },
+      },
       { ...land("exfil", "MEET COURIER", "post"), handoff: 2 },
       home("exfil"),
     ],
     [
       opening("Two scouts are hiding under the trees. Use thermals [T] to spot the first on the west bank. Set down low [Shift] beside him."),
       done("listen", "One aboard. Skirt the patrol boat and pick up his partner in the eastern woods."),
-      done("east", "Their officer bolts in 75 seconds. Check the trees to the north with thermals [T]. His truck carries the manifest."),
-      approach("post", "Look for a single heat signature under the canopy. Line up your nose for a short burst."),
+      done("east", "A truck just left the northern town. Cut it off at the bridge or kill the officer before he reaches the eastern border."),
       {
         ...done("post", "Two scout helicopters inbound. Get our scouts to the truck west of the ridge.", "hunter"),
         craftRadio: {
@@ -301,7 +315,12 @@ export const GREEN_LINE = [
     first("truck", "post", "TRUCK BEFORE OFFICER"),
     ["shore"],
     false,
-    { groves: ["listen", "east", "truck", "post", "picket"] }
+    {
+      groves: ["listen", "east", "post", "picket"],
+      towns: ["truck"],
+      roadClearance: 73,
+      roads: [["truck", "junction", "turn", "rendezvous", "border"]],
+    }
   ),
   sortie(
     "s1m3",

@@ -62,6 +62,10 @@ export function previewData(world) {
       if (g.route) line([g.at, ...g.route], "route");
     }
     for (const o of plan.objectives) {
+      if (o.pickup) {
+        const truck = plan.groups.find(g => g.id === o.pickup.vehicle);
+        line([truck.at, ...o.pickup.approach, ...o.pickup.escape], "route");
+      }
       if (o.board) add(points[o.at], "ally", o.board + " waiting to board");
       if (o.handoff) add(points[o.at], "ally", "courier truck");
     }

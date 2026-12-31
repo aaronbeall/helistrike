@@ -51,9 +51,9 @@ Wildlands is playable. Scorched Earth schedules the remaining existing enemies. 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
 | 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, explosive fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
-| 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, marked officer, cannon boats, lookout |
+| 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, RPG teams, marked officer, cannon boats, lookout |
 | 3 | Bridge Out | Blackwater Delta | Stop both convoys, destroy four FOBs, the lookout, AA tower and ammo dump | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Returning scout helicopters cover the convoys |
-| 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | RPG teams and tents near the rescue sites |
+| 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | Tents near the rescue sites |
 | 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers, troop-deploying APCs and close-range flak cannons |
 | 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Wildlands paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
 | 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the destroyer and dreadnought | Any | Viper · Sector 2 | Destroyer, offshore launch platform and battleship with four fixed guns |

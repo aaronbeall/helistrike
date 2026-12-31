@@ -243,7 +243,7 @@ export class Destruction {
       else if (sp.water) this.s.hostCraft.emitMistShock(u.x, u.y, Phaser.Math.Linear(0.7, 1.3, boom));
       if (sp.deathFx === "sparks" || zap) this.s.fx.electricShort(u.x, u.y, u.z + heightOf(u.kind) * 0.9, u.angle, (sp.box?.halfL ?? radius(u.kind)) * 0.85);
       if (sp.deathFx === "inferno") {
-        this.s.fx.infernoChain(u.x, u.y, hz, bodyR * 0.7);
+        if (!sp.volatile) this.s.fx.infernoChain(u.x, u.y, hz, bodyR * 0.7);
         this.s.postFx.pulseBarrel(0.7);
       }
       // Smoke puffs from a few footprint points, not only the center.
@@ -265,7 +265,7 @@ export class Destruction {
       // Buildings/vehicles: splash at ~3× body radius (FX blast can be larger); aircraft splash on impact instead.
       if (sp.volatile) {
         // Defer even a direct hit so a fuel chain never recurses through the damage loop.
-        this.magazines.push({ source: u, delay: 0.12, salvo: 0 });
+        this.magazines.push({ source: u, delay: sp.deathFx === "inferno" ? 0.06 : 0.12, salvo: 0 });
       } else if (!skipSplash && !sp.organic && !sp.aerial) {
         if (mech) {
           const inferno = sp.deathFx === "inferno";
@@ -1092,19 +1092,23 @@ export class Destruction {
     let budget = 4;
     for (let i = this.magazines.length - 1; i >= 0; i--) {
       const event = this.magazines[i]!;
-      if ((event.delay -= dt) > 0 || !budget) continue;
+      const spec = specOf(event.source.kind);
+      const fuel = spec.deathFx === "inferno";
+      // Limit fuel burst spacing during slow motion, keeping shock travel in simulation time.
+      const elapsed = fuel ? Math.max(dt, this.s.frameWallDt * 0.6) : dt;
+      if ((event.delay -= elapsed) > 0 || !budget) continue;
       budget--;
       const u = event.source;
-      const load = specOf(u.kind).volatile!;
+      const load = spec.volatile!;
       const salvo = event.salvo++;
-      const angle = u.angle + salvo * 2.4;
-      const offset = salvo ? 42 + (salvo % 3) * 27 : 0;
+      const angle = u.angle + (fuel ? salvo * 2 * Math.PI / (load.cookoff || 1) : salvo * 2.4);
+      const offset = !salvo ? 0 : fuel ? load.radius * 0.52 : 42 + (salvo % 3) * 27;
       const x = u.x + Math.cos(angle) * offset, y = u.y + Math.sin(angle) * offset;
       const z = groundZ(this.s.world, x, y) + 6;
       const r = load.radius * (salvo ? 0.65 : 1);
       this.s.fx.heFireBurst(x, y, z, 0, 0, 1, r * 0.72, true, 1, 0.8, 1);
       this.s.projectiles.applyBlastDamage(x, y, z, r, load.damage * (salvo ? 0.65 : 1), undefined, 0, 0, 1, true);
-      if (salvo < (load.cookoff ?? 0)) event.delay = 0.28 + (salvo % 3) * 0.09;
+      if (salvo < (load.cookoff ?? 0)) event.delay = fuel ? 0.1 : 0.28 + (salvo % 3) * 0.09;
       else {
         this.magazines[i] = this.magazines[this.magazines.length - 1]!;
         this.magazines.pop();

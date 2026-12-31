@@ -31,6 +31,7 @@ export class DesignedMission {
   private port?: Point;
   private captureId = "";
   private lastStrike?: Unit;
+  private pickups = new Map<string, { vehicle: Unit; passenger: Unit; phase: "parked" | "approach" | "boarding" | "escape" | "stranded" }>();
   private elapsed = 0;
   private radioTime = 0;
   private radioUntil = 0;
@@ -74,6 +75,13 @@ export class DesignedMission {
     });
     for (const g of layout.plan.groups) {
       if (!g.reserve && g.route?.length) for (const u of this.groups.get(g.id)!) this.order(u, g.route, g.speed);
+    }
+    for (const o of layout.plan.objectives) {
+      if (o.type !== "intercept" || !o.pickup) continue;
+      const vehicle = this.live(o.pickup.vehicle)!;
+      const passenger = this.live(o.group)!;
+      vehicle.scriptHold = passenger.scriptHold = true;
+      this.pickups.set(o.id, { vehicle, passenger, phase: "parked" });
     }
     const bonus = layout.plan.bonus;
     if (bonus) {
@@ -235,6 +243,52 @@ export class DesignedMission {
     return false;
   }
 
+  /** Dispatch on activation, then let the original target ride as pinned crew. */
+  private pickup(o: Extract<Objective, { type: "intercept" }>): boolean {
+    const trip = o.pickup!;
+    const state = this.pickups.get(o.id)!;
+    const { vehicle, passenger } = state;
+    if (passenger.dead) {
+      vehicle.scriptHold = false;
+      vehicle.orders = undefined;
+      return true;
+    }
+    if (vehicle.dead) {
+      if (state.phase !== "stranded") {
+        state.phase = "stranded";
+        passenger.orders = undefined;
+        passenger.scriptHold = true;
+        if (trip.stranded) this.say(trip.stranded, true);
+      }
+      return false;
+    }
+    if (state.phase === "parked") {
+      vehicle.scriptHold = false;
+      this.order(vehicle, trip.approach, trip.speed);
+      state.phase = "approach";
+    } else if (state.phase === "boarding") {
+      // Board within the vehicle avoidance buffer.
+      if (near(passenger, vehicle, 65)) {
+        passenger.orders = undefined;
+        passenger.pinId = vehicle.id;
+        passenger.scriptHold = true;
+        vehicle.scriptHold = false;
+        this.order(vehicle, trip.escape, trip.speed);
+        state.phase = "escape";
+        if (trip.boarded) this.say(trip.boarded, true);
+      }
+    } else if (vehicle.orders && vehicle.orders.index === vehicle.orders.path.length) {
+      if (state.phase === "escape") this.s.flow.end(false, o.label + " ESCAPED");
+      else {
+        vehicle.scriptHold = true;
+        passenger.scriptHold = false;
+        passenger.orders = { boarding: true, path: [{ x: vehicle.x, y: vehicle.y }], index: 0, speed: 48 };
+        state.phase = "boarding";
+      }
+    }
+    return false;
+  }
+
   private objective(o: Objective, i: number, dt: number): boolean {
     const s = this.s,
       p = this.progress[i]!;
@@ -243,6 +297,7 @@ export class DesignedMission {
       s.flow.end(false, o.label + " · TIME EXPIRED");
       return false;
     }
+    if (o.type === "intercept" && o.pickup) return this.pickup(o);
     if ("group" in o) {
       const units = this.groups.get(o.group);
       if (o.type === "intercept" && units)

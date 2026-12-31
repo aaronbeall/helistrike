@@ -114,7 +114,7 @@ assert.throws(() => campaignEnemies("s1m7").check("lav_aa"), /unavailable/);
 assert.throws(() => campaignEnemies("s1m5").check("boat", "sam"), /unavailable/);
 assert.throws(() => campaignEnemies("s1m2").check("tower", "aa"), /unavailable/);
 assert.deepEqual(campaignEnemies("s1m1").crew.map(([k]) => k), ["soldier"]);
-assert.deepEqual(campaignEnemies("s1m2").crew.map(([k]) => k), ["soldier", "gunner"]);
+assert.deepEqual(campaignEnemies("s1m2").crew.map(([k]) => k).sort(), ["gunner", "rpg", "soldier"]);
 assert.deepEqual(campaignEnemies("s3m7").crew, TROOP_WEIGHTS);
 for (const kind of ["boat", "tower"])
   assert.deepEqual(campaignEnemies("s1m7").guns[kind].map(([k]) => k), partsRollPickIds(kind));
@@ -128,6 +128,14 @@ for (const chapter of CHAPTERS.slice(0, 7)) {
   for (const o of plan.objectives) {
     passengers += (o.board ?? 0) - (o.handoff ?? 0);
     assert(passengers >= 0, chapter.title + " drops passengers before pickup");
+  }
+  if (chapter.id === "s1m2") {
+    const officer = plan.objectives.find(o => o.id === "post");
+    assert.equal(officer.type, "intercept");
+    assert.equal(officer.limit, undefined);
+    assert.equal(officer.pickup.vehicle, "truck");
+    assert.equal(plan.objectives.find(o => o.id === "exfil").after, officer.id);
+    assert.deepEqual(chapter.sortie.steps.slice(1, 3), [["post"], ["exfil"]]);
   }
   assert.equal(chapter.sortie.steps.length, chapter.sortie.objectives.length);
   assert.deepEqual(new Set(chapter.sortie.steps.flat()), new Set(plan.objectives.map((o) => o.id)));

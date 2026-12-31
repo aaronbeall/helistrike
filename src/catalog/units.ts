@@ -229,7 +229,7 @@ const ENEMY_UNITS = {
     rotors: []
   },
   fuel_tank: roundBuilding("fuel_tank", "FUEL TANK", 75, 32, 32, {
-    ...MILITARY, deathFx: "inferno", volatile: { radius: 164, damage: 345 },
+    ...MILITARY, deathFx: "inferno", volatile: { radius: 164, damage: 345, cookoff: 3 },
   }),
   ammo_depot: building("ammo_depot", "AMMO DEPOT", 160, 42, 55, 29, {
     ...MILITARY, volatile: { radius: 118, damage: 210, cookoff: 5 },
@@ -250,14 +250,13 @@ const ENEMY_UNITS = {
     weapon: WPN.mg, guns: [gun("enemy_ptboat_gun", 0.74, { x: 0.5, y: 0.32 })], rotors: [],
   },
   tanker: {
-    deathFx: "inferno", volatile: { radius: 126, damage: 215 },
+    deathFx: "inferno", volatile: { radius: 126, damage: 215, cookoff: 2 },
     label: "TANKER",
     health: 112,
     radius: 22,
     box: { halfW: 13, halfL: 33 },
     height: 16,
     texture: "enemy_tanker",
-    camo: "theater",
     hulk: "enemy_tanker_hulk",
     debris: "mech",
     rotOff: Math.PI / 2,

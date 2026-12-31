@@ -92,6 +92,7 @@ export interface RoadNode {
 }
 
 export interface Road {
+  bankClearance?: number;
   /** Ordered world-space path (objectives + intermediate waypoints). */
   nodes: RoadNode[];
   width: number;
@@ -954,6 +955,12 @@ export function generateWorld(
   let { spawnX, spawnY } = findSpawn(height, biome, rng, field.spawnX, field.spawnY);
   const { hv, spawns } = profile.design ? { hv: [] as HvSpec[], spawns: [] as Spawn[] } : placeForces(height, biome, rng, spawnX, spawnY, profile, field.keep);
   const settlements = placeSettlements({
+    townSites: profile.design?.towns?.map(id => {
+      const site = profile.design!.anchors[id];
+      if (!site || !("x" in site) || Math.min(site.x, site.y, WORLD-site.x, WORLD-site.y) < 250 ||
+          water[Math.round(site.y / SCALE) * TEX + Math.round(site.x / SCALE)]! >= 0) throw Error("Invalid town site " + id);
+      return site;
+    }),
     tex: TEX,
     scale: SCALE,
     height,
@@ -1002,7 +1009,7 @@ export function generateWorld(
         nodes.push({ x, y, water: waterAtTex(biome, x / SCALE, y / SCALE) });
       }
     }
-    roads.push({ nodes, width: 18, paved: true, fromHv: route[0]!, toHv: route[route.length - 1]! });
+    roads.push({ nodes, width: 18, paved: true, bankClearance: layout.plan.roadClearance, fromHv: route[0]!, toHv: route[route.length - 1]! });
   }
   roads.push(...townStreets(settlements, water));
   const bridges = placeBridges(prior ? roads.slice(prior) : roads, height, water);
@@ -3234,14 +3241,17 @@ function placeBridges(roads: Road[], height: Float32Array, water: Float32Array):
       const zb = topZ(b.x, b.y);
       // End to end at exactly one segment length, centred on the crossing (the ends run onto the banks).
       // Carry paved approaches past steep banks onto level ground.
-      const count = Math.max(1, Math.ceil(len / segL)) + (road.paved && len > 3 * segL ? 2 : 0);
+      const count = Math.max(1, Math.ceil((len + 2 * (road.bankClearance ?? 0)) / segL)) + (road.paved && len > 3 * segL ? 2 : 0);
+      const extra = (count * segL - len) / (2 * len);
+      const dx = (b.x - a.x) * extra, dy = (b.y - a.y) * extra;
+      const approach = road.bankClearance ? Math.max(topZ(a.x - dx, a.y - dy), topZ(b.x + dx, b.y + dy)) : -Infinity;
       const parts: Structure[] = [];
       for (let k = 0; k < count; k++) {
         const t = 0.5 + ((k + 0.5 - count / 2) * segL) / len;
         const x = a.x + (b.x - a.x) * t;
         const y = a.y + (b.y - a.y) * t;
         const tz = Math.min(1, Math.max(0, t));
-        const deck = Math.max(za + (zb - za) * tz, topZ(x, y) + BRIDGE_CLEAR);
+        const deck = Math.max(approach, za + (zb - za) * tz, topZ(x, y) + BRIDGE_CLEAR);
         parts.push({ kind, x, y, rot, w: box.halfW * 2, l: segL, z: deck - spec.height });
       }
       out.push({ kind: "bridge", x: a.x, y: a.y, parts });
@@ -3956,7 +3966,7 @@ function pickGarrison(rng: Rng, mix: WorldGenProfile["forceMix"] = "mixed"): Uni
   if (r < 0.26) return "sam";
   if (r < 0.34) return "pickup";
   if (r < 0.4) return "motorcycle";
-  if (r < 0.46) return "truck";
+  if (r < 0.49) return "truck";
   if (r < 0.5) return "tanker";
   if (r < 0.54) return "tower";
   if (r < 0.58) return "lookout";
@@ -3985,7 +3995,7 @@ function pickPatrol(rng: Rng, mix: WorldGenProfile["forceMix"] = "mixed"): UnitK
   if (r < 0.26) return "lav_aa";
   if (r < 0.32) return "pickup";
   if (r < 0.4) return "motorcycle";
-  if (r < 0.46) return "truck";
+  if (r < 0.49) return "truck";
   if (r < 0.5) return "tanker";
   if (r < 0.56) return pickAir(rng);
   if (r < 0.8) return pickTroop(() => rng.next());

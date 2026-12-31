@@ -2,7 +2,7 @@ import type { Group, Point } from "../worldgen/design";
 import { Rng } from "../util/rng";
 
 // Approach roads, fire support positions and offshore patrols, in flight order.
-type Detachment = "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
+type Detachment = "rockets" | "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
 type Site = [number, number, Detachment, number];
 const sites: Record<string, Site[]> = {
   s1m1: [
@@ -22,21 +22,23 @@ const sites: Record<string, Site[]> = {
   ],
   s1m2: [
     [270, 1560, "rifles", 3],
-    [1290, 3400, "motor", 4.9],
+    [1290, 3400, "rockets", 4.9],
     [990, 3610, "rifles", 0.5],
-    [2020, 4590, "convoy", 2.4],
-    [3440, 4230, "convoy", 4.3],
+    [2020, 4590, "rifles", 2.4],
+    [3400, 4370, "rifles", 4.3],
     [4840, 4270, "rifles", 6.2],
-    [4580, 3470, "armor", 1.8],
+    [4580, 3470, "rockets", 1.8],
     [4260, 2670, "rifles", 3.7],
     [5120, 1600, "pickup", 5.6],
-    [3660, 1280, "convoy", 1.2],
+    [3660, 1280, "rockets", 1.2],
     [2850, 1130, "motor", 3.1],
     [1440, 1130, "rifles", 4.9],
     [2010, 1850, "pickup", 0.6],
     [2650, 3450, "boat", 2.4],
+    [1680, 4700, "rifles", 1.4],
+    [4710, 1900, "rifles", 4.8],
     [4060, 2350, "rifles", 4.3],
-    [1320, 5350, "armor", 6.2],
+    [1320, 5350, "rockets", 6.2],
   ],
   s1m3: [
     [4830, 1180, "patrol", 6],
@@ -142,11 +144,13 @@ const sites: Record<string, Site[]> = {
 };
 
 export function addGarrisons(id: string, anchors: Record<string, Point>, groups: Group[]): void {
+  // Keep the tutorial tanker unique. Later convoys share one fuel delivery per map.
+  let fuel = id !== "s1m1";
   for (const [i, [x, y, role, angle]] of sites[id]!.entries()) {
     const name = role + "-" + (i + 1);
     const rng = new Rng(x * 65537 + y);
     const place = (kind: Group["kind"], along: number, across: number, count = 1, scaleGuards = false) => {
-      const at = name + "-" + kind;
+      const at = name + "-" + kind + (anchors[name + "-" + kind] ? "-rear" : "");
       const offset = along !== 0 || across !== 0;
       if (offset) {
         along *= rng.range(1.14, 1.48);
@@ -166,7 +170,8 @@ export function addGarrisons(id: string, anchors: Record<string, Point>, groups:
     };
     switch (role) {
       case "motor":
-        place("tanker", -40, -23);
+        place(fuel ? "tanker" : "truck", -40, -23);
+        fuel = false;
         place("truck", 22, -23);
         if (id !== "s1m1") place("gunner", 12, 38);
         place("soldier", -28, 29, 2);
@@ -177,9 +182,12 @@ export function addGarrisons(id: string, anchors: Record<string, Point>, groups:
         if (role === "supply") place("soldier", 49, 0, 2);
         else place(role === "couriers" ? "motorcycle" : "pickup", 49, 0);
         place("truck", -10, 6);
-        place("tanker", -64, -6);
+        place(fuel ? "tanker" : "truck", -64, -6);
+        fuel = false;
         break;
+      case "rockets":
       case "rifles":
+        if (role === "rockets") place("rpg", -45, -24);
         place("soldier", 0, 0, 4, true);
         if (id !== "s1m1") place("gunner", 28, 44);
         break;

@@ -498,7 +498,8 @@ export interface Unit {
   launch?: { range: number; spool: number; elapsed: number; deck: number };
   deployed?: number;
   deployCd?: number;
-  orders?: { speed?: number; path: Point[]; index: number };
+  scriptHold?: boolean;
+  orders?: { speed?: number; boarding?: boolean; path: Point[]; index: number };
   id: number;
   kind: UnitKind;
   x: number;

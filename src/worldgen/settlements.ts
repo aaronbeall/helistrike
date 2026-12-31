@@ -90,6 +90,7 @@ export interface Settlement {
 
 /** What placement needs from the world (texel grid TEX × TEX; world = texel × scale). */
 export interface SettlementInput {
+  townSites?: { x: number; y: number }[];
   tex: number;
   scale: number;
   /** Final ground / bed height (writable: pads are levelled). */
@@ -162,6 +163,11 @@ export function placeSettlements(inp: SettlementInput): Settlement[] {
   const oilFields = wet && inp.density >= 0.5 ? 1 : 0;
   const taken: { x: number; y: number; r: number }[] = inp.avoid.map((p) => ({ x: p.x / inp.scale, y: p.y / inp.scale, r: KEEP_CLEAR }));
   const clear = (x: number, y: number, r: number) => taken.every((t) => Math.hypot(t.x - x, t.y - y) > t.r + r);
+  for (const site of inp.townSites ?? []) {
+    const town = buildTown(inp, site.x / inp.scale, site.y / inp.scale);
+    taken.push(town.zone);
+    out.push(town.settlement);
+  }
   for (let k = 0; k < airfields; k++) {
     const s = placeAirfield(inp, clear);
     if (s) taken.push(s.zone), out.push(s.settlement);
@@ -174,7 +180,7 @@ export function placeSettlements(inp: SettlementInput): Settlement[] {
     const s = placeDam(inp, clear);
     if (s) taken.push(s.zone), out.push(s.settlement);
   }
-  for (let k = 0; k < towns; k++) {
+  for (let k = inp.townSites?.length ?? 0; k < towns; k++) {
     const s = placeTown(inp, clear);
     if (s) taken.push(s.zone), out.push(s.settlement);
   }
@@ -463,7 +469,11 @@ function placeTown(inp: SettlementInput, clear: (x: number, y: number, r: number
     if (!best || score > best.score) best = { x, y, score };
   }
   if (!best) return null;
-  const { x, y } = best;
+  return buildTown(inp, best.x, best.y);
+}
+
+function buildTown(inp: SettlementInput, x: number, y: number): Placed {
+  const { rng, tex, buildable } = inp;
   const a = rng.range(0, Math.PI);
   const c = Math.cos(a);
   const s = Math.sin(a);

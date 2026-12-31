@@ -128,7 +128,18 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
           if (group(id).reserve && !plan.triggers.some((t) => t.spawn === id)) throw Error("Unscheduled target " + id);
         }
       }
-      if (o.type === "intercept" && !g.route?.length) throw Error("Intercept requires a route");
+      if (o.type === "intercept" && o.pickup) {
+        const { vehicle, approach, escape, speed } = o.pickup;
+        const v = group(vehicle);
+        if (!isInfantryBehavior(specOf(g.kind).behavior) || !isGroundVehicle(v.kind) ||
+            [g, v].some(gr => gr.reserve || gr.route || gr.scaleGuards || (gr.count ?? 1) !== 1))
+          throw Error("Pickup requires a single passenger and idle vehicle");
+        if (!approach.length || approach.some(id => point(id).exit) || !escape.length ||
+            !point(escape[escape.length - 1]!).exit || !(speed > 0)) throw Error("Pickup needs a rendezvous and map exit");
+        const meet = point(approach[approach.length - 1]!);
+        if (Math.hypot(meet.x - point(g.at).x, meet.y - point(g.at).y) > 120) throw Error("Passenger too far from pickup");
+        route(v.kind, point(v.at), [...approach, ...escape]);
+      } else if (o.type === "intercept" && !g.route?.length) throw Error("Intercept requires a route");
       if (g.reserve && !plan.triggers.some((t) => t.spawn === g.id)) throw Error("Unscheduled target " + g.id);
     } else {
       point(o.at);

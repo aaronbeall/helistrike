@@ -880,6 +880,17 @@ export class UnitSim {
     const prevTurrets = PREV_TURRETS;
     if (u.dead || isNeutral(u.kind)) return;
     u.paintT = undefined;
+    if (u.scriptHold) {
+      u.vx = u.vy = 0;
+      const carrier = u.pinId == null ? undefined : this.unitById(u.pinId);
+      if (carrier) {
+        u.x = carrier.x;
+        u.y = carrier.y;
+        u.z = carrier.z + heightOf(carrier.kind);
+        u.angle = carrier.angle;
+      }
+      return;
+    }
     const prevAngle = u.angle;
     const prevTurret = u.turret;
     prevTurrets.length = u.turrets.length;
@@ -1038,7 +1049,7 @@ export class UnitSim {
           u.reacting = false;
         }
         const orders = u.orders;
-        const waypoint = !wounded && orders?.path[orders.index];
+        const waypoint = (!wounded || orders?.boarding) && orders?.path[orders.index];
         const fleeing = !waypoint && !downed && u.aiMood === "flee";
         const kiting = canShoot && !downed && u.aiMood === "kite" && dist < reactR && dist > 36;
         if (downed) {

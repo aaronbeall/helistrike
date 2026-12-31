@@ -95,10 +95,10 @@ export const CHAPTERS: Chapter[] = [
       intended: GREEN_LINE[1]!.craft,
       briefing: [
         "Two scouts have a fix on an enemy officer. Pick them up under the pines on opposite sides of the lake.",
-        "You have 75 seconds after the second pickup to kill him. Deliver both scouts to our courier truck.",
+        "His truck will cross the bridge from the northern town. Kill the officer before he escapes east, then deliver both scouts to our courier.",
       ],
-      steps: [["listen", "east"], ["post", "exfil"], ["pad"]],
-      objectives: ["Pick up both scouts in the woods", "Kill the officer and deliver the scouts", "Return to base"],
+      steps: [["listen", "east"], ["post"], ["exfil"], ["pad"]],
+      objectives: ["Pick up both scouts in the woods", "Kill the field officer", "Hand off both scouts to the courier", "Return to base"],
       bonus: "Hit the truck before the officer",
       intel: "Use thermals [T] to find people and trucks under the trees. Descend [Shift] so the scouts can climb aboard.",
       next: "We have the convoy route. Two convoys are about to slip through the delta.",

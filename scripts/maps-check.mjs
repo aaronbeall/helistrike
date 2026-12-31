@@ -125,6 +125,7 @@ for (const map of DESIGNED_MAPS) {
     checkSquads(world);
     const pool = campaignEnemies(world.layout.plan.chapter);
     if (pool) {
+      if (world.spawns.filter(p => p.kind === "tanker").length > 1) throw Error("Too many campaign tankers");
       for (const p of world.spawns) pool.check(p.kind, p.mount);
       for (const u of makeSettlementUnits(world)) pool.check(u.kind);
     }
@@ -179,7 +180,11 @@ for (const map of DESIGNED_MAPS) {
       }
     }
     if (map.id === "s1m2") {
-      for (const id of ["listen", "east", "post", "truck"]) {
+      const route = world.roads.find(r => r.fromHv === "truck" && r.toHv === "border");
+      if (!route?.nodes.some(n => n.water)) throw Error("Officer route needs a river crossing");
+      if (world.spawns.some(p => p.kind === "tank") || world.spawns.filter(p => p.kind === "sam").length !== 2 ||
+          !world.spawns.some(p => p.kind === "rpg")) throw Error("Check Little Bird opposition");
+      for (const id of ["listen", "east", "post"]) {
         const p = world.layout.points[id];
         const trees = world.trees.filter(t => Math.hypot(t.x - p.x, t.y - p.y) < 60);
         if (trees.length < 12) throw Error("Insufficient cover at " + id);
