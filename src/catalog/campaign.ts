@@ -9,7 +9,7 @@ export const DIFFICULTIES = {
     seeker: 0.75,
     armor: 0.8,
     guards: 2,
-    hint: "Lighter patrols and slower missile tracking. Learn the valley.",
+    hint: "For new pilots learning the ropes.",
   },
   regular: {
     name: "Regular",
@@ -17,7 +17,7 @@ export const DIFFICULTIES = {
     seeker: 1,
     armor: 1,
     guards: 4,
-    hint: "Standard defenses. Use terrain and flares to break a lock.",
+    hint: "The intended HeliStrike experience.",
   },
   veteran: {
     name: "Veteran",
@@ -25,7 +25,7 @@ export const DIFFICULTIES = {
     seeker: 1.12,
     armor: 1.15,
     guards: 5,
-    hint: "Reinforced positions and sharper tracking. Choose your entry.",
+    hint: "For experienced pilots looking for a challenge.",
   },
   elite: {
     name: "Elite",
@@ -33,13 +33,13 @@ export const DIFFICULTIES = {
     seeker: 1.25,
     armor: 1.3,
     guards: 6,
-    hint: "Heavy guards and fast seekers. Minimize exposed time.",
+    hint: "For pilots who have mastered every system.",
   },
 } as const;
 export type Difficulty = keyof typeof DIFFICULTIES;
 export const SECTORS = [
-  { name: "Green Line", terrain: "River to coast", boss: "Ironclad" },
-  { name: "Dust Belt", terrain: "Desert ranges", boss: "Crawler" },
+  { name: "Wildlands", terrain: "River to coast", boss: "Ironclad" },
+  { name: "Scorched Earth", terrain: "Desert ranges", boss: "Crawler" },
   { name: "Black Sun", terrain: "Volcanic frontier", boss: "The Warden" },
 ];
 export interface Chapter {
@@ -50,7 +50,6 @@ export interface Chapter {
   sortie?: {
     map: TestMap;
     intended: CraftKind;
-    par: number;
     briefing: string[];
     objectives: string[];
     steps: string[][];
@@ -69,7 +68,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[0]!,
       intended: GREEN_LINE[0]!.craft,
-      par: 125,
       briefing: [
         "Two medical helicopters are waiting upriver. Missile crews have the crossing covered. You’re going in first.",
         "The river ravine west of the tanks offers cover. If you cut power at the gold star before hitting the dish, their tanks won’t get the call.",
@@ -95,7 +93,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[1]!,
       intended: GREEN_LINE[1]!.craft,
-      par: 140,
       briefing: [
         "Two scouts have a fix on an enemy officer. Pick them up under the pines on opposite sides of the lake.",
         "You have 75 seconds after the second pickup to kill him. Deliver both scouts to our courier truck.",
@@ -115,7 +112,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[2]!,
       intended: GREEN_LINE[2]!.craft,
-      par: 270,
       briefing: [
         "Enemy couriers are waiting for a gap in radar coverage. Knock out the dish to draw them onto the north bridge.",
         "Scouts cover both convoys. Stop the pickups and armored cars, then hit the four bases, lookout, AA tower and ammo dump. Fuel tanks beside the dump can set it off.",
@@ -135,7 +131,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[3]!,
       intended: GREEN_LINE[3]!.craft,
-      par: 210,
       briefing: [
         "A radar dish and a SAM tower sit on each mesa overlooking the wash. Destroy all four targets before the crews can leave cover.",
         "Two pilots are waiting in the southwest canyon. Three medics crossed the wash on foot. Pick up both teams and bring them home.",
@@ -155,7 +150,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[4]!,
       intended: GREEN_LINE[4]!.craft,
-      par: 190,
       briefing: [
         "The port is our only way to supply the islands. Your Chinook carries two armed Humvees.",
         "An APC will race to block the road when you deploy. Stop it before troops spill out. Hit the flak gun from range, escort a truck to the docks and cut off reinforcements.",
@@ -174,7 +168,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[5]!,
       intended: GREEN_LINE[5]!.craft,
-      par: 155,
       briefing: [
         "Two islands choke the supply route. Start at the west outpost and circle the eastern ridge.",
         "On the southeast island, hit the helipad before the scout scrambles. Destroy both parked bombers, the hangar and the control tower before pushing north.",
@@ -194,7 +187,6 @@ export const CHAPTERS: Chapter[] = [
     sortie: {
       map: GREEN_LINE[6]!,
       intended: GREEN_LINE[6]!.craft,
-      par: 185,
       briefing: [
         "The dreadnought is directing fire from beyond the headland. Cut its shore network and sink the escort destroyer to force it into the bay.",
         "Each destroyed turret takes a weapon offline. Strip all four mounts, then finish the exposed engine.",
@@ -203,7 +195,7 @@ export const CHAPTERS: Chapter[] = [
       objectives: ["Hit shore sites and sink the destroyer", "Disable four turrets", "Destroy the engine core"],
       bonus: "Hit the lookout before the radar",
       intel: "Save heavy weapons for the ship. Use the coast to break contact between passes.",
-      next: "Green Line secured. The Viper is yours. Our next operation is in the Dust Belt.",
+      next: "Wildlands secured. The Viper is yours. Next up, Operation Scorched Earth.",
     },
   },
   { id: "s2m1", title: "Sand Curtain", theater: "Desert Flats", reward: "warthog" },

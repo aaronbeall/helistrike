@@ -46,7 +46,7 @@ export class FlightChecklist {
     line(12, 9, feed.defense ? "BASE DEFENSE" : "[O] OBJECTIVES", GOLD);
     if (!feed.defense) {
       const right = line(12, 9, "", MUTED).setOrigin(1, 0).setX(WIDTH - 12);
-      if (feed.par != null) right.setText("PAR " + Math.floor(feed.par / 60) + ":" + String(feed.par % 60).padStart(2, "0"));
+      if (feed.difficulty) right.setText(feed.difficulty);
       else this.count = right;
     }
     let y = 30;
@@ -64,7 +64,8 @@ export class FlightChecklist {
     const holdY = s.scale.height * 0.72 + 48;
     this.ring = s.add.graphics({ x: w / 2, y: holdY }).setVisible(false);
     this.counter = s.add.text(w / 2, holdY, "HOLD", { fontFamily, fontSize: 12, color: WHITE }).setOrigin(0.5).setVisible(false);
-    const width = (feed.bonus ? 68 : 48) + this.rows.length * 21;
+    const extra = feed.difficulty ? 64 : 0;
+    const width = extra + (feed.bonus ? 68 : 48) + this.rows.length * 21;
     this.strip = s.add.container(w - width - 15, 51).setVisible(false);
     this.strip.add(s.add.rectangle(0, 0, width, 31, 0x0c110f, 0.91).setOrigin(0).setStrokeStyle(1, 0xb39b65, 0.55));
     const icon = (x: number, value: string, color: string, fontSize = 17) => {
@@ -74,7 +75,8 @@ export class FlightChecklist {
     };
     icon(20, "[O]", MUTED, 12);
     this.icons = this.rows.map((_, i) => icon(48 + i * 21, "◇", MUTED));
-    if (feed.bonus) this.star = icon(width - 17, "☆", GOLD);
+    if (feed.bonus) this.star = icon(width - extra - 17, "☆", GOLD);
+    if (feed.difficulty) icon(width - 37, feed.difficulty, MUTED, 12);
     this.alert = s.add.text(width, 35, "", {
       fontFamily, fontSize: 12, color: "#9fe7d8", backgroundColor: "#0c110f", padding: { x: 6, y: 3 },
     }).setOrigin(1, 0).setVisible(false);

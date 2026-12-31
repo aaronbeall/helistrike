@@ -6,7 +6,7 @@ import type { MissionScene } from "../../missionScene";
 export class ObjectiveFeed {
   readonly objectives: string[];
   readonly steps: string[][];
-  readonly par?: number;
+  readonly difficulty?: string;
   readonly bonus?: string;
   readonly defense: boolean;
   private readonly targets = new Map<string, Unit>();
@@ -16,8 +16,8 @@ export class ObjectiveFeed {
   constructor(private readonly s: MissionScene) {
     const plan = s.world.layout?.plan;
     const sortie = CHAPTERS.find(c => c.id === plan?.chapter)?.sortie;
+    this.difficulty = s.campaign?.tuning.name.toUpperCase();
     this.defense = !!plan?.defense;
-    this.par = sortie?.par;
     this.bonus = sortie?.bonus ?? (plan?.protectCivilians ? "Protect civilians" : plan?.bonus?.label);
     this.objectives = sortie?.objectives ?? s.world.hv.map(h => plan ? h.name : (h.kind === "officer" ? "Eliminate " : "Destroy ") + h.name);
     this.steps = sortie?.steps ?? s.world.hv.map(h => [h.id]);

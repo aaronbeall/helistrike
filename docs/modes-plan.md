@@ -1,6 +1,6 @@
 # Modes plan: Campaign, Rogue, Last Stand
 
-Design plan for the full game structure, building on `game-modes.md`. The campaign supports saved progression through all seven Green Line missions. Later missions remain planned. Crossroads and the [authored map tools](designed-maps.md) are playable. Wireframes for every screen are in [`modes-plan.html`](modes-plan.html) (open in a browser).
+Design plan for the full game structure, building on `game-modes.md`. The campaign supports saved progression through all seven Wildlands missions. Later missions remain planned. Crossroads and the [authored map tools](designed-maps.md) are playable. Wireframes for every screen are in [`modes-plan.html`](modes-plan.html) (open in a browser).
 
 | Mode | Shape | Progress |
 |---|---|---|
@@ -20,7 +20,7 @@ Answers to the open questions in `game-modes.md`.
 - **Loadouts:** a craft comes with its existing weapon presets (`catalog/weaponPresets`). No separate weapon unlocks in the campaign.
 - **Story delivery:** briefing card (portrait + 3–5 lines), event-triggered radio lines in mission, existing stingers, a debrief line that sets up the next mission. No cutscenes.
 - **Bosses:** one multi-part unit per sector (destructible sections, then a core), built from existing parts: pop-off turrets, hulk break-apart, battleship hulls.
-- **Replay and medals:** any finished mission is replayable with any craft unlocked so far. Three medals: complete, under par time, bonus objective. Medals unlock paint.
+- **Replay and medals:** any finished mission is replayable with any craft unlocked so far. Three medals: complete, Clean Sweep (100% kills), bonus objective. Medals unlock paint.
 - **Unlock tracks:** campaign unlocks and rogue research are separate and never carry into each other. Skirmish and Last Stand offer a starter set of 3 plus anything unlocked in either track.
 - **Difficulty:** chosen at the start of a campaign, run or Last Stand. The campaign can change it between missions (medals record it); a rogue run locks it; in Last Stand it sets the starting wave and growth rate.
 
@@ -32,8 +32,8 @@ You fly for Talon Wing, a small coalition strike unit. The Vanta Consortium, a p
 
 | Sector | Theaters | Starts with | Unlocks | Boss → reward |
 |---|---|---|---|---|
-| 1 · Green Line | River Run, Pine Lakes, Blackwater Delta, Red Rock Wash, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey | Ironclad (coastal dreadnought) → Viper, opens Sector 2 |
-| 2 · Dust Belt | Desert Flats, Golden Scar, Highland Siege | Viper + Sector 1 craft | Warthog, Lightning II, Gunship, Reaper, Stealth Hawk | Crawler (mobile launch platform) → Cyber Hawk, opens Sector 3 |
+| 1 · Wildlands | River Run, Pine Lakes, Blackwater Delta, Red Rock Wash, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey | Ironclad (coastal dreadnought) → Viper, opens Sector 2 |
+| 2 · Scorched Earth | Desert Flats, Golden Scar, Highland Siege | Viper + Sector 1 craft | Warthog, Lightning II, Gunship, Reaper, Stealth Hawk | Crawler (mobile launch platform) → Cyber Hawk, opens Sector 3 |
 | 3 · Black Sun | Blackwater Delta, Molten Peak, Xeno's Staircase | Cyber Hawk + 12 earlier craft | Murder Hornet, Wraith, Marauder, Leviathan | The Warden (alien construct) → Prometheus |
 
 **Epilogue, Flying Circus:** opens after the Warden; a biplane dogfight over River Run that unlocks Red Baron. That places all 19 playable craft. Craft and weapon names are working names pending the trademark-safe rename.
@@ -44,9 +44,9 @@ Each mission's objective shows off the craft unlocked just before it.
 
 [Enemy introductions](../src/catalog/campaignEnemies.ts) are cumulative by mission, including replays. Each sortie chooses a subset. Difficulty changes guard counts within that roster. Initial groups, reserves, settlement buildings, posted crews and random weapon mounts follow the same limits. The marked officer in Low and Fast is excluded from random crews. Fixed battleship turrets stay together.
 
-Green Line is playable. Dust Belt schedules the remaining existing enemies. Mechanics currently flee and have no repair ability. Black Sun's alien roster and the proposed Dust Belt structures and boss still need implementation. Add each new kind to its debut when its spec lands.
+Wildlands is playable. Scorched Earth schedules the remaining existing enemies. Mechanics currently flee and have no repair ability. Black Sun's alien roster and the proposed Scorched Earth structures and boss still need implementation. Add each new kind to its debut when its spec lands.
 
-### Sector 1 · Green Line
+### Sector 1 · Wildlands
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
@@ -55,10 +55,10 @@ Green Line is playable. Dust Belt schedules the remaining existing enemies. Mech
 | 3 | Bridge Out | Blackwater Delta | Stop both convoys, destroy four FOBs, the lookout, AA tower and ammo dump | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Returning scout helicopters cover the convoys |
 | 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | RPG teams and tents near the rescue sites |
 | 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers, troop-deploying APCs and close-range flak cannons |
-| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Green Line paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
+| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Wildlands paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
 | 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the destroyer and dreadnought | Any | Viper · Sector 2 | Destroyer, offshore launch platform and battleship with four fixed guns |
 
-### Sector 2 · Dust Belt
+### Sector 2 · Scorched Earth
 
 New strategic sites, trains, jets, VTOLs, carriers and swarm trucks are planned additions. A satellite array consists of several small dishes. The heavy helicopter fills the advanced attack role.
 
@@ -69,7 +69,7 @@ New strategic sites, trains, jets, VTOLs, carriers and swarm trucks are planned 
 | 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry and missile silos |
 | 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Jets, VTOL aircraft and an enemy carrier supporting convoy ambushes |
 | 5 | Cold Trail | Highland Siege | Hunt mobile launchers hiding in the snow with thermal | Reaper | Stealth Hawk | Heavy attack helicopters screening the launchers |
-| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Dust Belt paint | Drone swarm trucks and suicide drones guard a nuclear weapons research facility |
+| 6 | Ghost Lab | Highland Siege | Infiltrate and destroy a lab; an alarm brings reinforcements | Stealth Hawk | Scorched Earth paint | Drone swarm trucks and suicide drones guard a nuclear weapons research facility |
 | 7 | Crawler | Desert Flats | Boss: stop the launch platform before it reaches its firing point | Any | Cyber Hawk · Sector 3 | Mobile launch platform boss proposed. Escort with AA LAVs, heavy helicopters and drones |
 
 ### Sector 3 · Black Sun
@@ -92,7 +92,7 @@ Mode select (4 tiles), sector map (route with medals; locked sector tabs say wha
 
 ## Rogue operation
 
-A run crosses three regions as acts of rising difficulty (Green Line theaters, then Dust Belt, then Black Sun). Each act is a branching map three rows deep ending in a boss. Missions are generated from the act's theater pool, the node type and the run's difficulty. The fleet is the run's only life bar.
+A run crosses three regions as acts of rising difficulty (Wildlands theaters, then Scorched Earth, then Black Sun). Each act is a branching map three rows deep ending in a boss. Missions are generated from the act's theater pool, the node type and the run's difficulty. The fleet is the run's only life bar.
 
 ### Launch and loss
 
@@ -280,8 +280,8 @@ Each phase ships something playable and builds what the next needs. A 1.0 can sh
 1. **Foundation:** objective system (Destroy, Clear zone, Stop convoy), debrief, per-mode saves, mode select, difficulty. Skirmish benefits right away.
 2. **Map tools:** anchors, stamps, mission format, seed search, mission rig, headless validation, dev launch for designed missions.
 3. **Last Stand:** FOB and carrier base, base structures, airframe respawn, wave spawner, entry points, armory, score and records, four arenas. The base and respawn carry into Rogue.
-4. **Green Line + Rogue:** campaign screens, friendly units, rescue, the Ironclad and all 7 Sector 1 missions; then Rogue's act map, deck, fleet, pay, shop, research, generated objective templates. The Ironclad doubles as the Act 1 boss.
-5. **Dust Belt, Black Sun:** hunt, timed strike, infiltrate alarms; Crawler and Warden (also Rogue Act 2–3 bosses and Last Stand boss waves); 14 missions and the epilogue.
+4. **Wildlands + Rogue:** campaign screens, friendly units, rescue, the Ironclad and all 7 Sector 1 missions; then Rogue's act map, deck, fleet, pay, shop, research, generated objective templates. The Ironclad doubles as the Act 1 boss.
+5. **Scorched Earth, Black Sun:** hunt, timed strike, infiltrate alarms; Crawler and Warden (also Rogue Act 2–3 bosses and Last Stand boss waves); 14 missions and the epilogue.
 
 ## Still open
 

@@ -9,7 +9,6 @@ import type { MissionScene } from "../../missionScene";
 export class CampaignSortie {
   readonly tuning;
   readonly tint;
-  readonly par;
   readonly id;
   private debrief?: Debrief;
   constructor(
@@ -18,7 +17,6 @@ export class CampaignSortie {
   ) {
     this.tuning = DIFFICULTIES[flight.difficulty];
     this.id = CHAPTERS[flight.chapter]!.id;
-    this.par = CHAPTERS[flight.chapter]!.sortie!.par;
     this.tint = paintTint(flight.paint);
   }
   scale(units: readonly Unit[]): void {
@@ -33,7 +31,11 @@ export class CampaignSortie {
     if (this.debrief) return this.debrief;
     const stats = this.s.stats;
     stats.finish(won ? "succeeded" : "failed");
+    // Count all spawned hostiles once, including units destroyed by allies or chain reactions.
+    let remaining = 0;
+    for (const u of this.s.units) if (!u.dead && !isNeutral(u.kind)) remaining++;
     this.debrief = finishFlight({
+      remaining,
       ...this.flight,
       won,
       reason,

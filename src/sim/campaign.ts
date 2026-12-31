@@ -3,7 +3,7 @@ import type { CraftKind } from "./crafts";
 import type { TestMap } from "../catalog/testMaps";
 
 export const COMPLETE = 1,
-  SPEED = 2,
+  CLEAN_SWEEP = 2,
   BONUS = 4;
 export type Paint = "standard" | "sunrise" | "green";
 export function paintTint(p: Paint) {
@@ -21,6 +21,7 @@ export interface FlightReport extends CampaignFlight {
   seconds: number;
   bonus: boolean;
   kills: number;
+  remaining: number;
   collateral: number;
   damage: number;
   shots: number;
@@ -29,7 +30,8 @@ export interface FlightReport extends CampaignFlight {
 }
 type RecordByLevel = Partial<Record<Difficulty, { medals: number; best: number }>>;
 export interface CampaignSave {
-  version: 1;
+  version: 2;
+  legacySunrise?: boolean;
   difficulty: Difficulty;
   selected: number;
   craft: CraftKind;
@@ -45,7 +47,7 @@ export interface Debrief {
   paintUnlocked: boolean;
 }
 export function newCampaign(difficulty: Difficulty): CampaignSave {
-  return { version: 1, difficulty, selected: 0, craft: "apache", paint: "standard", records: {} };
+  return { version: 2, difficulty, selected: 0, craft: "apache", paint: "standard", records: {} };
 }
 export function medalsFor(save: CampaignSave, i: number): number {
   const record = save.records[CHAPTERS[i]!.id];
@@ -63,7 +65,7 @@ export function hangar(save: CampaignSave): CraftKind[] {
   return kinds;
 }
 export function hasPaint(save: CampaignSave): boolean {
-  return CHAPTERS.some((_, i) => medalsFor(save, i) === 7);
+  return !!save.legacySunrise || CHAPTERS.some((_, i) => medalsFor(save, i) === 7);
 }
 export function available(save: CampaignSave, i: number): boolean {
   return Number.isInteger(i) && !!CHAPTERS[i]?.sortie && i <= cleared(save);
@@ -79,8 +81,8 @@ export function validFlight(save: CampaignSave, f: CampaignFlight): boolean {
 }
 export function resumeCampaign(value: unknown): CampaignSave | undefined {
   if (!value || typeof value !== "object") return;
-  const raw = value as Partial<CampaignSave>;
-  if (raw.version !== 1 || !raw.difficulty || !Object.hasOwn(DIFFICULTIES, raw.difficulty) || !raw.records) return;
+  const raw = value as Partial<Omit<CampaignSave, "version">> & { version?: number };
+  if ((raw.version !== 1 && raw.version !== 2) || !raw.difficulty || !Object.hasOwn(DIFFICULTIES, raw.difficulty) || !raw.records) return;
   const save = newCampaign(raw.difficulty);
   for (const c of CHAPTERS) {
     const levels = raw.records[c.id];
@@ -97,11 +99,17 @@ export function resumeCampaign(value: unknown): CampaignSave | undefined {
         record.medals <= 7 &&
         record.medals & COMPLETE
       )
-        valid[difficulty] = record;
+        valid[difficulty] = { ...record };
     }
     if (!Object.keys(valid).length) break;
     save.records[c.id] = valid;
   }
+  // Preserve earned paint without crediting legacy speed medals as kills.
+  if (raw.version === 1) {
+    if (hasPaint(save)) save.legacySunrise = true;
+    for (const levels of Object.values(save.records))
+      for (const level of Object.values(levels)) level.medals &= ~CLEAN_SWEEP;
+  } else if (raw.legacySunrise === true) save.legacySunrise = true;
   if (raw.selected != null && available(save, raw.selected)) save.selected = raw.selected;
   if (raw.craft && hangar(save).includes(raw.craft)) save.craft = raw.craft;
   if (raw.paint === "green" && cleared(save) >= 6) save.paint = "green";
@@ -124,7 +132,7 @@ export function recordFlight(save: CampaignSave, report: FlightReport): { save: 
   const c = CHAPTERS[chapter]!;
   const old = save.records[c.id]?.[difficulty];
   const firstClear = won && !(medalsFor(save, chapter) & COMPLETE);
-  const medals = won ? COMPLETE | (seconds < c.sortie!.par ? SPEED : 0) | (report.bonus ? BONUS : 0) : 0;
+  const medals = won ? COMPLETE | (report.remaining === 0 ? CLEAN_SWEEP : 0) | (report.bonus ? BONUS : 0) : 0;
   const best = won ? Math.min(old?.best ?? Infinity, seconds) : old?.best;
   let next = save;
   if (won) {

@@ -634,7 +634,7 @@ export const GREEN_LINE = [
         "ship"
       ),
       { when: { objective: ["dock", "escort"] }, spawn: "fleet" },
-      { when: { dead: "ship" }, radio: "Dreadnought sinking. Green Line is open." },
+      { when: { dead: "ship" }, radio: "Dreadnought sinking. The Wildlands corridor is open." },
       { when: { bonus: false }, spawn: "reserve", radio: "Lookout called a second patrol. Watch your western flank." },
     ],
     first("lookout", "west", "LOOKOUT BEFORE RADAR"),

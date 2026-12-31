@@ -1,9 +1,12 @@
 import { build } from "esbuild";
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 const bundle = await build({
   stdin: {
     contents: `
  export * from "./src/sim/campaign";
+ export { allCraftKinds } from "./src/sim/crafts";
+ export { craftPortrait } from "./src/ui/craftPortrait";
  export { campaignEnemies } from "./src/sim/campaignEnemies";
  export { ENEMY_DEBUTS } from "./src/catalog/campaignEnemies";
  export { allKinds, specOf, isNeutral, partsRollPickIds, TROOP_WEIGHTS } from "./src/sim/roster";
@@ -20,6 +23,7 @@ const bundle = await build({
   platform: "node",
 });
 const {
+  allCraftKinds, craftPortrait,
   CHAPTERS, campaignEnemies, ENEMY_DEBUTS, allKinds, specOf, isNeutral, partsRollPickIds, TROOP_WEIGHTS,
   segmentDamage,
   brokenMounts,
@@ -44,6 +48,7 @@ const {
   saved,
   saveFailed,
 } = await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+for (const kind of allCraftKinds()) assert(existsSync("public" + craftPortrait(kind)), `Missing portrait for ${kind}`);
 const flight = { chapter: 0, difficulty: "regular", craft: "apache", paint: "standard" };
 const report = {
   ...flight,
@@ -52,6 +57,7 @@ const report = {
   seconds: 44,
   bonus: false,
   kills: 3,
+  remaining: 0,
   shots: 18,
   hits: 15,
   damage: 20,
@@ -158,7 +164,7 @@ assert(!available(initial, 1));
 assert(!validFlight(initial, { ...flight, craft: "little_bird" }));
 assert(!validFlight(initial, { ...flight, paint: "sunrise" }));
 assert(!validFlight(initial, { ...flight, chapter: 1 }));
-assert(!resumeCampaign({ version: 2 }));
+assert(!resumeCampaign({ ...initial, version: 3 }));
 assert.deepEqual(
   resumeCampaign({ ...initial, selected: 1, craft: "cobra", records: { s1m2: { regular: { best: 1, medals: 7 } } } }),
   initial
@@ -188,7 +194,7 @@ for (const difficulty of Object.keys(DIFFICULTIES)) {
   assert.equal(plan.groups.filter((g) => g.kind === "sam").length, 1);
 }
 assert.equal(CHAPTERS[0].sortie.map.profile.design.groups.find((g) => g.scaleGuards).count, 4);
-assert.equal(recordFlight(initial, { ...report, seconds: 125 }).debrief.medals, 1);
+assert.equal(recordFlight(initial, { ...report, seconds: 1, remaining: 1 }).debrief.medals, 1);
 assert.equal(recordFlight(initial, { ...report, won: false, bonus: true }).debrief.medals, 0);
 const first = recordFlight(initial, report);
 assert.equal(first.debrief.medals, 3);
@@ -204,7 +210,11 @@ assert(!replay.debrief.firstClear);
 assert.equal(replay.debrief.best, 44);
 assert.equal(medalsFor(replay.save, 0), 7);
 assert(hasPaint(replay.save));
-const hard = recordFlight(replay.save, { ...report, difficulty: "elite", seconds: 180 });
+assert.equal(recordFlight(initial, { ...report, seconds: 900 }).debrief.medals, 3);
+const migrated = resumeCampaign({ ...replay.save, version: 1 });
+assert.equal(medalsFor(migrated, 0), 5);
+assert(hasPaint(resumeCampaign(migrated)));
+const hard = recordFlight(replay.save, { ...report, difficulty: "elite", seconds: 180, remaining: 1 });
 assert.equal(hard.save.records.s1m1.elite.medals, 1);
 assert.equal(hard.save.records.s1m1.regular.medals, 7);
 const loss = recordFlight(hard.save, { ...report, won: false });

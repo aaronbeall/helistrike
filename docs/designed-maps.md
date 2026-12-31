@@ -2,7 +2,7 @@
 
 Run `npm run dev`. Choose **Story Campaign** to save progress. Continue uses the same browser profile and origin. Use **M** for the theater map and **Shift** to descend. At the pad and rescue sites, slow below 22 m/s and descend to 11 m. Landing and rescue pickups are immediate. Press **R** to redisplay the latest radio call.
 
-Green Line has seven sorties, each with its own [authored heightmap](image-maps.md#campaign-terrain). A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Green Line paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Green Line marks Dust Belt unlocked, with its missions still in development.
+Wildlands has seven sorties, each with its own [authored heightmap](image-maps.md#campaign-terrain). A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Wildlands paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Wildlands marks Scorched Earth unlocked, with its missions still in development.
 
 For unscored testing, press `/` on the main menu or use the links below. Add `&cheats=god,ammo` for exploration.
 
@@ -29,7 +29,7 @@ Use `npm run campaign:check` for progression and persistence checks and `npm run
 - `npm run maps:previews -- s1m1` checks just First Light.
 - `npm run maps:previews -- s1m1 --force` always rebuilds First Light. Omit the ID to force a full bake.
 - In the local Vite development browser, **Rebuild preview** forces the selected map and refreshes its layers in place. Stay in the browser until it finishes. Closing it or launching a flight cancels an outstanding request. The production build has no rebuild button or bake endpoint.
-- The baker reads the current source PNGs. After editing the offline Green Line terrain strokes, run `node scripts/campaign-terrain.mjs` first.
+- The baker reads the current source PNGs. After editing the offline Wildlands terrain strokes, run `node scripts/campaign-terrain.mjs` first.
 
 ### Test map layers
 
