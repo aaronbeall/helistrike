@@ -1,6 +1,6 @@
 import { DIFFICULTIES, CHAPTERS } from "../../../catalog/campaign";
 import { finishFlight } from "../../../persist/campaignStore";
-import { paintTint, type CampaignFlight, type Debrief } from "../../../sim/campaign";
+import { type CampaignFlight, type Debrief } from "../../../sim/campaign";
 import { isNeutral } from "../../../sim/roster";
 import type { Unit } from "../../../sim/combat";
 import type { MissionScene } from "../../missionScene";
@@ -8,7 +8,6 @@ import type { MissionScene } from "../../missionScene";
 /** Applies sortie rules once per spawn and snapshots the verdict before the result stinger. */
 export class CampaignSortie {
   readonly tuning;
-  readonly tint;
   readonly id;
   private debrief?: Debrief;
   constructor(
@@ -17,7 +16,6 @@ export class CampaignSortie {
   ) {
     this.tuning = DIFFICULTIES[flight.difficulty];
     this.id = CHAPTERS[flight.chapter]!.id;
-    this.tint = paintTint(flight.paint);
   }
   scale(units: readonly Unit[]): void {
     if (this.tuning.armor === 1) return;

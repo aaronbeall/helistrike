@@ -64,6 +64,7 @@ import { PERF_LABELS, PerfMonitor } from "./mission/debug/perf";
 import { createFxEmitters } from "./mission/fx/emitters";
 
 import { type RemoteCraft } from "../sim/remote";
+import { craftSkin } from "../render/camo";
 import { Layer } from "../render/depth";
 import { fillCircleFast, lineFast } from "../render/fastShapes";
 import { formatMeters } from "../util/format";
@@ -443,7 +444,8 @@ export class MissionScene extends Phaser.Scene {
         .setDepth(Layer.WORLD)
         .setOrigin(craftGunOrigin(craft).x, craftGunOrigin(craft).y)
         .setVisible(false);
-    this.hostCraft.body = this.add.image(0, 0, this.hostCraft.craftParts.body.tex).setDepth(Layer.WORLD).setOrigin(this.hostCraft.craftParts.body.origin.x, this.hostCraft.craftParts.body.origin.y);
+    const hull = craftSkin(this.textures, this.hostCraft.craftParts.body.tex, this.campaign?.flight.paint);
+    this.hostCraft.body = this.add.image(0, 0, hull).setDepth(Layer.WORLD).setOrigin(this.hostCraft.craftParts.body.origin.x, this.hostCraft.craftParts.body.origin.y);
     this.hostCraft.exhaustFlames = craftExhaustMounts(craft).map(() =>
       this.add
         .image(0, 0, "fx_exhaust")
@@ -1181,7 +1183,7 @@ export class MissionScene extends Phaser.Scene {
     const mapPause = this.camera.mapWant || this.camera.mapBlend > 0.02;
     const uiPause = mapPause || this.help.open || this.flow.exitOpen;
     let simScale = this.timeScale;
-    if (this.flow.stingerT > 0) simScale = Math.min(simScale, 0.18);
+    if (this.flow.slowsTime) simScale = Math.min(simScale, 0.18);
     if (!uiPause && !this.over) this.countermeasures.tickTimewarpCharge(wallDt);
     if (this.countermeasures.timewarpT > 0) simScale = Math.min(simScale, TIMEWARP_WORLD_SCALE);
     if (!uiPause && !this.over) this.countermeasures.tickBulletTime(wallDt);
@@ -1379,7 +1381,7 @@ export class MissionScene extends Phaser.Scene {
     this.countermeasures.tickCloakFx();
     this.postFx.tick(wallDt);
 
-    if (this.designed) this.designed.tick(mapPause ? 0 : dt);
+    if (this.designed) this.designed.tick(dt, wallDt);
     else this.checkSkirmishObjectives();
     if (this.player.phase === "dead") {
       if (!this.destruction.playerCrashStarted) this.destruction.beginPlayerCrash();

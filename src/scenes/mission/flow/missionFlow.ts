@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { Layer } from "../../../render/depth";
 import type { MissionScene } from "../../missionScene";
 
+type StingerStyle = "dramatic" | "subtle" | "notice";
 type StingerJob = {
   title: string;
   detail: string;
@@ -9,8 +10,8 @@ type StingerJob = {
   duration: number;
   target?: { x: number; y: number; z?: number };
   done?: () => void;
-  /** Subtle = no bar, quieter type; Space frees cam/message early (time warp stays). */
-  style?: "dramatic" | "subtle";
+  /** Notices leave time, camera and flight controls alone. */
+  style?: StingerStyle;
 };
 
 /** Mission flow: stinger title cards (+ stinger camera), exit menu, mission end + end prompt. */
@@ -24,7 +25,7 @@ export class MissionFlow {
   stingerTarget?: { x: number; y: number; z?: number };
   /** Queued while another stinger is on screen. */
   stingerQueue: StingerJob[] = [];
-  stingerStyle: "dramatic" | "subtle" = "dramatic";
+  stingerStyle: StingerStyle = "dramatic";
   /** Space dismissed subtle stinger chrome/cam early; timer (time warp) continues. */
   stingerReleased = false;
   /**
@@ -130,8 +131,17 @@ export class MissionFlow {
     this.s.input.setDefaultCursor(want ? "default" : "none");
   }
 
+  get slowsTime(): boolean {
+    return this.stingerT > 0 && this.stingerStyle !== "notice";
+  }
+
   objectiveComplete(detail: string, target?: StingerJob["target"]): void {
-    this.showStinger("OBJECTIVE COMPLETE", detail, 0xe8b84a, 4.2, target, undefined, "subtle");
+    if (target) this.showStinger("OBJECTIVE COMPLETE", detail, 0xe8b84a, 4.2, target, undefined, "subtle");
+    else this.showStinger("OBJECTIVE COMPLETE", detail, 0xe8b84a, 1.8, undefined, undefined, "notice");
+  }
+
+  bonusComplete(detail: string): void {
+    this.showStinger("BONUS OBJECTIVE COMPLETE", detail, 0xa8cf97, 2.4, undefined, undefined, "notice");
   }
 
   showStinger(
@@ -141,7 +151,7 @@ export class MissionFlow {
     duration: number,
     target?: { x: number; y: number; z?: number },
     done?: () => void,
-    style: "dramatic" | "subtle" = "dramatic"
+    style: StingerStyle = "dramatic"
   ): void {
     if (this.stingerT > 0) {
       this.stingerQueue.push({ title, detail, color, duration, target, done, style });
@@ -169,10 +179,11 @@ export class MissionFlow {
       kids.push(this.s.add.rectangle(width / 2, height / 2 - 46, width, 2, job.color, 0.9));
       kids.push(this.s.add.rectangle(width / 2, height / 2 + 46, width, 2, job.color, 0.9));
     }
-    const titleSize = style === "subtle" ? "26px" : "38px";
-    const titleAlpha = style === "subtle" ? 0.88 : 1;
+    const centerY = style === "notice" ? height * 0.32 : height / 2;
+    const titleSize = style === "notice" ? "21px" : style !== "dramatic" ? "26px" : "38px";
+    const titleAlpha = style !== "dramatic" ? 0.88 : 1;
     const text = this.s.add
-      .text(width / 2, height / 2 - (style === "subtle" ? 4 : 8), job.title, {
+      .text(width / 2, centerY - (style !== "dramatic" ? 4 : 8), job.title, {
         fontFamily: "Black Ops One, Impact, sans-serif",
         fontSize: titleSize,
         color: `#${job.color.toString(16).padStart(6, "0")}`,
@@ -181,14 +192,14 @@ export class MissionFlow {
       .setOrigin(0.5)
       .setAlpha(titleAlpha);
     const sub = this.s.add
-      .text(width / 2, height / 2 + (style === "subtle" ? 22 : 26), job.detail, {
+      .text(width / 2, centerY + (style !== "dramatic" ? 22 : 26), job.detail, {
         fontFamily: "Share Tech Mono, monospace",
-        fontSize: style === "subtle" ? "12px" : "14px",
-        color: style === "subtle" ? "#c8c0aa" : "#e8e0cc",
+        fontSize: style !== "dramatic" ? "12px" : "14px",
+        color: style !== "dramatic" ? "#c8c0aa" : "#e8e0cc",
       })
       .setOrigin(0.5)
-      .setAlpha(style === "subtle" ? 0.82 : 1);
-    if (style === "subtle") {
+      .setAlpha(style !== "dramatic" ? 0.82 : 1);
+    if (style !== "dramatic") {
       text.setStroke("#0c0a08", 5).setShadow(0, 2, "#000000", 8, true, true);
       sub.setStroke("#0c0a08", 4).setShadow(0, 2, "#000000", 6, true, true);
     }

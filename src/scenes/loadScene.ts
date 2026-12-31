@@ -17,7 +17,8 @@ import { drawControlLegend } from "../ui/menuChrome";
 import { pickTip, tipKnownFromSelection, tipText } from "../sim/tips";
 import { markTipShown, tipShownCounts } from "../persist/tipHistory";
 import { ensureExhaustGlow, extractBiomeTiles, FX_VARIANTS, spriteUvPos } from "../art/sprites";
-import { paintTint, prepareMission, type CampaignFlight } from "../sim/campaign";
+import { craftSkin } from "../render/camo";
+import { prepareMission, type CampaignFlight } from "../sim/campaign";
 import { missionOf, selectMission } from "../sim/mission";
 import { applyDevForces, type DevLaunch } from "./devLaunch";
 import { checkDesign } from "../sim/checkDesign";
@@ -77,10 +78,9 @@ export class LoadScene extends Phaser.Scene {
     this.exhaustFlameMul = craft.exhaustProfile?.flame ?? 0.5;
     const composite = craftComposite(craft);
     this.body = this.add
-      .image(hx, this.heliY, composite.body.tex)
+      .image(hx, this.heliY, craftSkin(this.textures, composite.body.tex, this.campaign?.paint))
       .setOrigin(composite.body.origin.x, composite.body.origin.y)
       .setScale(zs);
-    if(this.campaign) this.body.setTint(paintTint(this.campaign.paint)??0xffffff);
     this.gunParts = composite.guns;
     const gunSlots = craftGunSocketSlots(craft);
     this.guns = this.gunParts.map((part, i) => {

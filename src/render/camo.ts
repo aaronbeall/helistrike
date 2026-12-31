@@ -4,7 +4,7 @@ import { registerArt, type ArtSource } from "../art/sprites";
 import { UNIT_SPECS } from "../catalog/units";
 import { TERRAIN_THEMES } from "../worldgen/theme";
 
-import { CAMO_NAMES, stripCamoSuffix, type CamoKind } from "../catalog/camo";
+import { CRAFT_PAINTS, PAINT_IDS, type Paint, type SkinKind, CAMO_NAMES, stripCamoSuffix, type CamoKind } from "../catalog/camo";
 export { stripCamoSuffix, type CamoKind } from "../catalog/camo";
 
 /** Patterns any theme can paint ("theater" / "biome" units). */
@@ -45,7 +45,7 @@ export function camoPatternKey(kind: CamoKind): string {
   return `camo_${kind}`;
 }
 
-export function skinnedKey(base: string, camo?: CamoKind): string {
+export function skinnedKey(base: string, camo?: SkinKind): string {
   return camo ? `${base}__${camo}` : base;
 }
 
@@ -233,7 +233,7 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-function srcCanvas(textures: Phaser.Textures.TextureManager, key: string): HTMLCanvasElement | null {
+function sourcePixels(textures: Phaser.Textures.TextureManager, key: string): ImageData | null {
   if (!textures.exists(key)) return null;
   const img = textures.get(key).getSourceImage() as CanvasImageSource;
   const w = (img as HTMLImageElement).width;
@@ -244,23 +244,21 @@ function srcCanvas(textures: Phaser.Textures.TextureManager, key: string): HTMLC
   c.height = h;
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(img, 0, 0);
-  return c;
+  return g.getImageData(0, 0, w, h);
 }
 
 /** Most the pattern is shrunk on a small sprite (tiny troops would turn to noise). */
 const CAMO_MAX_DENSITY = 4;
 
 /** Repaint `src` with camo `kind` (shading kept via luminance, red markings kept); scale in logical space. */
-function blendCamo(src: HTMLCanvasElement, kind: CamoKind, ox: number, oy: number, kx: number, ky: number): HTMLCanvasElement {
-  const sample = camoSampler(kind);
+function blendCamo(src: ImageData, sample: CamoSampler, ox: number, oy: number, kx: number, ky: number): HTMLCanvasElement {
   const w = src.width;
   const h = src.height;
   const out = document.createElement("canvas");
   out.width = w;
   out.height = h;
-  const sg = src.getContext("2d", { willReadFrequently: true })!;
-  const sp = sg.getImageData(0, 0, w, h).data;
-  const dest = sg.createImageData(w, h);
+  const sp = src.data;
+  const dest = new ImageData(w, h);
   const d = dest.data;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -297,18 +295,61 @@ function put(textures: Phaser.Textures.TextureManager, key: string, c: HTMLCanva
 function bakeBaseKinds(textures: Phaser.Textures.TextureManager, bases: readonly string[], kinds: readonly CamoKind[]): void {
   for (const base of bases) {
     if (base.endsWith("_hulk")) continue; // never bake camo hulks
-    const src = srcCanvas(textures, base);
+    const src = sourcePixels(textures, base);
     if (!src) continue;
     const h = hash(base);
     // One tile across the sprite's long side: a few patches on every vehicle.
     const frame = textures.getFrame(base);
     const k = Math.min(CAMO_MAX_DENSITY, Math.max(1, CAMO_TILE / Math.max(frame.width, frame.height)));
     for (const kind of kinds) {
-      const image = blendCamo(src, kind, h % CAMO_TILE, (h >>> 8) % CAMO_TILE,
+      const image = blendCamo(src, camoSampler(kind), h % CAMO_TILE, (h >>> 8) % CAMO_TILE,
         k * frame.width / src.width, k * frame.height / src.height);
       put(textures, skinnedKey(base, kind), image, "image", frame);
     }
   }
+}
+
+// Reuse a single sampled tile per finish across all hangar hulls.
+const paintTiles = new Map<SkinKind, CamoSampler>();
+
+function paintTile(kind: SkinKind): CamoSampler {
+  const cached = paintTiles.get(kind);
+  if (cached) return cached;
+  const pattern = kind === "sunrise"
+    ? patchSampler(DIGITAL.seed, ["#e97b27", "#ffbd49", "#35343b", "#ab411b", "#242631"], 6)
+    : kind === "blackSun"
+      ? dazzleSampler(DAZZLE.seed, [["#9151d6", "#191729"], ["#593985", "#11121c"], ["#bf8afa", "#282236"]])
+      : camoSampler(kind);
+  const tile: Rgb[] = [];
+  for (let y = 0; y < CAMO_TILE; y++)
+    for (let x = 0; x < CAMO_TILE; x++) tile.push(pattern(x / CAMO_TILE, y / CAMO_TILE));
+  const sample: CamoSampler = (u, v) =>
+    tile[(Math.floor(v * CAMO_TILE) % CAMO_TILE) * CAMO_TILE + Math.floor(u * CAMO_TILE) % CAMO_TILE]!;
+  paintTiles.set(kind, sample);
+  return sample;
+}
+
+/** Read a hull once for all missing finishes. No readback or upload on repeat visits. */
+export function bakeCraftPaints(textures: Phaser.Textures.TextureManager, base: string, paints: readonly Paint[] = PAINT_IDS): void {
+  let src: ImageData | undefined;
+  const seed = hash(base);
+  for (const paint of paints) {
+    const kind = CRAFT_PAINTS[paint].skin;
+    if (!kind) continue;
+    const key = skinnedKey(base, kind);
+    if (textures.exists(key)) continue;
+    src ??= sourcePixels(textures, base)!;
+    const step = CAMO_TILE / Math.max(src.width, src.height);
+    const image = blendCamo(src, paintTile(kind), seed % CAMO_TILE, (seed >>> 8) % CAMO_TILE, step, step);
+    put(textures, key, image, "image", textures.getFrame(base));
+  }
+}
+
+/** Direct launches bypass the hangar. Bake only the selected finish in that case. */
+export function craftSkin(textures: Phaser.Textures.TextureManager, base: string, paint: Paint = "standard"): string {
+  const key = skinnedKey(base, CRAFT_PAINTS[paint].skin);
+  if (key !== base && !textures.exists(key)) bakeCraftPaints(textures, base, [paint]);
+  return key;
 }
 
 /** Textures to skin, from the unit specs: each camo'd unit's body + guns (incl. parts roll options), with the patterns it can wear. */

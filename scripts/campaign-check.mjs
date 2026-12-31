@@ -38,6 +38,7 @@ const {
   cleared,
   resumeCampaign,
   hasPaint,
+  paintLock,
   MemoryStore,
   setStorage,
   beginCampaign,
@@ -235,6 +236,14 @@ for (let chapter = 2; chapter < 7; chapter++) {
   assert.equal(cleared(progress), chapter + 1);
 }
 assert(hangar(progress).includes("viper"));
+assert.equal(resumeCampaign({ ...progress, paint: "green" }).paint, "green");
+assert.equal(resumeCampaign({ ...replay.save, paint: "sunrise" }).paint, "sunrise");
+for (const [paint, mission] of [["desert", "s2m6"], ["blackSun", "s3m5"]]) {
+  assert(!validFlight(progress, { ...flight, paint }));
+  assert.equal(resumeCampaign({ ...progress, paint }).paint, "standard");
+  const record = { regular: { medals: 1, best: 42 } };
+  assert.equal(paintLock({ ...progress, records: { ...progress.records, [mission]: record } }, paint), undefined);
+}
 assert(!available(progress, 7));
 setStorage(new MemoryStore());
 await loadCampaign();

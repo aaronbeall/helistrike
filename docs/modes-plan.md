@@ -20,7 +20,7 @@ Answers to the open questions in `game-modes.md`.
 - **Loadouts:** a craft comes with its existing weapon presets (`catalog/weaponPresets`). No separate weapon unlocks in the campaign.
 - **Story delivery:** briefing card (portrait + 3–5 lines), event-triggered radio lines in mission, existing stingers, a debrief line that sets up the next mission. No cutscenes.
 - **Bosses:** one multi-part unit per sector (destructible sections, then a core), built from existing parts: pop-off turrets, hulk break-apart, battleship hulls.
-- **Replay and medals:** any finished mission is replayable with any craft unlocked so far. Three medals: complete, Clean Sweep (100% kills), bonus objective. Medals unlock paint.
+- **Replay and medals:** any finished mission is replayable with any craft unlocked so far. Three medals: complete, Clean Sweep (100% kills), bonus objective. Earn all three on one mission to unlock Sunrise digital camo. Island Hopper unlocks Wildlands woodland camo, Ghost Lab unlocks Scorched Earth desert camo and Sky Fortress unlocks Black Sun dazzle camo.
 - **Unlock tracks:** campaign unlocks and rogue research are separate and never carry into each other. Skirmish and Last Stand offer a starter set of 3 plus anything unlocked in either track.
 - **Difficulty:** chosen at the start of a campaign, run or Last Stand. The campaign can change it between missions (medals record it); a rogue run locks it; in Last Stand it sets the starting wave and growth rate.
 
@@ -254,7 +254,7 @@ Notes:
 | Bosses | New | Battleship hull, pop-off turrets, hulk break-apart | Multi-part units, 3 designs | All but Skirmish |
 | Saves | Partial | `persist/`: history, stats, tips | Campaign progress, rogue research + run, Last Stand records, settings | All |
 | Score | New | Kill stats per unit kind | Unit threat values (also rogue pay), score rules, records | Last Stand, Rogue |
-| Craft paint | Partial | Camo skins on enemies | Camo skins on player craft | Campaign |
+| Craft paint | Done | Shared baked camo for enemies and campaign aircraft | — | Campaign |
 | Difficulty | New | Knobs planned in `game-modes.md` | Four enemy knobs, money modifier, wave start and ramp | All |
 
 ### Objective types

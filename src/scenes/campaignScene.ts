@@ -1,9 +1,11 @@
 import Phaser from "phaser";
+import { PAINT_IDS, type Paint } from "../catalog/camo";
 import { CHAPTERS, type Difficulty } from "../catalog/campaign";
 import { beginCampaign, campaignSave, saved, saveFailed, selectFlight } from "../persist/campaignStore";
 import { available, newCampaign, validFlight, type CampaignFlight, type Debrief } from "../sim/campaign";
 import type { CraftKind } from "../sim/crafts";
 
+import { drawPaintOptions } from "../ui/paintOptions";
 import { campaignPage, levels, type CampaignPage } from "../ui/campaignPages";
 import { FieldManual } from "../ui/fieldManual";
 import css from "../ui/campaign.css?inline";
@@ -106,6 +108,7 @@ export class CampaignScene extends Phaser.Scene {
     const focused = (this.panel.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
     this.page = page;
     this.panel.innerHTML = campaignPage(page, campaignSave() ?? newCampaign("regular"), this.flight, this.report);
+    if (page === "hangar") drawPaintOptions(this.panel, this.textures, this.flight.craft);
     if (refresh) {
       this.panel.querySelector("main")!.classList.add("refresh");
       if (focused?.dataset.action) this.panel.querySelector<HTMLButtonElement>(`[data-action="${focused.dataset.action}"]`)?.focus();
@@ -186,7 +189,8 @@ export class CampaignScene extends Phaser.Scene {
       case "paint": {
         const chosen = { ...this.flight };
         if (cmd === "craft") chosen.craft = value as CraftKind;
-        else chosen.paint = value==="green"?"green":value === "sunrise" ? "sunrise" : "standard";
+        else if (PAINT_IDS.includes(value as Paint)) chosen.paint = value as Paint;
+        else return;
         if (validFlight(campaignSave()!, chosen)) {
           this.flight = chosen;
           selectFlight(chosen);

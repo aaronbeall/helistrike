@@ -389,7 +389,7 @@ export class HostCraft {
       });
     }
     applyEdgeLight(this.body, bodyRot);
-    applyThermalHeat(this.body, this.s.thermal.on, 0.78, this.s.campaign?.tint);
+    applyThermalHeat(this.body, this.s.thermal.on, 0.78);
     const cloakA = this.s.countermeasures.cloakT > 0 ? 0.14 : 1;
     this.body.setAlpha(cloakA);
     this.shadow.setVisible(this.s.countermeasures.cloakT <= 0 && this.shadow.visible);

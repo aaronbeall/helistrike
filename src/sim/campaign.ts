@@ -1,14 +1,12 @@
 import { CHAPTERS, DIFFICULTIES, type Difficulty } from "../catalog/campaign";
+import { CRAFT_PAINTS, type Paint } from "../catalog/camo";
 import type { CraftKind } from "./crafts";
 import type { TestMap } from "../catalog/testMaps";
 
 export const COMPLETE = 1,
   CLEAN_SWEEP = 2,
   BONUS = 4;
-export type Paint = "standard" | "sunrise" | "green";
-export function paintTint(p: Paint) {
-  return p === "green" ? 0xa2cc85 : p === "sunrise" ? 0xffb163 : undefined;
-}
+export type { Paint } from "../catalog/camo";
 export interface CampaignFlight {
   chapter: number;
   difficulty: Difficulty;
@@ -67,6 +65,14 @@ export function hangar(save: CampaignSave): CraftKind[] {
 export function hasPaint(save: CampaignSave): boolean {
   return !!save.legacySunrise || CHAPTERS.some((_, i) => medalsFor(save, i) === 7);
 }
+export function paintLock(save: CampaignSave, paint: Paint): string | undefined {
+  const unlock = CRAFT_PAINTS[paint].unlock;
+  if (!unlock) return;
+  if (unlock === "medals") return hasPaint(save) ? undefined : "Earn all three medals in a mission";
+  const index = CHAPTERS.findIndex(c => c.id === unlock);
+  return medalsFor(save, index) & COMPLETE ? undefined : "Complete " + CHAPTERS[index]!.title;
+}
+
 export function available(save: CampaignSave, i: number): boolean {
   return Number.isInteger(i) && !!CHAPTERS[i]?.sortie && i <= cleared(save);
 }
@@ -76,7 +82,7 @@ export function validFlight(save: CampaignSave, f: CampaignFlight): boolean {
     hangar(save).includes(f.craft) &&
     (!CHAPTERS[f.chapter]!.sortie!.map.profile!.design!.objectives.some((o) => o.escort) || f.craft === "chinook") &&
     Object.hasOwn(DIFFICULTIES, f.difficulty) &&
-    (f.paint === "standard" || (f.paint === "green" && cleared(save) >= 6) || (f.paint === "sunrise" && hasPaint(save)))
+    Object.hasOwn(CRAFT_PAINTS, f.paint) && !paintLock(save, f.paint)
   );
 }
 export function resumeCampaign(value: unknown): CampaignSave | undefined {
@@ -112,8 +118,7 @@ export function resumeCampaign(value: unknown): CampaignSave | undefined {
   } else if (raw.legacySunrise === true) save.legacySunrise = true;
   if (raw.selected != null && available(save, raw.selected)) save.selected = raw.selected;
   if (raw.craft && hangar(save).includes(raw.craft)) save.craft = raw.craft;
-  if (raw.paint === "green" && cleared(save) >= 6) save.paint = "green";
-  if (raw.paint === "sunrise" && hasPaint(save)) save.paint = "sunrise";
+  if (raw.paint && Object.hasOwn(CRAFT_PAINTS, raw.paint) && !paintLock(save, raw.paint)) save.paint = raw.paint;
   if (!validFlight(save, { chapter: save.selected, craft: save.craft, paint: save.paint, difficulty: save.difficulty }))
     save.craft = CHAPTERS[save.selected]!.sortie!.intended;
   return save;

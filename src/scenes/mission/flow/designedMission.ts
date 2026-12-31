@@ -32,6 +32,7 @@ export class DesignedMission {
   private captureId = "";
   private lastStrike?: Unit;
   private elapsed = 0;
+  private radioTime = 0;
   private radioUntil = 0;
   private pendingCall = "";
   private callAt = 0;
@@ -101,15 +102,15 @@ export class DesignedMission {
   private say(message: string, priority = false): void {
     if (priority) this.pendingCall = "";
     this.radio = message;
-    this.radioUntil = this.elapsed + 11;
-    this.campaignHud?.radio(message, this.elapsed, priority);
+    this.radioUntil = this.radioTime + 11;
+    this.campaignHud?.radio(message, this.radioTime, priority);
     this.text?.setText(this.layout.plan.title + "   /   " + message).setVisible(true);
   }
 
   recall(): void {
-    this.campaignHud?.recall(this.elapsed);
+    this.campaignHud?.recall(this.radioTime);
     if (this.text && this.radio) {
-      this.radioUntil = this.elapsed + 11;
+      this.radioUntil = this.radioTime + 11;
       this.text.setVisible(true);
     }
   }
@@ -181,7 +182,10 @@ export class DesignedMission {
     if (!b || this.bonus !== undefined) return;
     const target = this.bonusTargets.get(u);
     if (target === false) this.bonus = false;
-    else if (target && this.dead(b.group)) this.bonus = true;
+    else if (target && this.dead(b.group)) {
+      this.bonus = true;
+      if (!this.s.over && !this.s.missionEndQueued) this.s.flow.bonusComplete(b.label);
+    }
   }
 
   private nearGroup(id: string, radius: number): boolean {
@@ -365,11 +369,12 @@ export class DesignedMission {
     }
   }
 
-  tick(dt: number): void {
+  tick(dt: number, wallDt: number): void {
     const s = this.s,
       plan = this.layout.plan;
     if (dt <= 0 || s.player.phase !== "flight" || s.missionEndQueued || s.over) return;
     this.elapsed += dt;
+    this.radioTime += wallDt;
     if (this.courier?.driveHome(dt)) this.courier = undefined;
     if (plan.protectCivilians) this.bonus = s.stats.collateral === 0;
     if (
@@ -382,7 +387,7 @@ export class DesignedMission {
       return;
     }
     if (this.pendingCall && this.elapsed >= this.callAt) this.say(this.pendingCall, true);
-    if (this.elapsed >= this.radioUntil) this.text?.setVisible(false);
+    if (this.radioTime >= this.radioUntil) this.text?.setVisible(false);
     this.triggers();
     if (plan.defense) this.defense(dt);
     const strike = this.lastStrike;
@@ -408,7 +413,7 @@ export class DesignedMission {
       s.campaign?.settle(true, plan.title);
       s.flow.showStinger("MISSION COMPLETE", plan.title, 0xe8b84a, 4, undefined, () => s.flow.end(true), "dramatic");
     } else if (completed && !s.over) {
-      const focus = strike?.hv === completed.id ? { x: strike.x, y: strike.y, z: strike.z + 36 } : undefined;
+      const focus = "group" in completed && strike?.hv === completed.id ? { x: strike.x, y: strike.y, z: strike.z + 36 } : undefined;
       s.flow.objectiveComplete(completed.label, focus);
     }
   }
@@ -418,7 +423,7 @@ export class DesignedMission {
   }
 
   syncHud(): void {
-    this.campaignHud?.draw(this, this.elapsed);
+    this.campaignHud?.draw(this, this.radioTime);
   }
 
   defenseStatus(): string {
