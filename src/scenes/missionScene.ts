@@ -792,7 +792,7 @@ export class MissionScene extends Phaser.Scene {
     });
     installRigHotkeys(this);
     this.input.keyboard!.addKey("O").on("down", () => {
-      if (!this.over && !this.uiOverlayOpen() && !rigsAnyOpen(this)) this.cornerHud.toggleObjectives();
+      if (!this.over && !this.uiOverlayOpen() && !rigsAnyOpen(this)) this.checklist?.toggle();
     });
     this.input.keyboard!.addKey("U").on("down", () => {
       if (this.relief.open || this.debugMenu.open || this.help.open || this.flow.exitOpen) return;
@@ -969,7 +969,6 @@ export class MissionScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(Layer.HUD + 5);
     this.postFx.syncHud();
-    this.cornerHud.compact = false;
     this.weaponHud.wpnBar = this.add.graphics().setScrollFactor(0).setDepth(Layer.HUD);
     this.weaponHud.wpnHudSlots = this.loadout.map(() => {
       const mk = (size: string, color: string, originX: number, originY = 0.5) =>
@@ -1674,6 +1673,7 @@ export class MissionScene extends Phaser.Scene {
       this.flow.exitButton,
     ];
     for (const go of chrome) this.adoptHud(go);
+    this.runStatsHud.createDifficulty();
     this.bindHud(this.statusHud.hurtVignette);
     this.bindHud(this.statusHud.hurtVignettePulse);
     this.statusHud.hurtVignette.setPosition(0, 0);

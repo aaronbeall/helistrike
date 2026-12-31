@@ -10,12 +10,6 @@ export class CornerHud {
   fpsHud!: Phaser.GameObjects.Text;
   hud!: Phaser.GameObjects.Text;
   fpsHudAt = 0;
-  compact = false;
-
-  toggleObjectives(): void {
-    if (!this.s.world.hv.length || this.s.world.layout?.plan.defense) return;
-    this.compact = !this.compact;
-  }
 
   constructor(readonly s: MissionScene) {}
 

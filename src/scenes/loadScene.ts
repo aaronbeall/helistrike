@@ -53,6 +53,8 @@ export class LoadScene extends Phaser.Scene {
     this.dev = data?.dev;
   }
   preload():void {
+    if (this.campaign && !this.textures.exists("difficulty-patches"))
+      this.load.image("difficulty-patches", "artwork/difficulty-patches.png");
     if(this.dev?.profile?.design?.commander && !this.textures.exists("okafor"))this.load.image("okafor","artwork/okafor.png");
   }
   create(): void {

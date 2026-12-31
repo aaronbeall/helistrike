@@ -72,7 +72,7 @@ export class ObjectivePointers {
       const right = ramp((ax - w + 490) / 140);
       const left = ramp((350 - ax) / 130);
       const floor = h - Math.min(cy * 0.72, bottom + 100 * left + 62 * right);
-      const ceiling = top + (s.cornerHud.compact ? 0 : Math.max(0, Math.min((s.checklist?.bottom ?? 51) + 45, cy) - top) * right);
+      const ceiling = top + Math.max(0, Math.min((s.checklist?.bottom ?? 51) + 45, cy) - top) * right;
       ay = Math.max(ceiling, Math.min(floor, ay));
       const above = unit ? (radius(unit.kind) + heightOf(unit.kind) * 0.35) * cam.zoom + 23 : 25;
       const blend = ramp((margin - 20) / 84);

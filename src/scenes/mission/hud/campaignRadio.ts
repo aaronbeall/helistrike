@@ -3,11 +3,16 @@ import type { MissionScene } from "../../missionScene";
 const RATE = 43;
 const LINGER = 9;
 const FADE = 0.16;
-const CENTER_Y = 90;
-export const RADIO_BOTTOM = CENTER_Y + 48;
+const TOP = 39;
+const LINE = 16;
+const MAX_ROWS = 4;
+const HEIGHT = 28 + MAX_ROWS * LINE;
+export const RADIO_BOTTOM = TOP + HEIGHT;
 
 /** A transmission is rasterized once per line. Cropping reveals the letters during flight. */
 export class CampaignRadio {
+  private frame: Phaser.GameObjects.Rectangle;
+  private portrait?: Phaser.GameObjects.Image;
   private panel: Phaser.GameObjects.Container;
   private replay: Phaser.GameObjects.Text;
   private rows: Phaser.GameObjects.Text[];
@@ -20,20 +25,23 @@ export class CampaignRadio {
   private pending = "";
   constructor(s: MissionScene) {
     const fontFamily = "Share Tech Mono, monospace";
-    const frame = s.add.rectangle(0, 0, 500, 96, 0x0e120f, 0.95).setStrokeStyle(1, 0xb39b65, 0.7);
-    const name = s.add.text(-154, -37, "CMDR. OKAFOR     /     TALON WING", {
+    const frame = this.frame = s.add.rectangle(0, 0, 430, HEIGHT, 0x0e120f, 0.95).setOrigin(0.5, 0).setStrokeStyle(1, 0xb39b65, 0.7);
+    const name = s.add.text(-141, 6, "CMDR. OKAFOR     /     TALON WING", {
       fontFamily,
-      fontSize: "13px",
+      fontSize: "10px",
       color: "#ffc659",
     });
-    this.rows = [0, 1, 2].map((i) =>
-      s.add.text(-154, -17 + i * 19, "", { fontFamily, fontSize: "16px", color: "#fff4d7", wordWrap: { width: 382 } })
+    this.rows = Array.from({ length: MAX_ROWS }, (_, i) =>
+      s.add.text(-141, 20 + i * LINE, "", { fontFamily, fontSize: "14px", color: "#fff4d7", wordWrap: { width: 346 } })
     );
-    this.panel = s.add.container(s.scale.width / 2, CENTER_Y, [frame, name, ...this.rows]).setVisible(false);
-    if (s.textures.exists("okafor")) this.panel.add(s.add.image(-201, 0, "okafor").setDisplaySize(76, 76));
+    this.panel = s.add.container(s.scale.width / 2, TOP, [frame, name, ...this.rows]).setVisible(false);
+    if (s.textures.exists("okafor")) {
+      this.portrait = s.add.image(-178, 0, "okafor");
+      this.panel.add(this.portrait);
+    }
     this.replay = s.add
       .text(s.scale.width / 2, 50, "[R] Replay radio", {
-        fontFamily, fontSize: "13px", color: "#d2ceba", shadow: { offsetY: 1, color: "#000", blur: 3, fill: true },
+        fontFamily, fontSize: "11px", color: "#d2ceba", shadow: { offsetY: 1, color: "#000", blur: 3, fill: true },
       })
       .setOrigin(0.5).setAlpha(0.85).setVisible(false);
     s.adoptHud(this.replay);
@@ -58,6 +66,10 @@ export class CampaignRadio {
     this.open(now);
     this.pending = "";
     const wrapped = this.rows[0]!.getWrappedText(line);
+    const height = 28 + LINE * Math.max(2, Math.min(MAX_ROWS, wrapped.length));
+    this.frame.setSize(430, height);
+    const size = Math.min(60, height - 10);
+    this.portrait?.setY(height / 2).setDisplaySize(size, size);
     this.length = 0;
     for (let i = 0; i < this.rows.length; i++) {
       const text = wrapped[i]?.trim() ?? "";
