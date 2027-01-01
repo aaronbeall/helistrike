@@ -31,6 +31,8 @@ export class DesignedMission {
   private port?: Point;
   private captureId = "";
   private lastStrike?: Unit;
+  private hostiles = 0;
+  private sweepShown = false;
   private pickups = new Map<string, { vehicle: Unit; passenger: Unit; phase: "parked" | "approach" | "boarding" | "escape" | "stranded" }>();
   private elapsed = 0;
   private radioTime = 0;
@@ -54,6 +56,7 @@ export class DesignedMission {
     readonly s: MissionScene,
     readonly layout: Layout
   ) {
+    this.onUnitsAdded(s.units);
     for (const o of layout.plan.objectives) {
       this.targets.set(o.id, o);
       if (o.escort && !o.advance && "at" in o) {
@@ -199,7 +202,26 @@ export class DesignedMission {
     return this.groups.has(id) && !this.live(id);
   }
 
+  onUnitsAdded(units: readonly Unit[]): void {
+    if (!this.layout.plan.chapter) return;
+    for (const u of units) if (!u.dead && !isNeutral(u.kind)) this.hostiles++;
+  }
+
+  private cleanSweep(ending: boolean): void {
+    const plan = this.layout.plan;
+    if (!plan.chapter || this.sweepShown || this.hostiles || this.s.over) return;
+    // A quiet gap between scripted waves isn't a sweep.
+    if (!ending) for (const t of plan.triggers) {
+      if (!t.spawn || this.groups.has(t.spawn)) continue;
+      if ("bonus" in t.when && this.bonus !== undefined && this.bonus !== t.when.bonus) continue;
+      return;
+    }
+    this.sweepShown = true;
+    this.s.flow.showStinger("CLEAN SWEEP", "100% OF HOSTILES ELIMINATED", 0xffce65, 2.6, undefined, undefined, "notice");
+  }
+
   onDeath(u: Unit): void {
+    if (this.layout.plan.chapter && !isNeutral(u.kind)) this.hostiles--;
     if (u.hv && this.active(u.hv)) this.lastStrike = u;
     const b = this.layout.plan.bonus;
     if (!b || this.bonus !== undefined) return;
@@ -479,6 +501,7 @@ export class DesignedMission {
       this.triggers();
     }
     if (!plan.defense && !s.over && s.completedHv.size === plan.objectives.length) {
+      this.cleanSweep(true);
       s.missionEndQueued = true;
       s.campaign?.settle(true, plan.title);
       s.flow.showStinger("MISSION COMPLETE", plan.title, 0xe8b84a, 4, undefined, () => s.flow.end(true), "dramatic");
@@ -486,6 +509,7 @@ export class DesignedMission {
       const focus = "group" in completed && strike?.hv === completed.id ? { x: strike.x, y: strike.y, z: strike.z + 36 } : undefined;
       s.flow.objectiveComplete(completed.label, focus);
     }
+    if (!s.missionEndQueued) this.cleanSweep(false);
   }
 
   teamAt(index: number): FieldTeam | undefined {

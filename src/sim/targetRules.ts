@@ -26,7 +26,7 @@ export const REACT_FLEE = 520;
 export const REACT_INFANTRY = 400;
 
 /** Base max sight range: `sightRange`, else the widest weapon or role react range. */
-export function unitSightBase(u: Unit): number {
+export function unitSightBase(u: Pick<Unit, "kind" | "parts">): number {
   return sightFor(u.kind, gunRange(gunsOf(u)));
 }
 

@@ -836,8 +836,6 @@ export class HostCraft {
     const takeoff = h.phase === "spool" || h.phase === "ready";
     const low = h.phase === "flight" && agl < 26;
     if (!takeoff && !low) return;
-    const world = this.s.world;
-    if (world.layout?.plan.airbase && Math.hypot(h.x - world.spawnX, h.y - world.spawnY) < 42) return;
     const power = takeoff
       ? h.dustPower
       : Phaser.Math.Clamp(1 - agl / 26, 0, 1) * 0.72;

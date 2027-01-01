@@ -18,6 +18,8 @@ export interface Group {
   scaleGuards?: boolean;
   mount?: "cannon" | "arty" | "aa" | "sam";
   formation?: "line" | "column" | "ring" | "loose";
+  /** Hand-placed members use world-axis offsets from the group anchor. */
+  offsets?: Record<number, { dx: number; dy: number }>;
   spacing?: number;
   angle?: number;
   reserve?: boolean;
@@ -101,6 +103,8 @@ export interface Layout {
   placements: Record<string, Spawn[]>;
 }
 export function position(g: Group, center: Point, i: number): Point {
+  const offset = g.offsets?.[i];
+  if (offset) return { x: center.x + offset.dx, y: center.y + offset.dy };
   const n = g.count ?? 1,
     gap = g.spacing ?? 52;
   const ring = g.formation === "ring";
@@ -289,6 +293,10 @@ export function layOut(
       const p = rng && nearby ? loosePosition(center, g.spacing ?? 35, list, nearby, rng, height, water) : position(g, center, i);
       const angle = rng ? (g.angle ?? 0) + rng.range(-1.3, 1.3) : g.angle;
       list.push({ ...p, kind: g.kind, mount: g.mount, angle, hv: objective?.id, group: g.id });
+    }
+    // Preserve the seeded scatter of every other member.
+    if (rng && g.offsets) for (let i = 0; i < list.length; i++) {
+      if (g.offsets[i]) Object.assign(list[i]!, position(g, center, i));
     }
     if (!g.reserve) spawns.push(...list);
   }

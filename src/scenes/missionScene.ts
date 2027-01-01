@@ -631,6 +631,7 @@ export class MissionScene extends Phaser.Scene {
   /** The only way units enter `s.units`: append-only, never removed (dead units stay, `dead` set); index-keyed modules rely on it. */
   addUnits(units: readonly Unit[]): void {
     this.campaign?.scale(units);
+    this.designed?.onUnitsAdded(units);
     for (const u of units) this.units.push(u);
     this.spatial.sync();
   }
