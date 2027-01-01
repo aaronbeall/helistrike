@@ -9,6 +9,19 @@ export const DELTA_TARGETS = ["northBase", "westBase", "depot", "southExit", "no
 const eastMesa = { x: 3780, y: 2020, radius: 285 };
 const westMesa = { x: 1240, y: 1690, radius: 262 };
 
+const dustoffMesas = [
+  eastMesa, westMesa,
+  { x: 4790, y: 4150, radius: 325 },
+  { x: 3320, y: 4960, radius: 288 },
+  { x: 1490, y: 4520, radius: 295 },
+  { x: 515, y: 4010, radius: 225 },
+  { x: 4630, y: 2170, radius: 204 },
+  { x: 1730, y: 1720, radius: 177 },
+];
+export const DUSTOFF_RADARS = ["eastDish", "westDish"];
+const southernSams = ["rimSam", "basinSam", "canyonSam"];
+export const DUSTOFF_SAMS = ["eastSam", "westSam", ...southernSams];
+
 // Tributary density for each watershed. The heightmaps supply the main channels.
 const drainage: Record<string, number> = {
   s1m1: 14, s1m2: 32, s1m3: 18, s1m4: 0, s1m5: 12, s1m6: 5, s1m7: 12,
@@ -68,7 +81,7 @@ function sortie(
       mainRivers: 0,
       riverTarget: drainage[id]!,
       landforms: id === "s1m4"
-        ? { mesa: 7, mesaSites: [eastMesa, westMesa], crater: 0, volcano: 0, pyramid: 0, dunes: 6 }
+        ? { mesa: dustoffMesas.length, mesaSites: dustoffMesas, crater: 0, volcano: 0, pyramid: 0, dunes: 6 }
         : { mesa: 0, crater: 0, volcano: 0, pyramid: 0, dunes: 0 },
       design: {
         commander: true,
@@ -112,7 +125,7 @@ const land = (at: string, label: string, after: Prerequisite | undefined, board?
 });
 const home = (after: Prerequisite) => land("pad", "LAND AT BASE", after);
 const done = (objective: Prerequisite, radio: string, spawn?: string): Trigger => ({ when: { objective }, radio, spawn });
-const afterStrike = (objective: string, radio: string, spawn?: string): Trigger => ({
+const afterStrike = (objective: Prerequisite, radio: string, spawn?: string): Trigger => ({
   ...done(objective, radio, spawn),
   radioDelay: 1.5,
 });
@@ -440,7 +453,7 @@ export const GREEN_LINE = [
   sortie(
     "s1m4",
     "DUSTOFF",
-    "Silence both mesa batteries and bring the downed flight home.",
+    "Break the radar net, recover the flight and clear the remaining SAM sites.",
     "desert_flats",
     "blackhawk",
     {
@@ -450,8 +463,15 @@ export const GREEN_LINE = [
       westRockets: { x: 990, y: 4340 },
       eastRockets: { x: 3580, y: 3970 },
       crash: { x: 850, y: 4225 },
-      signal: { x: 900, y: 850 },
-      ridge: { x: 1500, y: 4150 },
+      signal: { x: 1670, y: 380 },
+      rimSam: { x: 4800, y: 4100 },
+      rimAA: { x: 4680, y: 4210 },
+      basinSam: { x: 3330, y: 4980 },
+      basinAA: { x: 3450, y: 4900 },
+      canyonSam: { x: 1530, y: 4510 },
+      canyonAA: { x: 1400, y: 4440 },
+      fuelColumn: { x: 2490, y: 610 },
+      ridge: { x: 1450, y: 3975 },
       eastSam: { x: eastMesa.x + 85, y: eastMesa.y - 75 },
       eastDish: { x: eastMesa.x - 65, y: eastMesa.y + 55 },
       westSam: { x: westMesa.x + 95, y: westMesa.y + 20 },
@@ -466,38 +486,52 @@ export const GREEN_LINE = [
       unit("westRockets", "rpg"),
       unit("eastRockets", "rpg"),
       unit("signal", "lookout"),
+      unit("fuelColumn", "tanker", { angle: 1.68 }),
+      ...southernSams.map(id => unit(id, "tower", { mount: "sam", reserve: true })),
+      ...["rimAA", "basinAA", "canyonAA"].map(id => unit(id, "tower", { mount: "aa" })),
       unit("eastSam", "tower", { mount: "sam" }),
       unit("eastDish", "radar"),
       unit("westSam", "tower", { mount: "sam" }),
       unit("westDish", "radar"),
       unit("ridge", "lav"),
       unit("mesa", "pickup"),
-      unit("watch", "tower"),
+      unit("watch", "tower", { mount: "aa" }),
       unit("truck", "truck"),
       unit("guards", "soldier", { at: "truck", reserve: true, count: 4, formation: "loose", spacing: 42 }),
     ],
     [
-      strike("eastSam", "EAST SAM"),
-      strike("eastDish", "EAST RADAR", "eastSam"),
-      strike("westSam", "WEST SAM", "eastDish"),
-      strike("westDish", "WEST RADAR", "westSam"),
-      land("crash", "PICK UP PILOTS", "westDish", 2),
+      strike("eastDish", "EAST RADAR"),
+      strike("westDish", "WEST RADAR"),
+      land("crash", "PICK UP PILOTS", DUSTOFF_RADARS, 2),
       land("rescue", "PICK UP MEDICS", "crash", 3),
-      home("rescue"),
+      strike("eastSam", "EAST SAM", "rescue"),
+      strike("westSam", "WEST SAM", "rescue"),
+      strike("rimSam", "RIM SAM", "rescue"),
+      strike("basinSam", "BASIN SAM", "rescue"),
+      strike("canyonSam", "CANYON SAM", "rescue"),
+      home(DUSTOFF_SAMS),
     ],
     [
-      opening("Two radar sites have the rescue crews pinned down. Head south to the east mesa. Take out the SAM tower and the dish on top."),
-      afterStrike("eastDish", "East site down. Cross the wash and hit the western battery. Knock out the lookout to its north first if you can."),
-      afterStrike("westDish", "Skies clear. Both pilots are in the southwest canyon. Slow over their beacon and descend [Shift] to pick them up."),
+      opening("Take out both radar dishes. Watch for SAMs on the mesas. On the west bank, hit the fuel tanker while the armor is close."),
+      afterStrike(DUSTOFF_RADARS, "Radar net down. Both pilots are in the southwest canyon. Slow over their beacon and descend [Shift] to pick them up."),
       approach("crash", "Riflemen coming from the road. Watch the ridge."),
       { when: { enter: "crash", radius: 850 }, spawn: "guards" },
-      done("crash", "Two aboard. The medics crossed the wash. Look east behind the tall mesa."),
-      done("rescue", "Five aboard. The hospital’s expecting us. Fly north and land on the pad."),
+      done("crash", "Both pilots aboard. Cross the wash to the east. The medics are waiting below the ridge."),
+      done("rescue", "Everyone’s aboard. Three more SAM sites just came online in the south. Take out every remaining SAM tower before heading home."),
+      ...southernSams.map(spawn => ({ when: { objective: "rescue" }, spawn })),
+      afterStrike(DUSTOFF_SAMS, "Launchers down. Bring everyone home to the northeast pad."),
     ],
     first("signal", "westSam", "LOOKOUT BEFORE WEST SAM"),
     [],
     false,
-    { airbase: { guards: ["apronPost"] } }
+    {
+      airbase: { guards: ["apronPost"] },
+      groves: [{ at: "signal", plants: [
+        ["palm", -92, -32, 12], ["shrub", -112, -19, 6], ["palm", -64, -55, 9],
+        ["shrub", -71, -30, 5], ["shrub", -54, 57, 7], ["cactus2", -81, 64, 5],
+        ["palm", 51, -74, 11], ["shrub", 68, -58, 6], ["shrub", 109, -36, 4],
+      ] }],
+    }
   ),
   sortie(
     "s1m5",

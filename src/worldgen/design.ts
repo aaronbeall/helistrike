@@ -1,6 +1,6 @@
 import type { CraftKind } from "../sim/crafts";
 import type { Settlement } from "./settlements";
-import type { HvSpec, Spawn } from "./world";
+import type { DoodadKind, HvSpec, Spawn } from "./world";
 import { SCALE, TEX, WORLD } from "./dims";
 import { Rng } from "../util/rng";
 import type { UnitKind } from "../sim/roster";
@@ -67,7 +67,7 @@ export type Trigger = {
 };
 export interface Design {
   commander?: boolean;
-  groves?: string[];
+  groves?: (string | { at: string; plants: [kind: DoodadKind, dx: number, dy: number, size: number][] })[];
   towns?: string[];
   roads?: string[][];
   roadClearance?: number;

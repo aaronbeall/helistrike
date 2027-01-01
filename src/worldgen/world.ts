@@ -1035,8 +1035,16 @@ export function generateWorld(
       }
     }
   }
-  if (layout && layout.plan.groves) for (const id of layout.plan.groves) {
-    const p = layout.points[id]!;
+  if (layout && layout.plan.groves) for (const grove of layout.plan.groves) {
+    const p = layout.points[typeof grove === "string" ? grove : grove.at]!;
+    if (typeof grove !== "string") {
+      for (const [kind, dx, dy, size] of grove.plants) {
+        const x = p.x + dx, y = p.y + dy;
+        if (!waterAtTex(biome, x / SCALE, y / SCALE))
+          doodads.push({ kind, x, y, size: size * DOODAD_U, rot: rng.range(0, Math.PI * 2) });
+      }
+      continue;
+    }
     for (let i = 0; i < 52; i++) {
       const angle = i * 2.4 + rng.range(-0.15, 0.15);
       const r = 13 * Math.sqrt(i);

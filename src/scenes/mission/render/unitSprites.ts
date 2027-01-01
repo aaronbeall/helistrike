@@ -334,7 +334,12 @@ export class UnitSprites {
       }
       const sp = specOf(u.kind);
       const roofZ = u.z + heightOf(u.kind);
-      const drawZ = sp.building && !sp.roof ? u.z + heightOf(u.kind) * BUILDING_DRAW_HEIGHT : u.z;
+      // Posted troops share the building's projection plane and sort from its center.
+      const post = u.pinId != null && sp.organic ? this.s.unitSim.unitById(u.pinId) : undefined;
+      const platform = post && specOf(post.kind).building ? post : undefined;
+      const drawZ = platform ? platform.z + heightOf(platform.kind) * BUILDING_DRAW_HEIGHT
+        : sp.building && !sp.roof ? u.z + heightOf(u.kind) * BUILDING_DRAW_HEIGHT : u.z;
+      const depthY = platform?.y ?? u.y;
       if (!cameraPointVisible(drawZ, u.y) && !(sp.roof && cameraPointVisible(roofZ, u.y))) {
         if (held >= 0) this.releaseBlock(ui);
         continue;
@@ -362,7 +367,7 @@ export class UnitSprites {
       const ox = pivot.x;
       const oy = pivot.y;
       const zBias = u.pinId != null ? ZOff.posted : 0;
-      const bodyDepth = worldDepth(drawZ, ZOff.body + zBias, u.y);
+      const bodyDepth = worldDepth(drawZ, ZOff.body + zBias, depthY);
       const damageHeat = Phaser.Math.Clamp(1 - u.health / Math.max(1, u.max), 0, 1) * 0.14;
       const bodyHeat = Phaser.Math.Clamp(
         (sp.organic
@@ -463,7 +468,7 @@ export class UnitSprites {
           : aimKey
             ? this.unitAimDrawRot(u, aimKey, worldRot)
             : drawRot;
-        const pd = worldDepth(drawZ, depth + zBias, u.y);
+        const pd = worldDepth(drawZ, depth + zBias, depthY);
         part.setVisible(true);
         if (part.texture.key !== texKey) part.setTexture(texKey);
         part
@@ -537,7 +542,7 @@ export class UnitSprites {
             part.setData("tiltWrap", wrap);
           }
           blk.wrap = wrap;
-          const dishDepth = worldDepth(drawZ, ZOff.turret + zBias, u.y);
+          const dishDepth = worldDepth(drawZ, ZOff.turret + zBias, depthY);
           wrap
             .setVisible(true)
             .setPosition(px, py)
@@ -566,7 +571,7 @@ export class UnitSprites {
         const jitS = u.muzzleJitS ?? 1;
         const jitR = u.muzzleJitR ?? 0;
         const tipScr = worldToScreen(tip.x, tip.y, drawZ);
-        const flashDepth = worldDepth(drawZ, gunDepth + 0.4 + zBias, u.y);
+        const flashDepth = worldDepth(drawZ, gunDepth + 0.4 + zBias, depthY);
         flash.setVisible(true);
         if (flash.texture.key !== "fx_muzzle") flash.setTexture("fx_muzzle");
         flash

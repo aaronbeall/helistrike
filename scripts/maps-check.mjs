@@ -173,6 +173,34 @@ for (const map of DESIGNED_MAPS) {
     if (map.id === "s1m4" && (world.theme !== "desert" || world.spawns.some(u => ["boat", "ptboat"].includes(u.kind))))
       throw Error("Invalid desert rescue layout");
     if (map.id === "s1m4") {
+      const { plan, points, placements } = world.layout;
+      const column = world.spawns.filter(p => Math.hypot(p.x - points.fuelColumn.x, p.y - points.fuelColumn.y) < 420);
+      for (const kind of ["tank", "lav", "sam"])
+        if (column.filter(p => p.kind === kind).length < 2) throw Error("Incomplete AA column");
+      const samSites = plan.objectives.filter(o => o.type === "destroy" && o.after === "rescue");
+      const landing = plan.objectives.find(o => o.id === "pad");
+      const pilots = plan.objectives.find(o => o.id === "crash");
+      const radars = plan.objectives.filter(o => o.type === "destroy" && !o.after);
+      if (radars.length !== 2 || pilots.after.length !== 2 ||
+          radars.some(o => o.also || placements[o.group][0].kind !== "radar" || !pilots.after.includes(o.id)))
+        throw Error("Only the radar dishes should gate the rescue");
+      if (samSites.length !== 5 || samSites.some(o => !landing.after.includes(o.id) || placements[o.group][0].mount !== "sam"))
+        throw Error("All five SAM sites must gate the return");
+      const reserves = samSites.filter(o => plan.groups.find(g => g.id === o.group).reserve);
+      if (reserves.length !== 3) throw Error("Expected three new batteries after rescue");
+      for (const o of reserves) {
+        const site = placements[o.group][0];
+        if (site.mount !== "sam" || !plan.triggers.some(t => t.spawn === o.group && t.when.objective === "rescue"))
+          throw Error("Missing post-rescue launcher at " + o.id);
+        const top = groundZ(world, site.x, site.y);
+        const guards = world.spawns.filter(p => Math.hypot(p.x - site.x, p.y - site.y) < 230);
+        if (top < 115 || guards.filter(p => p.kind === "tank").length < 2 || !guards.some(p => p.mount === "aa") ||
+            guards.some(p => Math.abs(groundZ(world, p.x, p.y) - top) > 10))
+          throw Error("Missing summit defenses at " + o.id);
+        const base = world.spawns.filter(p => Math.hypot(p.x - site.x, p.y - site.y) < 700 && groundZ(world, p.x, p.y) < top - 20);
+        if (!base.some(p => p.kind === "lav") || !base.some(p => p.kind === "soldier"))
+          throw Error("Missing light forces at " + o.id);
+      }
       for (const side of ["east", "west"]) {
         const dish = world.layout.placements[side + "Dish"][0];
         const sam = world.layout.placements[side + "Sam"][0];

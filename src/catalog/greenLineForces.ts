@@ -2,7 +2,7 @@ import type { Group, Point } from "../worldgen/design";
 import { Rng } from "../util/rng";
 
 // Approach roads, fire support positions and offshore patrols, in flight order.
-type Detachment = "sentries" | "motorcycle" | "tank" | "lav" | "rockets" | "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
+type Detachment = "sentries" | "motorcycle" | "tank" | "lav" | "rockets" | "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "sam" | "boat" | "ptboat";
 type Site = [number, number, Detachment, number];
 const sites: Record<string, Site[]> = {
   s1m1: [
@@ -104,23 +104,49 @@ const sites: Record<string, Site[]> = {
     [4070, 3843, "pickup", 4.6],
   ],
   s1m4: [
-    [3420, 760, "rifles", 2.7],
-    [2500, 690, "patrol", 4.6],
-    [1530, 640, "motor", 0.2],
-    [230, 1510, "rifles", 2.1],
-    [370, 2270, "convoy", 4],
+    // Staggered missile column on the direct line to the lookout.
+    [2510, 318, "tank", 1.66],
+    [2555, 420, "sam", 1.53],
+    [2470, 505, "lav", 1.78],
+    [2525, 710, "tank", 1.71],
+    [2430, 800, "sam", 1.88],
+    [2390, 905, "lav", 1.76],
+    [2630, 670, "rockets", 3.8],
+    [2320, 1390, "rifles", 0.4],
+    [2160, 1780, "patrol", 5.8],
+    // Radar approaches and the canyon rescue.
+    [3980, 1570, "patrol", 4.1],
+    [3430, 1840, "rifles", 2.7],
+    [4180, 2170, "rockets", 2.2],
+    [3060, 2190, "patrol", 3.8],
+    [1460, 1310, "rifles", 1.6],
+    [910, 1810, "patrol", 5.9],
+    [1390, 2100, "rockets", 4.8],
     [1220, 3200, "patrol", 5.9],
     [790, 3470, "rifles", 1.5],
-    [1760, 4490, "rifles", 3.4],
-    [2370, 4260, "armor", 5.3],
-    [3180, 4600, "motor", 0.9],
-    [3860, 4860, "rifles", 2.8],
-    [4790, 4150, "convoy", 4.7],
+    [1170, 3940, "rifles", 3.4],
+    [1710, 3905, "patrol", 4.9],
+    [2950, 4050, "motor", 0.9],
+    [3860, 3800, "rifles", 2.8],
+    // Southeast rim, south basin and canyon. Heavy armor stays on the caps.
+    [4920, 4180, "tank", 3.3],
+    [4780, 4300, "tank", 4.2],
+    [4180, 4010, "patrol", 3.6],
+    [4650, 3710, "rockets", 1.1],
+    [5245, 4320, "rifles", 2.8],
+    [4530, 4625, "lav", 4.2],
+    [3200, 4890, "tank", 4.8],
+    [3410, 5070, "tank", 0.5],
+    [3240, 4540, "rifles", 5.9],
+    [3680, 4780, "patrol", 4.7],
+    [2960, 5150, "rockets", 3.9],
+    [2880, 4830, "lav", 4.1],
+    [1450, 4650, "tank", 0.9],
+    [1570, 4390, "tank", 3.5],
+    [1050, 4580, "rifles", 1.5],
+    [1800, 4850, "patrol", 4.3],
+    [1370, 4980, "rockets", 3.2],
     [4190, 3050, "patrol", 0.3],
-    [4880, 2240, "rifles", 2.2],
-    [3660, 1290, "armor", 4.1],
-    [2690, 3450, "motor", 5.9],
-    [2190, 2300, "rifles", 1.6],
   ],
   s1m5: [
     [630, 3430, "rifles", 5.7],
@@ -189,7 +215,7 @@ const sites: Record<string, Site[]> = {
 
 export function addGarrisons(id: string, anchors: Record<string, Point>, groups: Group[]): void {
   // One fuel delivery per mission from Dustoff onward.
-  let fuel = id >= "s1m4";
+  let fuel = id >= "s1m4" && !groups.some(g => g.kind === "tanker");
   for (const [i, [x, y, role, angle]] of sites[id]!.entries()) {
     const name = role + "-" + (i + 1);
     const rng = new Rng(x * 65537 + y);

@@ -287,6 +287,7 @@ button.link {
   color: #fff1ce;
   font-size: 14px;
 }
+.tactical.s1m4 .maptitle { top: auto; bottom: 5px; }
 .chart .north {
   position: absolute;
   right: 20px;

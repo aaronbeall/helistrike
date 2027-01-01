@@ -1,6 +1,6 @@
 import type { CraftKind } from "../sim/crafts";
 import type { TestMap } from "./testMaps";
-import { DELTA_TARGETS, GREEN_LINE } from "./greenLine";
+import { DELTA_TARGETS, DUSTOFF_RADARS, DUSTOFF_SAMS, GREEN_LINE } from "./greenLine";
 
 export const DIFFICULTIES = {
   recruit: {
@@ -132,11 +132,11 @@ export const CHAPTERS: Chapter[] = [
       map: GREEN_LINE[3]!,
       intended: GREEN_LINE[3]!.craft,
       briefing: [
-        "A radar dish and a SAM tower sit on each mesa overlooking the wash. Destroy all four targets before the crews can leave cover.",
-        "Two pilots are waiting in the southwest canyon. Three medics crossed the wash on foot. Pick up both teams and bring them home.",
+        "Destroy both radar dishes to signal the rescue teams. You can take out the SAMs guarding the dishes now or on the way back.",
+        "Pick up the pilots in the southwest canyon and the medics across the river. Clear the remaining SAM sites before flying everyone home.",
       ],
-      steps: [["eastSam", "eastDish"], ["westSam", "westDish"], ["crash", "rescue"], ["pad"]],
-      objectives: ["Destroy east SAM and radar", "Destroy west SAM and radar", "Board two pilots and three medics", "Deliver all five to base"],
+      steps: [DUSTOFF_RADARS, ["crash", "rescue"], DUSTOFF_SAMS, ["pad"]],
+      objectives: ["Destroy the radar dishes", "Board the pilots and medics", "Destroy all SAM sites", "Return the pilots and medics to base"],
       bonus: "Hit the lookout before the west SAM",
       intel: "Slow below 22 m/s inside each beacon and descend [Shift]. Stay low while the crew runs aboard.",
       next: "The crew saw armor gathering near the port. Get the ground team ready.",
