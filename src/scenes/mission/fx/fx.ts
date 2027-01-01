@@ -298,21 +298,15 @@ export class Fx {
     }
   }
 
-  /** Fuel / grain detonation: a chain of fireballs across a footprint over about a second. */
-  infernoChain(x: number, y: number, z: number, spread: number, blasts = 5): void {
-    for (let i = 0; i < blasts; i++) {
-      this.s.time.delayedCall(120 + i * Phaser.Math.Between(110, 240), () => {
-        const a = Math.random() * Math.PI * 2;
-        const r = Math.random() * spread;
-        const bx = x + Math.cos(a) * r;
-        const by = y + Math.sin(a) * r;
-        const bz = z + Math.random() * 20;
-        this.heFireBurst(bx, by, bz, 0, 0, 1, spread * 1.6, false, 2.4, 1);
-        this.spawnToonBlast(bx, by, bz, { building: true, size01: 1, waveMul: 1.5 });
-        this.emitBigBoomSparks(bx, by, bz + 10, 1, 0, 0, 1);
-        this.s.camera.shake = Math.min(14, this.s.camera.shake + 4);
-      });
-    }
+  /** A rolling fireball shared by rig detonations and fuel cook-offs. */
+  infernoBurst(x: number, y: number, z: number, spread: number, phase: "rig" | "ignition" | "secondary"): void {
+    const rig = phase === "rig", ignition = phase === "ignition";
+    this.heFireBurst(x, y, z, 0, 0, 1, spread, false, rig ? 2.4 : ignition ? 1.6 : 1, rig ? 1 : ignition ? 0.9 : 0.48);
+    this.spawnToonBlast(x, y, z, {
+      building: true, size01: rig ? 1 : ignition ? 0.72 : 0.35, waveMul: rig ? 1.5 : ignition ? 0.85 : 0.65,
+    });
+    this.emitBigBoomSparks(x, y, z + 10, rig ? 1 : ignition ? 0.7 : 0.35, 0, 0, 1);
+    this.s.camera.shake = Math.min(14, this.s.camera.shake + (rig ? 4 : ignition ? 2 : 0.5));
   }
 
   /**

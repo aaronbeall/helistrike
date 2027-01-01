@@ -1,3 +1,4 @@
+import { InfernoEjecta } from "./infernoEjecta";
 import Phaser from "phaser";
 import { debrisStampOrigin, debrisTrailLifeMul, softCapBlastCraterScale, wreckDrawScale } from "../../../render/fxCurves";
 import { debrisMountAt, gunMountPos, mountAt, troopDrawAng } from "../../../render/spritePose";
@@ -94,7 +95,8 @@ type WreckPart = { key: string; x: number; y: number; rot: number; scale: number
 
 /** Destruction: unit death, vehicle/heli crashes, boat sinking, player crash, rotor hulks, debris sim + settle + trails + sprites. */
 export class Destruction {
-  private magazines: { source: Unit; delay: number; salvo: number }[] = [];
+  private readonly ejecta: InfernoEjecta;
+  private magazines: { source: Unit; delay: number; salvo: number; rigSpread?: number }[] = [];
   debrisG!: Phaser.GameObjects.Group;
   playerCrashStarted = false;
   playerCrashLanded = false;
@@ -109,11 +111,14 @@ export class Destruction {
   /** Live player crash hulk for camera follow. */
   playerCrashDebris?: Debris;
 
-  constructor(readonly s: MissionScene) {}
+  constructor(readonly s: MissionScene) {
+    this.ejecta = new InfernoEjecta(s);
+  }
 
   /** Per-mission state reset (called from the scene's init). */
   reset(): void {
     this.magazines.length = 0;
+    this.ejecta.reset();
     this.playerCrashStarted = false;
     this.playerCrashLanded = false;
     this.playerCrashEndT = -1;
@@ -223,8 +228,8 @@ export class Destruction {
           // Dramatic additive fireball on vehicles & buildings.
           this.s.fx.spawnToonBlast(u.x, u.y, hz, {
             building,
-            size01: boom,
-            waveMul: building ? 1.15 : 1,
+            size01: u.kind === "tanker" ? 0.95 : boom,
+            waveMul: building || u.kind === "tanker" ? 1.15 : 1,
           });
           if (u.hv || building || boom > 0.62) {
             const boomSize = Math.max(boom, u.hv ? 0.85 : 0.55);
@@ -243,7 +248,8 @@ export class Destruction {
       else if (sp.water) this.s.hostCraft.emitMistShock(u.x, u.y, Phaser.Math.Linear(0.7, 1.3, boom));
       if (sp.deathFx === "sparks" || zap) this.s.fx.electricShort(u.x, u.y, u.z + heightOf(u.kind) * 0.9, u.angle, (sp.box?.halfL ?? radius(u.kind)) * 0.85);
       if (sp.deathFx === "inferno") {
-        if (!sp.volatile) this.s.fx.infernoChain(u.x, u.y, hz, bodyR * 0.7);
+        this.ejecta.launch(u.x, u.y, hz, sp.volatile ? 4 : 7);
+        if (!sp.volatile) this.magazines.push({ source: u, delay: 0.12, salvo: 0, rigSpread: bodyR * 0.7 });
         this.s.postFx.pulseBarrel(0.7);
       }
       // Smoke puffs from a few footprint points, not only the center.
@@ -1099,17 +1105,26 @@ export class Destruction {
       if ((event.delay -= elapsed) > 0 || !budget) continue;
       budget--;
       const u = event.source;
-      const load = spec.volatile!;
       const salvo = event.salvo++;
-      const angle = u.angle + (fuel ? salvo * 2 * Math.PI / (load.cookoff || 1) : salvo * 2.4);
-      const offset = !salvo ? 0 : fuel ? load.radius * 0.52 : 42 + (salvo % 3) * 27;
-      const x = u.x + Math.cos(angle) * offset, y = u.y + Math.sin(angle) * offset;
-      const z = groundZ(this.s.world, x, y) + 6;
-      const r = load.radius * (salvo ? 0.65 : 1);
-      this.s.fx.heFireBurst(x, y, z, 0, 0, 1, r * 0.72, true, 1, 0.8, 1);
-      this.s.projectiles.applyBlastDamage(x, y, z, r, load.damage * (salvo ? 0.65 : 1), undefined, 0, 0, 1, true);
-      if (salvo < (load.cookoff ?? 0)) event.delay = fuel ? 0.1 : 0.28 + (salvo % 3) * 0.09;
-      else {
+      const load = spec.volatile;
+      if (load) {
+        const angle = u.angle + (fuel ? salvo * 2 * Math.PI / (load.cookoff || 1) : salvo * 2.4);
+        const offset = !salvo ? 0 : fuel ? load.radius * 0.52 : 42 + (salvo % 3) * 27;
+        const x = u.x + Math.cos(angle) * offset, y = u.y + Math.sin(angle) * offset;
+        const z = groundZ(this.s.world, x, y) + 6;
+        const r = load.radius * (salvo ? 0.65 : 1);
+        if (fuel) this.s.fx.infernoBurst(x, y, z, r * 0.72, salvo ? "secondary" : "ignition");
+        else this.s.fx.heFireBurst(x, y, z, 0, 0, 1, r * 0.72, true, 1, 0.8, 1);
+        this.s.projectiles.applyBlastDamage(x, y, z, r, load.damage * (salvo ? 0.65 : 1), undefined, 0, 0, 1, true);
+      } else if (event.rigSpread) {
+        // Oil rigs already apply a single wide splash on destruction.
+        const angle = range(0, Math.PI * 2), offset = range(0, event.rigSpread);
+        this.s.fx.infernoBurst(u.x + Math.cos(angle) * offset, u.y + Math.sin(angle) * offset,
+          u.z + heightOf(u.kind) * 0.5 + range(0, 20), event.rigSpread * 1.6, "rig");
+      }
+      if (salvo < (load ? load.cookoff ?? 0 : 4)) {
+        event.delay = !load ? range(0.11, 0.24) : fuel ? 0.1 : 0.28 + (salvo % 3) * 0.09;
+      } else {
         this.magazines[i] = this.magazines[this.magazines.length - 1]!;
         this.magazines.pop();
       }
@@ -1117,6 +1132,7 @@ export class Destruction {
   }
 
   updateDebris(dt: number): void {
+    if (dt > 0) this.ejecta.tick(dt);
     if (dt > 0 && this.magazines.length) this.tickMagazines(dt);
     const keep: Debris[] = [];
     for (const f of this.s.debris) {
