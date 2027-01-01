@@ -2,7 +2,7 @@
 
 Run `npm run dev`. Choose **Story Campaign** to save progress. Continue uses the same browser profile and origin. Use **M** for the theater map and **Shift** to descend. At the pad and rescue sites, slow below 22 m/s and descend to 11 m. Landing and rescue pickups are immediate. Press **R** to redisplay the latest radio call.
 
-Wildlands has seven sorties, each with its own [authored heightmap](image-maps.md#campaign-terrain). A win opens the next assignment. The first five unlock aircraft, Island Hopper unlocks Wildlands paint and Ironclad awards the Viper. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Wildlands marks Scorched Earth unlocked, with its missions still in development.
+Wildlands has seven sorties, each with its own [authored heightmap](image-maps.md#campaign-terrain). A win opens the next assignment. The first six unlock aircraft. Island Hopper awards the Viper and Wildlands paint for Ironclad. Replaying a mission preserves earned medals. Heavy Lift requires the Chinook. Completing Wildlands marks Scorched Earth unlocked, with its missions still in development.
 
 For unscored testing, press `/` on the main menu or use the links below. Add `&cheats=god,ammo` for exploration.
 
@@ -10,7 +10,7 @@ For unscored testing, press `/` on the main menu or use the links below. Add `&c
 |---|---|---|
 | `?campaign=s1m1` | First Light | Destroy both trucks and the tank column, then the SAM truck, radar site (tower and dish) and final SAM tower. Return to land. The river ravine offers optional cover. Destroy the guarded relay before the dish to prevent reinforcements. |
 | `?campaign=s1m2` | Low and Fast | Pick up both scouts, kill the officer before his truck crosses the eastern border, hand the scouts to the courier and return. |
-| `?campaign=s1m3` | Bridge Out | Destroy the guarded radar to launch both convoys together. Stop them before the eastern edge, then ambush the ridge defenses from the rivers and use TOWs against the installations. Shooting a fuel tank can ignite the magazine. |
+| `?campaign=s1m3` | Bridge Out | For the bonus, destroy the AA-guarded substation before the radar. Watch for wires crossing the river between the substation and radar. Destroy the radar to launch both convoys together, each escorted by a scout. Stop both before the eastern edge, then ambush the ridge defenses from the rivers and use TOWs against the installations. Shooting a fuel tank can ignite the magazine. |
 | `?campaign=s1m4` | Dustoff | Destroy the jammer, collect two pilots and three medics and deliver them home. |
 | `?campaign=s1m5` | Heavy Lift | Break air defenses. Deploy a Humvee [5, left click] over the drop site. Intercept the inbound APC before it unloads, knock out the flak gun and bunker, secure the port with a surviving truck, hit the southern FOB and west lookout and return. |
 | `?campaign=s1m6` | Island Hopper | Strike the western base and patrol leader. Catch the scout on its pad, wreck both parked bombers, hangar and tower, then clear the strait SAM, east tower, bunker and radar. |

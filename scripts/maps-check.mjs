@@ -121,11 +121,16 @@ for (const map of DESIGNED_MAPS) {
       }
     }
     const world = generateWorld(map.seed, [], undefined, { ...MISSIONS[map.mission].profile, ...map.profile });
+    for (const site of world.settlements) {
+      if (site.kind !== "bridge") continue;
+      if (site.parts.some(p => p.z !== site.parts[0].z)) throw Error("Uneven bridge deck");
+    }
     checkDesign(world);
     checkSquads(world);
     const pool = campaignEnemies(world.layout.plan.chapter);
     if (pool) {
-      if (world.spawns.filter(p => p.kind === "tanker").length > 1) throw Error("Too many campaign tankers");
+      if (world.spawns.filter(p => p.kind === "tanker").length !== (map.id < "s1m4" ? 0 : 1))
+        throw Error("Expected one fuel tanker per mission starting with Dustoff");
       for (const p of world.spawns) pool.check(p.kind, p.mount);
       for (const u of makeSettlementUnits(world)) pool.check(u.kind);
     }
@@ -205,13 +210,29 @@ for (const map of DESIGNED_MAPS) {
         throw Error("Missing radar defenses");
       if (!isWater(world, (points.depot.x + points.magazine.x) / 2, (points.depot.y + points.magazine.y) / 2))
         throw Error("Expected a channel between the southern FOB and ammo dump");
+      const station = points.substation;
+      if (plan.bonus?.group !== "substation" || plan.bonus.before !== "dish" ||
+          world.spawns.filter(p => p.kind === "tower" && p.mount === "aa" &&
+            Math.hypot(p.x - station.x, p.y - station.y) < 240).length < 2)
+        throw Error("Expected a guarded substation before the radar");
+      const line = plan.powerLines?.[0];
+      if (plan.powerLines?.length !== 1 || line[0] !== "substation" || line.at(-1) !== "dish" ||
+          plan.groups.some(g => g.kind === "military_pylon" && !line.includes(g.id)))
+        throw Error("Expected only the substation-to-radar line");
+      if (!line.slice(1).some((id, i) => {
+        const a = points[line[i]], b = points[id];
+        return isWater(world, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      })) throw Error("Expected a river crossing on the radar line");
+      const boats = world.spawns.filter(p => p.kind === "boat" || p.kind === "ptboat");
+      if (boats.length !== 13 || boats.filter(p => p.kind === "ptboat").length !== 7)
+        throw Error("Unexpected delta fleet mix");
       for (const convoy of ["column", "west"]) {
         if (!plan.triggers.some(t => t.when.objective === "dish" && t.spawn === convoy))
           throw Error("Radar must launch both convoys");
-        for (const kind of ["heli_small", "heli"])
-          if (!plan.triggers.some(t => t.when.objective === "dish" && plan.groups.some(g =>
-              g.id === t.spawn && g.kind === kind && g.reserve && g.escort === convoy)))
-            throw Error("Missing " + kind + " cover for " + convoy);
+        const escorts = plan.groups.filter(g => g.escort === convoy);
+        if (escorts.length !== 1 || escorts[0].kind !== "heli_small" || !escorts[0].reserve ||
+            !plan.triggers.some(t => t.when.objective === "dish" && t.spawn === escorts[0].id))
+          throw Error("Expected one scout escort for " + convoy);
       }
       for (const o of plan.objectives.filter(o => o.type === "destroy" && o.id !== "dish")) {
         if (!["column", "west"].every(id => o.after?.includes(id))) throw Error("Premature strike phase");

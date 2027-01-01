@@ -12,6 +12,7 @@ import { range } from "../../../util/rng";
 import { isGroundVehicle, specOf, gunsOf, crewOf } from "../../../sim/roster";
 import { rotorMountsOf, rotorSpinSign } from "../../../sim/crafts";
 import { applyEdgeLight, clearEdgeLight } from "../../../render/edgeLight";
+import { BRIDGE_ENDS } from "../../../art/bridgeEnds";
 import { spritePivot } from "../../../art/sprites";
 import { worldToScreen, cameraPointVisible, screenVelX, screenVelY, projectHeading } from "../../../worldgen/world";
 import { VIEW_PAD } from "../camera/camera";
@@ -378,6 +379,12 @@ export class UnitSprites {
         0,
         1
       );
+      const bridge = u.bridge;
+      let roofKey = sp.roof?.tex;
+      if (bridge && roofKey) {
+        const mask = (bridge.previous?.dead ? 1 : 0) | (bridge.next?.dead ? 2 : 0);
+        roofKey = BRIDGE_ENDS[roofKey]![mask]!;
+      }
       sh.setVisible(true).setOrigin(ox, oy);
       // Roofed structures cast from the roof; buildings and ground vehicles from a fraction of their height
       // (a short shadow peeking out, instead of one hidden exactly underneath).
@@ -392,7 +399,7 @@ export class UnitSprites {
             : isGroundVehicle(u.kind)
               ? u.z + heightOf(u.kind) * VEHICLE_SHADOW_HEIGHT
               : u.z,
-        sp.roof?.tex ?? tex,
+        roofKey ?? tex,
         rot,
         sp.aerial ? 1 : sp.deck ? DECK_SHADOW_SCALE : 0.92,
         sp.aerial ? 2 : sp.building ? 8 : 1,
@@ -414,7 +421,7 @@ export class UnitSprites {
       applyThermalHeat(im, this.s.thermal.on, bodyHeat);
       if (sp.roof && roofScr) {
         roofIm.setVisible(true);
-        if (roofIm.texture.key !== sp.roof.tex) roofIm.setTexture(sp.roof.tex);
+        if (roofIm.texture.key !== roofKey) roofIm.setTexture(roofKey!);
         roofIm
           .setOrigin(ox, oy)
           .setPosition(roofScr.x, roofScr.y)
@@ -422,6 +429,15 @@ export class UnitSprites {
           .setScale(roofScr.scale)
           // Decks sort from their far edge so anything standing on them draws above.
           .setDepth(worldDepth(roofZ, ZOff.body + zBias, sp.deck ? u.y - footprintHalfY(footprintInto(u)) : u.y));
+        if (bridge) {
+          // Project shared endpoints so perspective cannot pull adjacent sections apart.
+          worldToScreen(u.x - bridge.halfX, u.y - bridge.halfY, roofZ, scr);
+          worldToScreen(u.x + bridge.halfX, u.y + bridge.halfY, roofZ, roofScr);
+          const dx = roofScr.x - scr.x, dy = roofScr.y - scr.y;
+          roofIm.setPosition(scr.x + dx / 2, scr.y + dy / 2)
+            .setRotation(Math.atan2(dy, dx) + Math.PI / 2);
+          roofIm.displayHeight = Math.hypot(dx, dy) + 1;
+        }
         clearEdgeLight(roofIm);
         applyThermalHeat(roofIm, this.s.thermal.on, bodyHeat);
       }

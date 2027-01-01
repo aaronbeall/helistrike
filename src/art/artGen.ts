@@ -17,7 +17,7 @@ import {
   type ToonBlastParams,
   type ToonCluster,
 } from "../render/toonBlast";
-import { bakeThermalHeatFromAlpha, registerArt } from "./sprites";
+import { bakeBridgeEnds, bakeThermalHeatFromAlpha, registerArt } from "./sprites";
 import { drawTracerShape, type TracerShapeOpts } from "../render/tracerArt";
 import { bakeHulkBreakVariants, breakApart, HULK_BREAK_DEFAULTS, hulkBreakParams } from "./hulkBreak";
 
@@ -702,6 +702,7 @@ registerArtGen({
 /** Wrecks offered for preview (any loaded texture works). */
 const HULK_BREAK_SOURCES = [
   "building_bridge_hulk",
+  "building_bridge_steel_hulk",
   "building_pier_hulk",
   "building_house_hulk",
   "building_warehouse_hulk",
@@ -732,7 +733,6 @@ registerArtGen({
     gapMax: frac("Largest gap, fraction of the long axis."),
     jag: frac("Ragged break edge (low frequency), fraction of the long axis."),
     splinter: frac("Splinter spikes (high frequency), fraction of the long axis."),
-    endBreak: { step: 0.05, stepFast: 0.2, min: 0, max: 1, decimals: 2, desc: "Chance each end snaps off." },
     endDepth: frac("Snapped end depth, fraction of the long axis."),
     char: { step: 0.05, stepFast: 0.2, min: 0, max: 1, decimals: 2, desc: "Charring strength along breaks." },
     charWidth: frac("Charring reach, fraction of the long axis."),
@@ -766,7 +766,10 @@ registerArtGen({
     }
     return dest;
   },
-  bake: ({ textures }) => bakeHulkBreakVariants(textures),
+  bake: ({ textures }) => {
+    bakeBridgeEnds(textures);
+    bakeHulkBreakVariants(textures);
+  },
 });
 
 // ─── Cannon tracers ─────────────────────────────────────────────────────────

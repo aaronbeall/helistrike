@@ -495,6 +495,7 @@ export function playerWeaponClassMul(w: PlayerWpnSpec, cls: UnitClass): number {
 }
 
 export interface Unit {
+  bridge?: { previous?: Unit; next?: Unit; halfX: number; halfY: number };
   launch?: { range: number; spool: number; elapsed: number; deck: number };
   deployed?: number;
   deployCd?: number;

@@ -1318,7 +1318,7 @@ export class MissionScene extends Phaser.Scene {
     }
     this.groundMarks.updateThermalWreckMarks(dt);
     this.groundMarks.updateEmberGlows(dt);
-    this.groundMarks.updateSurfaceWrecks();
+    this.groundMarks.updateSurfaceWrecks(dt);
     this.doodads.sync();
     this.groundMarks.flushStamps();
     this.ripples.update(dt);

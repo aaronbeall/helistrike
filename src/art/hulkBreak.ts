@@ -1,6 +1,6 @@
 /**
- * Runtime "broken apart" wreck variants: cut a hulk texture into pieces along its long axis with jagged, splintered,
- * charred breaks (optionally snapped ends), then nudge the pieces apart. Tuned live in the art rig (HULK BREAK).
+ * Pre-baked wreck variants: cut a hulk texture into pieces along its long axis with jagged, splintered,
+ * charred breaks and snapped ends, then nudge the pieces apart. Tuned live in the art rig (HULK BREAK).
  */
 import type Phaser from "phaser";
 import { UNIT_SPECS } from "../catalog/units";
@@ -17,8 +17,6 @@ export const HULK_BREAK_DEFAULTS = {
   jag: 0.06,
   /** High-frequency splinter spikes, fraction of the long axis. */
   splinter: 0.035,
-  /** Chance each end snaps off. */
-  endBreak: 0.55,
   /** Snapped end depth, fraction of the long axis. */
   endDepth: 0.1,
   /** Charring strength and reach (fraction of the long axis) along breaks. */
@@ -60,11 +58,12 @@ function noise1(r: () => number, n: number): (v: number) => number {
   };
 }
 
-/** One broken-apart variant of `src` (same canvas size). */
+/** Wrecks split and drift. Directional damage keeps the surviving deck fixed. */
 export function breakApart(
   src: CanvasImageSource & { width: number; height: number },
   seed: number,
-  p: Record<keyof HulkBreakParams, number> = hulkBreakParams
+  p: Record<keyof HulkBreakParams, number> = hulkBreakParams,
+  mode: "wreck" | "start" | "end" | "both" = "wreck"
 ): HTMLCanvasElement {
   const W = src.width;
   const H = src.height;
@@ -75,17 +74,64 @@ export function breakApart(
   const base = document.createElement("canvas");
   base.width = W;
   base.height = H;
-  const bg = base.getContext("2d", { willReadFrequently: true })!;
+  const bg = base.getContext("2d")!;
   bg.drawImage(src, 0, 0);
-  const pix = bg.getImageData(0, 0, W, H).data;
+  const source = bg.getImageData(0, 0, W, H);
+  const pix = source.data;
 
   // Breaks: each is a [lo(v), hi(v)] band along the long axis that gets removed.
   type Edge = (v: number) => number;
-  const edge = (at: number): Edge => {
-    const low = noise1(r, 5);
-    const high = noise1(r, 22);
+  const edge = (at: number, random = r): Edge => {
+    const low = noise1(random, 5);
+    const high = noise1(random, 22);
     return (v) => at + (low(v) * p.jag + high(v) * p.splinter) * L;
   };
+  const charW = Math.max(1, p.charWidth * L);
+  // Measure visible ends after drift so padding and tilted pieces cannot hide the break.
+  function snapEnds(image: ImageData): void {
+    const data = image.data;
+    const step = vertical ? W * 4 : 4;
+    const stride = vertical ? 4 : W * 4;
+    const depth = Math.max(2, L * p.endDepth);
+    for (const start of [true, false]) {
+      if (mode === (start ? "end" : "start")) continue;
+      const dir = start ? step : -step;
+      const origin = start ? 0 : (L - 1) * step;
+      let first = L;
+      for (let j = 0; j < S; j++) {
+        const row = origin + j * stride;
+        for (let u = 0; u < first; u++) {
+          if (data[row + u * dir + 3]! >= 4) { first = u; break; }
+        }
+      }
+      // Independent seeds preserve an existing break when the opposite end goes.
+      const cut = edge(first + depth, rng(seed ^ (start ? 0x15a3 : 0x9c71)));
+      for (let j = 0; j < S; j++) {
+        const row = origin + j * stride;
+        const limit = Math.max(first + 1, cut(j / Math.max(1, S - 1)));
+        for (let u = first; u < L && u < limit + charW; u++) {
+          const i = row + u * dir;
+          if (u < limit) data[i + 3] = 0;
+          else {
+            const burn = 1 - p.char * (1 - (u - limit) / charW);
+            data[i] = data[i]! * burn;
+            data[i + 1] = data[i + 1]! * burn;
+            data[i + 2] = data[i + 2]! * burn;
+          }
+        }
+      }
+    }
+  }
+  if (mode !== "wreck") {
+    snapEnds(source);
+    // Avoid a pixel readback round trip on the intact half of the deck.
+    const from = mode === "end" ? Math.floor(L / 2) : 0;
+    const to = mode === "start" ? Math.ceil(L / 2) : L;
+    if (vertical) bg.putImageData(source, 0, 0, 0, from, W, to - from);
+    else bg.putImageData(source, 0, 0, from, 0, to - from, H);
+    return base;
+  }
+
   const breaks: { lo: Edge; hi: Edge; mid: number }[] = [];
   const nCuts = 1 + Math.floor(r() * Math.max(1, Math.round(p.cuts)));
   const centers = Array.from({ length: nCuts }, (_, k) => (k + 0.5 + (r() - 0.5) * 0.6) / nCuts).map((t) => 0.15 + t * 0.7);
@@ -93,13 +139,10 @@ export function breakApart(
     const gap = (p.gapMin + r() * Math.max(0, p.gapMax - p.gapMin)) * L;
     breaks.push({ lo: edge(c * L - gap / 2), hi: edge(c * L + gap / 2), mid: c * L });
   }
-  const snapStart = r() < p.endBreak ? edge(r() * p.endDepth * L) : null;
-  const snapEnd = r() < p.endBreak ? edge(L - r() * p.endDepth * L) : null;
 
   // Assign each opaque pixel to a piece (or drop it), charring near breaks.
   const pieces = Array.from({ length: breaks.length + 1 }, () => new ImageData(W, H));
   const sums = pieces.map(() => ({ x: 0, y: 0, n: 0 }));
-  const charW = Math.max(1, p.charWidth * L);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4;
@@ -107,16 +150,6 @@ export function breakApart(
       const u = vertical ? y : x;
       const v = (vertical ? x : y) / Math.max(1, S - 1);
       let near = Infinity;
-      if (snapStart) {
-        const e = snapStart(v);
-        if (u < e) continue;
-        near = Math.min(near, u - e);
-      }
-      if (snapEnd) {
-        const e = snapEnd(v);
-        if (u > e) continue;
-        near = Math.min(near, e - u);
-      }
       let piece = 0;
       let gone = false;
       for (const b of breaks) {
@@ -168,6 +201,9 @@ export function breakApart(
     og.drawImage(tmp, -cx, -cy);
     og.restore();
   });
+  const wreck = og.getImageData(0, 0, W, H);
+  snapEnds(wreck);
+  og.putImageData(wreck, 0, 0);
   return out;
 }
 

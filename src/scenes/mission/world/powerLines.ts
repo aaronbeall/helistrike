@@ -30,10 +30,10 @@ interface Span {
   a: Unit;
   b: Unit;
   cut: boolean;
+  length: number;
 }
 
 interface Line {
-  nodes: Unit[];
   spans: Span[];
   /** Unit vector across the line (wire spacing direction). */
   px: number;
@@ -47,14 +47,11 @@ interface Line {
 export class PowerLines {
   private gfx!: Phaser.GameObjects.Graphics;
   private lines: Line[] = [];
-  /** Nodes already handled as dead (so each death shorts once). */
-  private downed = new Set<Unit>();
 
   constructor(readonly s: MissionScene) {}
 
   reset(): void {
     this.lines = [];
-    this.downed = new Set();
   }
 
   /** After units spawn: each line's station + pylons matched to their units, in order. */
@@ -77,26 +74,25 @@ export class PowerLines {
   }
 
   private connect(nodes: Unit[]): void {
-      if (nodes.length < 2) return;
-      const first = nodes[0]!;
-      const last = nodes[nodes.length - 1]!;
-      const ang = Math.atan2(last.y - first.y, last.x - first.x);
-      const spans: Span[] = [];
-      for (let i = 1; i < nodes.length; i++) spans.push({ a: nodes[i - 1]!, b: nodes[i]!, cut: false });
-      this.lines.push({ nodes, spans, px: -Math.sin(ang), py: Math.cos(ang) });
+    if (nodes.length < 2) return;
+    const first = nodes[0]!;
+    const last = nodes[nodes.length - 1]!;
+    const ang = Math.atan2(last.y - first.y, last.x - first.x);
+    const spans: Span[] = [];
+    for (let i = 1; i < nodes.length; i++) {
+      const a = nodes[i - 1]!, b = nodes[i]!;
+      spans.push({ a, b, cut: false, length: Math.hypot(a.x - b.x, a.y - b.y) });
+    }
+    this.lines.push({ spans, px: -Math.sin(ang), py: Math.cos(ang) });
   }
 
   /** Per frame: deaths short their spans, rotors snap wires, then draw. */
   update(): void {
     for (const line of this.lines) {
-      for (const n of line.nodes) {
-        if (!n.dead || this.downed.has(n)) continue;
-        this.downed.add(n);
-        for (const sp of line.spans) {
-          if (sp.cut || (sp.a !== n && sp.b !== n)) continue;
-          sp.cut = true;
-          this.shortSpan(line, sp, sp.a === n ? 0 : 1);
-        }
+      for (const sp of line.spans) {
+        if (sp.cut || (!sp.a.dead && !sp.b.dead)) continue;
+        sp.cut = true;
+        this.shortSpan(line, sp, sp.a.dead ? 0 : 1);
       }
     }
     this.rotorStrikes();
@@ -203,9 +199,11 @@ export class PowerLines {
 
   /** `t` along the span where a wire passes within the rotor disc, else undefined. */
   private rotorHit(line: Line, sp: Span, x: number, y: number, zLo: number, zHi: number, reach: number): number | undefined {
+    // Keep samples inside a rotor radius even on long river crossings.
+    const steps = Math.max(SPAN_SEGS * 2, Math.ceil(sp.length / Math.max(reach, 1)));
     for (let side = -1; side <= 1; side += 2) {
-      for (let k = 0; k <= SPAN_SEGS * 2; k++) {
-        const t = k / (SPAN_SEGS * 2);
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
         const p = this.wirePoint(line, sp, side, t);
         if (p.z >= zLo && p.z <= zHi && Math.hypot(p.x - x, p.y - y) < reach) return t;
       }
@@ -225,7 +223,13 @@ export class PowerLines {
         const za = sp.a.z + heightOf(sp.a.kind);
         const zb = sp.b.z + heightOf(sp.b.kind);
         if (!cameraPointVisible(za, sp.a.y) && !cameraPointVisible(zb, sp.b.y)) continue;
-        if (!onScreen(this.s, sp.a.x, sp.a.y, za) && !onScreen(this.s, sp.b.x, sp.b.y, zb)) continue;
+        // A river span can cross the view with both banks offscreen.
+        worldToScreen(sp.a.x, sp.a.y, za, P);
+        const ax = P.x, ay = P.y;
+        worldToScreen(sp.b.x, sp.b.y, zb, P);
+        const v = this.s.cameras.main.worldView;
+        if (Math.max(ax, P.x) < v.x - 200 || Math.min(ax, P.x) > v.right + 200 ||
+            Math.max(ay, P.y) < v.y - 200 || Math.min(ay, P.y) > v.bottom + 200) continue;
         zSum += za + zb;
         zN += 2;
         for (let side = -1; side <= 1; side += 2) {
@@ -245,10 +249,4 @@ export class PowerLines {
     }
     if (zN) g.setDepth(worldDepth(zSum / zN, ZOff.rotor));
   }
-}
-
-function onScreen(s: MissionScene, x: number, y: number, z: number): boolean {
-  worldToScreen(x, y, z, P);
-  const v = s.cameras.main.worldView;
-  return P.x > v.x - 200 && P.x < v.right + 200 && P.y > v.y - 200 && P.y < v.bottom + 200;
 }

@@ -14,6 +14,10 @@ function ramp(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
+const FULL_SIZE_METERS = 400;
+const MIN_SIZE_METERS = 3200;
+const MIN_ARROW_SCALE = 0.55;
+
 function pointer() {
   return { x: 0, y: 0, angle: 0, bearing: 0, distance: -1, unit: undefined as Unit | undefined,
     visible: false, edge: false, pulse: 0, labelOffset: 0 };
@@ -87,9 +91,14 @@ export class ObjectivePointers {
       state.edge = edge;
       state.pulse = Math.max(0, state.pulse - dt);
       const pulse = state.pulse / 0.65;
+      const meters = Math.hypot(target.x - s.player.x, target.y - s.player.y);
+      const range = ramp((meters - FULL_SIZE_METERS) / (MIN_SIZE_METERS - FULL_SIZE_METERS));
+      const scale = 1 - (1 - MIN_ARROW_SCALE) * range;
+      const labelGap = 20 * scale + 8;
       g.save();
       g.translateCanvas(state.x, state.y);
       g.rotateCanvas(state.angle);
+      g.scaleCanvas(scale, scale);
       if (pulse > 0) g.lineStyle(2.5, 0xffcf61, pulse).strokeCircle(0, 0, 20 + 20 * (1 - pulse));
       g.fillStyle(0x10140f, 0.94).fillTriangle(19, 0, -10, -15, -10, 15);
       g.fillStyle(0xffb532, 1).fillTriangle(15, 0, -8, -11, -8, 11);
@@ -97,27 +106,28 @@ export class ObjectivePointers {
       g.lineStyle(5, 0x10140f, 1).lineBetween(-17, -9, -10, 0).lineBetween(-10, 0, -17, 9);
       g.lineStyle(2.5, 0xffedba, 1).lineBetween(-17, -9, -10, 0).lineBetween(-10, 0, -17, 9);
       g.restore();
-      const meters = Math.hypot(target.x - s.player.x, target.y - s.player.y);
       const distance = Math.round(meters / 10) * 10;
       if (state.distance !== distance) {
         state.distance = distance;
         label.setText(spec.name + "\n" + formatMeters(distance));
       }
-      let lx = Math.max(label.width / 2 + 6, Math.min(w - label.width / 2 - 6,
-        state.x - Math.cos(state.angle) * (28 + label.width / 2)));
-      const ly = Math.max(label.height / 2 + 4, Math.min(h - label.height / 2 - 4,
-        state.y - Math.sin(state.angle) * (28 + label.height / 2)));
+      label.setScale(scale);
+      const halfW = label.displayWidth / 2, halfH = label.displayHeight / 2;
+      let lx = Math.max(halfW + 6, Math.min(w - halfW - 6,
+        state.x - Math.cos(state.angle) * (labelGap + halfW)));
+      const ly = Math.max(halfH + 4, Math.min(h - halfH - 4,
+        state.y - Math.sin(state.angle) * (labelGap + halfH)));
       // Leave the tip on its bearing and stagger only the captions.
       let offset = 0;
       const telemetry = ramp((100 - ly) / 42) * ramp((340 - lx) / 40);
-      lx += telemetry * (label.width / 2 + 28);
+      lx += telemetry * (halfW + 28);
       offset = Math.max(0, 85 - ly) * telemetry;
       for (let j = 0; j < i; j++) {
         const other = s.hvArrowLabels[j]!;
         if (!other.visible) continue;
-        const overlap = (label.width + other.width) / 2 + 8 - Math.abs(lx - cx - other.x);
+        const overlap = halfW + other.displayWidth / 2 + 8 - Math.abs(lx - cx - other.x);
         if (overlap <= 0) continue;
-        const gap = (label.height + other.height) / 2 + 6;
+        const gap = halfH + other.displayHeight / 2 + 6;
         const dy = ly - cy - other.y;
         if (Math.abs(dy + offset) < gap) offset = (ly < cy ? gap : -gap) - dy;
       }

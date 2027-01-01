@@ -17,7 +17,6 @@ export const SETTLEMENT_UNITS = {
     roof: { tex: "building_pylon", hulk: "building_pylon_hulk" }
   }),
   // Bridge deck segment: the deck is a roof `height` above the unit base (spawned at deck level - height).
-  // Normal building death; its wreck stays at deck height (no sinking).
   bridge: building("bridge", "BRIDGE", 60, 9, 31, 6, {
     deck: true,
     breakApart: true,

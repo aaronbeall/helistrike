@@ -114,11 +114,11 @@ export const CHAPTERS: Chapter[] = [
       intended: GREEN_LINE[2]!.craft,
       briefing: [
         "Destroy the guarded radar to flush out both convoys at once. If any vehicle reaches the eastern edge, the mission is lost.",
-        "Each convoy has a scout and gunship escort. Stop the pickups in the north and the armored cars in the south, then destroy the ridge installations.",
+        "Follow the wires from the radar across the river to the substation. Two AA towers guard it. A scout covers each convoy. Stop the pickups in the north and the armored cars in the south, then destroy the ridge installations.",
       ],
       steps: [["dish"], ["column"], ["west"], DELTA_TARGETS, ["pad"]],
       objectives: ["Destroy the radar", "Stop the north convoy", "Stop the south convoy", "Destroy enemy installations", "Return to base"],
-      bonus: "Destroy the southwest tower before radar",
+      bonus: "Destroy the substation before the radar",
       intel: "Fly low [Shift] along the rivers, then pop up [Space] to ambush armor on the ridges. Use TOWs [4] to destroy bases from a distance.",
       next: "The delta is sealed. A rescue flight went down over the sandstone canyons.",
     },
@@ -163,6 +163,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     id: "s1m6",
+    reward: "viper",
     title: "Island Hopper",
     theater: "Island Chain",
     sortie: {
@@ -176,14 +177,13 @@ export const CHAPTERS: Chapter[] = [
       objectives: ["Hit the west FOB and patrol leader", "Hit bombers, hangar and control tower", "Disable the SAM, east tower and bunker", "Destroy the radar and return to base"],
       bonus: "Hit radar before the west outpost",
       intel: "The longest crossing is from the west outpost to the southern hangar. Watch both flanks.",
-      next: "The bunker held a fleet chart. Ironclad is anchored in the bay.",
+      next: "The bunker held a fleet chart. Ironclad is anchored in the bay. Your Viper is ready.",
     },
   },
   {
     id: "s1m7",
     title: "Ironclad",
     theater: "Coastal Strike",
-    reward: "viper",
     sortie: {
       map: GREEN_LINE[6]!,
       intended: GREEN_LINE[6]!.craft,
@@ -195,7 +195,7 @@ export const CHAPTERS: Chapter[] = [
       objectives: ["Hit shore sites and sink the destroyer", "Disable the turrets", "Destroy the engine core"],
       bonus: "Hit the lookout before the radar",
       intel: "Save heavy weapons for the ship. Use the coast to break contact between passes.",
-      next: "Wildlands secured. The Viper is yours. Next up, Operation Scorched Earth.",
+      next: "Wildlands secured. Next up, Operation Scorched Earth.",
     },
   },
   { id: "s2m1", title: "Sand Curtain", theater: "Desert Flats", reward: "warthog" },

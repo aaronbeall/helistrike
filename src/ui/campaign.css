@@ -488,6 +488,21 @@ button.link {
   gap: 18px;
   align-items: start;
 }
+main[data-page="briefing"] .columns,
+main[data-page="briefing"] .voice {
+  grid-template-rows: minmax(0, 1fr);
+}
+main[data-page="briefing"] .voice {
+  min-height: 0;
+}
+main[data-page="briefing"] .voice > div {
+  align-self: stretch;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) #ffffff12;
+  padding-right: 8px;
+}
 .voice p {
   font-size: 17px;
   line-height: 1.36;

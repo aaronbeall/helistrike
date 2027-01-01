@@ -169,7 +169,9 @@ function tactical(c: Chapter) {
       .map(([id, label, type], index) => {
         const p = plan.anchors[id!]!;
         if (!("x" in p)) return "";
-        return `<div data-links="${links.get(id!)?.join(" ") ?? ""}" class="pin ${type} ${p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards" ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="--index:${index};left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
+        const above = c.id === "s1m3" ? id === "column" || id === "westBase"
+          : p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards";
+        return `<div data-links="${links.get(id!)?.join(" ") ?? ""}" class="pin ${type} ${above ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="--index:${index};left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
       })
       .join("")}</div></div>`;
 }

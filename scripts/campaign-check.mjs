@@ -91,7 +91,7 @@ for (const { id } of CHAPTERS) {
   }
 }
 for (const [chapter, kinds] of Object.entries({
-  s1m3: ["ammo_depot", "fuel_tank", "heli"], s1m5: ["apc", "flak"],
+  s1m3: ["ammo_depot", "fuel_tank", "ptboat"], s1m4: ["tanker"], s2m1: ["heli"], s1m5: ["apc", "flak"],
   s1m6: ["parked_bomber", "military_heli_platform"], s1m7: ["destroyer"],
 })) {
   const previous = CHAPTERS[CHAPTERS.findIndex(c => c.id === chapter) - 1].id;
@@ -190,7 +190,7 @@ for (const difficulty of Object.keys(DIFFICULTIES)) {
   const trucks = plan.objectives.find((o) => o.id === "scouts");
   assert.deepEqual(
     [trucks.group, ...trucks.also].map((id) => plan.groups.find((g) => g.id === id).kind),
-    ["truck", "tanker"]
+    ["truck", "truck"]
   );
   assert(plan.triggers.find((t) => t.when.objective === trucks.id && !t.when.nearGroup).radioDelay > 0);
   assert.equal(plan.objectives.find((o) => o.id === "column").after, trucks.id);
@@ -238,6 +238,8 @@ for (let chapter = 2; chapter < 7; chapter++) {
   const craft = CHAPTERS[chapter].sortie.intended;
   assert.equal(progress.selected, chapter);
   assert.equal(progress.craft, craft);
+  assert.equal(hangar(progress).includes("viper"), chapter === 6);
+  if (chapter === 6) assert.equal(craft, "viper");
   if (chapter === 4) assert(!validFlight(progress, { ...flight, chapter }));
   assert.equal(validFlight(progress, { ...flight, chapter, craft, paint: "green" }), chapter >= 6);
   const result = recordFlight(progress, { ...report, chapter, craft });

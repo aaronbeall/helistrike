@@ -6,6 +6,7 @@ import { lookupSpriteOrigin, setSpriteOrigin } from "./spriteOrigin";
 import { ROAD_ART, setRoadImage, type RoadArtKind } from "./roadArt";
 import { bakeHulkBreakVariants, breakApart } from "./hulkBreak";
 import { DECOR_ART, decorImage, decorTexKey, setDecorImage, type DecorKind } from "./decorArt";
+import { BRIDGE_ENDS, BRIDGE_CUTS } from "./bridgeEnds";
 import { BUILDING_ART, type BuildingArtSpec } from "./buildingArt";
 import { DECOR_TYPICAL_LEN } from "../worldgen/settlements";
 import { SCALE } from "../worldgen/dims";
@@ -1087,6 +1088,7 @@ export function prepareArt(textures: Phaser.Textures.TextureManager): void {
     const img = decorImage(kind) as HTMLImageElement;
     put(textures, decorTexKey(kind), fit(copyToCanvas(img, img.width, img.height), DECOR_TYPICAL_LEN[kind] * SCALE), textures.exists(srcKey) ? "image" : "generated");
   }
+  bakeBridgeEnds(textures);
   // Broken-apart wreck variants (needs the structure hulks above); listed in the sprite rig.
   for (const key of bakeHulkBreakVariants(textures)) registerArt(key, "generated");
   for (const kind of Object.keys(ROAD_ART) as RoadArtKind[]) {
@@ -2339,6 +2341,20 @@ function trim(src: HTMLCanvasElement, pad = 4): HTMLCanvasElement {
 type Rect = { x: number; y: number; w: number; h: number };
 
 const sheetKey = (file: string) => `src_sheet_${file}`;
+
+/** Bake each damage mask and its cast shadows before play. */
+export function bakeBridgeEnds(textures: Phaser.Textures.TextureManager): void {
+  for (const [key, ends] of Object.entries(BRIDGE_ENDS)) {
+    if (!textures.exists(key)) continue;
+    const live = textures.get(key).getSourceImage() as HTMLCanvasElement;
+    const logical = textures.getFrame(key);
+    BRIDGE_CUTS.forEach((mode, i) => {
+      const variant = ends[i + 1]!;
+      put(textures, variant, breakApart(live, key.length * 7919, undefined, mode), "generated", logical);
+      bakeShadows(textures, variant);
+    });
+  }
+}
 
 /** Buildings + civilian boats (art/buildingArt): live art scaled to its world length; hulk at the same scale, centered, spill kept. */
 function bakeBuildings(textures: Phaser.Textures.TextureManager): void {

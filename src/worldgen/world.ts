@@ -3241,16 +3241,20 @@ function placeBridges(roads: Road[], height: Float32Array, water: Float32Array):
       const zb = topZ(b.x, b.y);
       // End to end at exactly one segment length, centred on the crossing (the ends run onto the banks).
       const count = Math.max(1, Math.ceil((len + 2 * (road.bankClearance ?? 0)) / segL));
-      const extra = (count * segL - len) / (2 * len);
-      const dx = (b.x - a.x) * extra, dy = (b.y - a.y) * extra;
-      const approach = road.bankClearance ? Math.max(topZ(a.x - dx, a.y - dy), topZ(b.x + dx, b.y + dy)) : -Infinity;
+      // One bank average for the whole deck, raised only for water clearance.
+      let deck = (za + zb) / 2;
+      for (let k = i; k <= j; k++) {
+        const p = n[k]!;
+        if (!p.water) continue;
+        const cell = clamp(Math.round(p.y / SCALE), 0, TEX - 1) * TEX + clamp(Math.round(p.x / SCALE), 0, TEX - 1);
+        const surface = (water[cell]! - GROUND_H_ZERO) * GROUND_Z_SCALE;
+        deck = Math.max(deck, Math.max(0, surface) + BRIDGE_CLEAR);
+      }
       const parts: Structure[] = [];
       for (let k = 0; k < count; k++) {
         const t = 0.5 + ((k + 0.5 - count / 2) * segL) / len;
         const x = a.x + (b.x - a.x) * t;
         const y = a.y + (b.y - a.y) * t;
-        const tz = Math.min(1, Math.max(0, t));
-        const deck = Math.max(approach, za + (zb - za) * tz, topZ(x, y) + BRIDGE_CLEAR);
         parts.push({ kind, x, y, rot, w: box.halfW * 2, l: segL, z: deck - spec.height });
       }
       out.push({ kind: "bridge", x: a.x, y: a.y, parts });

@@ -92,12 +92,13 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
   for (const at of plan.airbase?.guards ?? []) dry(at, point(at));
   for (const line of plan.powerLines ?? []) {
     if (line.length < 2) throw Error("Power line requires at least two nodes");
-    for (const id of line) {
+    for (const [index, id] of line.entries()) {
       const g = group(id);
+      const terminal = (index === 0 || index === line.length - 1) && (g.kind === "fob" || g.kind === "radar");
       if (
         g.reserve ||
         (g.count ?? 1) !== 1 ||
-        !["military_power_station", "military_pylon", "power_station", "pylon"].includes(g.kind)
+        (!terminal && !["military_power_station", "military_pylon", "power_station", "pylon"].includes(g.kind))
       )
         throw Error("Invalid power node " + id);
     }

@@ -18,7 +18,6 @@ import { MAP_SHAPES } from "../worldgen/shape";
 import { LANDFORM_KINDS } from "../worldgen/landforms";
 import { FOLIAGE_MAX, OBJECTIVE_SITINGS } from "../worldgen/world";
 import { TERRAIN_THEME_IDS, themeOf } from "../worldgen/theme";
-import { craftPortrait } from "../ui/craftPortrait";
 import { craftRatings } from "../ui/craftRatings";
 import { installRigHotkeys, rigsAnyOpen } from "../rigs/rigs";
 import { ensureExhaustGlow } from "../art/sprites";
@@ -92,12 +91,6 @@ export class MenuScene extends Phaser.Scene {
 
   preload(): void {
     if (this.nextScreen === "modes") preloadModes(this);
-    else if (this.nextScreen !== "inspector") {
-      for (const craft of allCrafts()) {
-        const path = craftPortrait(craft.kind);
-        if (!this.textures.exists(path)) this.load.image(path, path);
-      }
-    }
     if (this.backdropKey && this.textures.exists(this.backdropKey)) return;
     const file = MENU_BACKDROPS[Math.floor(Math.random() * MENU_BACKDROPS.length)]!;
     this.backdropKey = `menu_backdrop:${file}`;
@@ -421,11 +414,7 @@ export class MenuScene extends Phaser.Scene {
         craftIndex = (craftIndex + step + crafts.length) % crafts.length;
         refreshSelection();
       });
-      const portrait = this.add.image(craftX, craftCardY, craftPortrait(craft.kind));
-      const portraitScale = (craftH - 6) / portrait.height;
-      const crop = (craftW - 6) / portraitScale;
-      portrait.setCrop((portrait.width - crop) / 2, 0, crop, portrait.height);
-      return { frame, art, label, artScale, portrait, portraitScale };
+      return { frame, art, label, artScale };
     });
 
     // Same box as the craft card so both carousels (and the field manual's preview) share one aspect ratio.
@@ -1383,9 +1372,7 @@ export class MenuScene extends Phaser.Scene {
         const offset = ringOffset(i, craftIndex, crafts.length);
         const focused = offset === 0;
         applyRing(card.frame, craftX, craftCardY, offset, 1, animate, RING_LAYER.frame);
-        // Keep the animated model on the selected card.
-        applyRing(card.art, craftX, craftCardY, offset, card.artScale, animate, RING_LAYER.art, focused ? 1 : 0);
-        applyRing(card.portrait, craftX, craftCardY, offset, card.portraitScale, animate, RING_LAYER.art, focused ? 0 : undefined);
+        applyRing(card.art, craftX, craftCardY, offset, card.artScale, animate, RING_LAYER.art);
         applyRing(card.label, craftX, craftLabelY, offset, 1, animate, RING_LAYER.label, focused ? 1 : 0);
         card.frame
           .setFillStyle(0x0c0b09, focused ? 1 : 0.7)

@@ -62,19 +62,19 @@ const sites: Record<string, Site[]> = {
     [2350, 4010, "motor", 3.6],
     [3570, 3160, "rifles", 5.4],
     [3360, 1070, "patrol", 1.1],
-    [3200, 4400, "boat", 2.9],
+    [3200, 4400, "ptboat", 2.9],
     [4290, 3630, "boat", 4.8],
-    [2710, 790, "boat", 1.2],
+    [2710, 790, "ptboat", 1.2],
     [3130, 1290, "boat", 4.6],
-    [3260, 2070, "boat", 2.3],
+    [3260, 2070, "ptboat", 2.3],
     [2970, 2530, "boat", 0.7],
-    [3100, 3250, "boat", 5.8],
+    [3100, 3250, "ptboat", 5.8],
     [2515, 3590, "boat", 1.6],
-    [1125, 3540, "boat", 3.4],
+    [1125, 3540, "ptboat", 3.4],
     [1340, 3975, "boat", 4.2],
-    [4830, 2965, "boat", 5.3],
+    [4830, 2965, "ptboat", 5.3],
     [3770, 4490, "boat", 2.1],
-    [2830, 5120, "boat", 0.1],
+    [2830, 5120, "ptboat", 0.1],
     [4740, 1920, "motorcycle", 3.1],
     [3880, 1320, "motorcycle", 1.4],
     [1920, 2510, "motorcycle", 5.3],
@@ -188,8 +188,8 @@ const sites: Record<string, Site[]> = {
 };
 
 export function addGarrisons(id: string, anchors: Record<string, Point>, groups: Group[]): void {
-  // Keep the tutorial tanker unique. Later convoys share one fuel delivery per map.
-  let fuel = id !== "s1m1";
+  // One fuel delivery per mission from Dustoff onward.
+  let fuel = id >= "s1m4";
   for (const [i, [x, y, role, angle]] of sites[id]!.entries()) {
     const name = role + "-" + (i + 1);
     const rng = new Rng(x * 65537 + y);

@@ -10,7 +10,10 @@ import { FX_VARIANTS, FX_BLAST_CELLS } from "../../../art/sprites";
 import type { MissionScene } from "../../missionScene";
 
 /** Wreck resting at a water surface (sea structures): drawn like a hull, not stamped on the seabed. */
-type SurfaceWreck = { image: Phaser.GameObjects.Image; x: number; y: number; z: number; rotation: number };
+type SurfaceWreck = {
+  image: Phaser.GameObjects.Image; x: number; y: number; z: number; rotation: number;
+  fall?: { surface: number; speed: number };
+};
 
 /** Crater embers: seconds at full glow, then seconds to fade out. */
 const EMBER_HOLD_MIN = 1.6;
@@ -171,14 +174,37 @@ export class GroundMarks {
     this.flushedAt = 0;
   }
 
-  addSurfaceWreck(key: string, x: number, y: number, z: number, rotation: number, ox = 0.5, oy = 0.5): void {
+  addSurfaceWreck(key: string, x: number, y: number, z: number, rotation: number, ox = 0.5, oy = 0.5, dropTo?: number): void {
+    if (dropTo != null && dropTo >= z) {
+      this.stampWreck(key, x, y, rotation, 1, 1, ox, oy);
+      return;
+    }
     const w: SurfaceWreck = { image: this.s.add.image(0, 0, key).setOrigin(ox, oy), x, y, z, rotation };
+    if (dropTo != null) w.fall = { surface: dropTo, speed: 0 };
     this.surfaceWrecks.push(w);
     this.syncSurfaceWreck(w);
   }
 
-  updateSurfaceWrecks(): void {
-    for (const w of this.surfaceWrecks) this.syncSurfaceWreck(w);
+  updateSurfaceWrecks(dt: number): void {
+    let write = 0;
+    for (const w of this.surfaceWrecks) {
+      if (w.fall) {
+        w.fall.speed += 260 * dt;
+        w.z -= w.fall.speed * dt;
+        if (w.z <= w.fall.surface) {
+          w.z = w.fall.surface;
+          const image = w.image;
+          this.stampWreck(image.texture.key, w.x, w.y, w.rotation, 1, 1, image.originX, image.originY);
+          image.destroy();
+          this.s.ripples.splash(w.x, w.y, 70, 1);
+          this.s.destruction.waterSplash(w.x, w.y, w.z, 1);
+          continue;
+        }
+      }
+      this.syncSurfaceWreck(w);
+      this.surfaceWrecks[write++] = w;
+    }
+    this.surfaceWrecks.length = write;
   }
 
   private syncSurfaceWreck(w: SurfaceWreck): void {

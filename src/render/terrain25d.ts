@@ -1,8 +1,7 @@
 import Phaser from "phaser";
 import {
   Camera25D,
-  GROUND_H_ZERO,
-  GROUND_Z_SCALE,
+  groundZ,
   TEX,
   WORLD,
   Z_SCALE_NEAR,
@@ -564,10 +563,8 @@ export class Terrain25D extends Phaser.GameObjects.GameObject {
       for (let x = 0; x <= chunk.cellsX; x++) {
         const gx = chunk.x0 + x;
         const u = gx / this.cells;
-        const z = this.sampleGroundZ(
-          Math.min(TEX - 1.001, u * TEX),
-          Math.min(TEX - 1.001, v * TEX)
-        );
+        // Decals and ripples follow the same water surface as floating units.
+        const z = groundZ(this.world, u * WORLD, v * WORLD);
         chunk.vertexData[o++] = u * WORLD;
         chunk.vertexData[o++] = v * WORLD;
         chunk.vertexData[o++] = z;
@@ -579,23 +576,6 @@ export class Terrain25D extends Phaser.GameObjects.GameObject {
     }
     chunk.minZ = minZ;
     chunk.maxZ = maxZ;
-  }
-
-  private sampleGroundZ(tx: number, ty: number): number {
-    const x0 = Math.floor(tx);
-    const y0 = Math.floor(ty);
-    const x1 = Math.min(TEX - 1, x0 + 1);
-    const y1 = Math.min(TEX - 1, y0 + 1);
-    const fx = tx - x0;
-    const fy = ty - y0;
-    const h = this.world.height;
-    const a = h[y0 * TEX + x0]!;
-    const b = h[y0 * TEX + x1]!;
-    const c = h[y1 * TEX + x0]!;
-    const d = h[y1 * TEX + x1]!;
-    const top = a + (b - a) * fx;
-    const bottom = c + (d - c) * fx;
-    return Math.max(0, (top + (bottom - top) * fy - GROUND_H_ZERO) * GROUND_Z_SCALE);
   }
 
   private createResources(): void {

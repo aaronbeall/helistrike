@@ -292,6 +292,15 @@ export function layOut(
     }
     if (!g.reserve) spawns.push(...list);
   }
+  for (const line of plan.powerLines ?? []) {
+    const a = placements[line[0]!]?.[0], b = placements[line[line.length - 1]!]?.[0];
+    if (!a || !b) continue;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
+    for (const id of line) {
+      const node = placements[id]?.[0];
+      if (node?.kind === "military_pylon" || node?.kind === "pylon") node.angle ??= angle;
+    }
+  }
   for (const o of plan.objectives) {
     const target = "group" in o ? placements[o.group]?.[0] : undefined;
     const p = "at" in o ? resolve(o.at) : target;

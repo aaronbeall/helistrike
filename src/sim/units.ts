@@ -62,11 +62,17 @@ export function makeSettlementUnits(world: WorldData): Unit[] {
   const out: Unit[] = [];
   const pool = campaignEnemies(world.layout?.plan.chapter);
   for (const st of world.settlements) {
+    let previous: Unit | undefined;
     for (const p of st.parts) {
       if (!isUnitStructure(p.kind) || (pool && !pool.allows(p.kind))) continue;
       const u = makeUnit(world, p.kind, p.x, p.y);
       u.angle = u.turret = p.rot;
       if (p.z != null) u.z = p.z;
+      if (st.kind === "bridge") {
+        u.bridge = { previous, halfX: Math.cos(p.rot) * p.l / 2, halfY: Math.sin(p.rot) * p.l / 2 };
+        if (previous?.bridge) previous.bridge.next = u;
+        previous = u;
+      }
       out.push(u);
     }
   }

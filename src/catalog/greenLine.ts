@@ -41,7 +41,7 @@ function sortie(
       const structure = site && ["tower", "lookout", "radar", "bunker", "hangar", "fob", "control_tower", "tent", "ammo_depot", "fuel_tank", "flak", "parked_bomber", "military_heli_platform"].includes(site.kind);
       const radius = facilities?.airbase?.guards.includes(at)
         ? 24
-        : at === "relay" && site?.kind === "military_power_station"
+        : site?.kind === "military_power_station"
           ? 44
           : landing
             ? 56
@@ -136,7 +136,7 @@ export const GREEN_LINE = [
       eastPost: { x: 688, y: 610 },
       scouts: { x: 570, y: 1720 },
       troops: { x: 498, y: 1710 },
-      fuel: { x: 490, y: 1800 },
+      secondTruck: { x: 490, y: 1800 },
       column: { x: 824, y: 3260 },
       gunWest: { x: 815, y: 3610 },
       gunEast: { x: 1030, y: 3460 },
@@ -160,7 +160,7 @@ export const GREEN_LINE = [
       unit("raiders", "soldier", { route: ["approach", "breach"], speed: 78, count: 2, angle: -0.43, spacing: 43 }),
       unit("scouts", "truck"),
       squad("troops"),
-      unit("fuel", "tanker"),
+      unit("secondTruck", "truck"),
       unit("column", "tank", { count: 3, angle: Math.PI / 2, spacing: 84 }),
       unit("gunWest", "tower", { mount: "arty" }),
       unit("gunEast", "tower", { mount: "arty" }),
@@ -181,7 +181,7 @@ export const GREEN_LINE = [
       unit("ridge", "heli_small", { reserve: true }),
     ],
     [
-      { type: "destroy", id: "scouts", group: "scouts", also: ["fuel"], label: "TRUCKS" },
+      { type: "destroy", id: "scouts", group: "scouts", also: ["secondTruck"], label: "TRUCKS" },
       strike("column", "TANKS", "scouts"),
       strike("south", "SAM TRUCK", "column"),
       { type: "destroy", id: "station", group: "battery", also: ["station"], label: "RADAR SITE", after: "south" },
@@ -193,7 +193,7 @@ export const GREEN_LINE = [
       {
         when: { enter: "scouts", radius: 780 },
         urgent: true,
-        radio: "Two trucks ahead. Destroy the transport and the fuel tanker.",
+        radio: "Two supply trucks ahead. Take them both out.",
         craftRadio: {
           apache: "Two trucks ahead. Take them out with chain gun [1]. Aim and press the mouse to fire.",
         },
@@ -334,6 +334,13 @@ export const GREEN_LINE = [
       pad: { x: 4825, y: 525 },
       southPost: { x: 4782, y: 628 },
       westPost: { x: 4722, y: 482 },
+      e1: { x: 2610, y: 1870 },
+      e2: { x: 3000, y: 2140 },
+      e3: { x: 3850, y: 2280 },
+      e4: { x: 4010, y: 2440 },
+      substation: { x: 2250, y: 2010 },
+      stationEast: { x: 2410, y: 1960 },
+      stationWest: { x: 2100, y: 1870 },
       dish: { x: 4340, y: 2800 },
       radarAA: { x: 4250, y: 2680 },
       radarGuns: { x: 4150, y: 2600 },
@@ -356,8 +363,6 @@ export const GREEN_LINE = [
       magazine: { x: 2830, y: 4040 },
       tanks: { x: 2810, y: 4150 },
       airNorth: { x: 2980, y: 1400 },
-      gunNorth: { x: 2490, y: 1890 },
-      gunSouth: { x: 2420, y: 2540 },
       airSouth: { x: 2830, y: 3060 },
       marsh: { x: 900, y: 1100 },
       west: { x: 2320, y: 2830 },
@@ -368,6 +373,10 @@ export const GREEN_LINE = [
     },
     [
       unit("dish", "radar"),
+      unit("substation", "military_power_station"),
+      unit("stationEast", "tower", { mount: "aa" }),
+      unit("stationWest", "tower", { mount: "aa" }),
+      ...["e1", "e2", "e3", "e4"].map(id => unit(id, "military_pylon")),
       unit("radarAA", "tower", { mount: "aa" }),
       unit("radarGuns", "tower", { mount: "arty" }),
       unit("column", "pickup", { count: 3, spacing: 160, speed: 21, route: ["crossing", "northRoad", "northEscape"], reserve: true }),
@@ -377,9 +386,7 @@ export const GREEN_LINE = [
       unit("magazine", "ammo_depot", { angle: -Math.PI / 2 }),
       unit("tanks", "fuel_tank", { count: 2, spacing: 84, angle: Math.PI / 2 }),
       unit("airNorth", "heli_small", { reserve: true, escort: "column" }),
-      unit("gunNorth", "heli", { reserve: true, escort: "column" }),
       unit("airSouth", "heli_small", { reserve: true, escort: "west" }),
-      unit("gunSouth", "heli", { reserve: true, escort: "west" }),
       unit("northExit", "lookout"),
       unit("southExit", "fob"),
       unit("depot", "fob"),
@@ -407,20 +414,19 @@ export const GREEN_LINE = [
         craftRadio: { cobra: "Both convoys are moving east! Pickups north, armor south. Use Sidewinders [3] against their air cover." },
       },
       { when: { objective: "dish" }, spawn: "west" },
-      { when: { objective: "dish" }, spawn: "gunNorth" },
-      { when: { objective: "dish" }, spawn: "gunSouth" },
       { when: { objective: "dish" }, spawn: "airNorth" },
       { when: { objective: "dish" }, spawn: "airSouth" },
       done(CONVOYS, "Both convoys stopped. Take out the installations on the ridges. Hit the fuel tanks beside the ammo dump and stay clear."),
       done(DELTA_TARGETS, "Delta secure. Return to the northeast pad."),
     ],
-    first("relay", "dish", "TOWER BEFORE RADAR"),
-    ["airNorth", "airSouth", "gunNorth", "gunSouth"],
+    first("substation", "dish", "SUBSTATION BEFORE RADAR"),
+    ["airNorth", "airSouth"],
     false,
     {
       airbase: { guards: ["southPost", "westPost"] },
       roadClearance: 84,
       gradeConvoyRoads: true,
+      powerLines: [["substation", "e1", "e2", "e3", "e4", "dish"]],
       roads: [
         ["northBase", "northBank", "crossing", "northRoad", "northEscape"],
         ["northBase", "marsh", "westBase"],
@@ -632,7 +638,7 @@ export const GREEN_LINE = [
     "IRONCLAD",
     "Break the shore batteries and sink the dreadnought.",
     "coastal_strike",
-    "apache",
+    "viper",
     {
       pad: { x: 575, y: 4600 },
       westPost: { x: 463, y: 4600 },

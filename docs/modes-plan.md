@@ -32,7 +32,7 @@ You fly for Talon Wing, a small coalition strike unit. The Vanta Consortium, a p
 
 | Sector | Theaters | Starts with | Unlocks | Boss → reward |
 |---|---|---|---|---|
-| 1 · Wildlands | River Run, Pine Lakes, Blackwater Delta, Red Rock Wash, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey | Ironclad (coastal dreadnought) → Viper, opens Sector 2 |
+| 1 · Wildlands | River Run, Pine Lakes, Blackwater Delta, Red Rock Wash, Coastal Strike, Island Chain | Apache | Little Bird, Cobra, Black Hawk, Chinook, Osprey, Viper | Ironclad (coastal dreadnought) → opens Sector 2 |
 | 2 · Scorched Earth | Desert Flats, Golden Scar, Highland Siege | Viper + Sector 1 craft | Warthog, Lightning II, Gunship, Reaper, Stealth Hawk | Crawler (mobile launch platform) → Cyber Hawk, opens Sector 3 |
 | 3 · Black Sun | Blackwater Delta, Molten Peak, Xeno's Staircase | Cyber Hawk + 12 earlier craft | Murder Hornet, Wraith, Marauder, Leviathan | The Warden (alien construct) → Prometheus |
 
@@ -50,13 +50,13 @@ Wildlands is playable. Scorched Earth schedules the remaining existing enemies. 
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
-| 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, explosive fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
+| 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
 | 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, RPG teams, marked officer, cannon boats, lookout |
-| 3 | Bridge Out | Blackwater Delta | Knock out the radar, stop two simultaneous convoys and destroy the fortified ridge sites | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Gunships join scout helicopters to cover the convoys |
-| 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | Tents near the rescue sites |
-| 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers, troop-deploying APCs and close-range flak cannons |
-| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Wildlands paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
-| 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the destroyer and dreadnought | Any | Viper · Sector 2 | Destroyer, offshore launch platform and battleship with four fixed guns |
+| 3 | Bridge Out | Blackwater Delta | Knock out the radar, stop two simultaneous convoys and destroy the fortified ridge sites | Cobra | Black Hawk | Motorcycles, LAVs, PT boats, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. One scout covers each convoy |
+| 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | Explosive fuel tankers and tents near the rescue sites |
+| 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, bunkers, troop-deploying APCs and close-range flak cannons |
+| 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Viper · Wildlands paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
+| 7 | Ironclad | Coastal Strike | Break the coastal network, destroy fleet HQ and sink the destroyer and dreadnought | Viper | Sector 2 | Destroyer, offshore launch platform and battleship with four fixed guns |
 
 ### Sector 2 · Scorched Earth
 
@@ -64,7 +64,7 @@ New strategic sites, trains, jets, VTOLs, carriers and swarm trucks are planned 
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
-| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Satellite arrays, returning gunships and scout launch pads |
+| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Satellite arrays, gunships and scout launch pads |
 | 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II | AA LAVs, mechanics, barns and armored trains along the rift |
 | 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry and missile silos |
 | 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Jets, VTOL aircraft and an enemy carrier supporting convoy ambushes |

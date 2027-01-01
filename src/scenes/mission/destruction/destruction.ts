@@ -725,6 +725,11 @@ export class Destruction {
     const sp = specOf(u.kind);
     const tex = this.s.textures.exists(key) ? key : "fx_hulk_crater";
     const hp = spritePivot(key);
+    if (u.bridge && isWater(this.s.world, u.x, u.y)) {
+      const surface = groundZ(this.s.world, u.x, u.y);
+      this.s.groundMarks.addSurfaceWreck(tex, u.x, u.y, u.z + sp.height, rot, hp.x, hp.y, surface);
+      return;
+    }
     const deck = this.s.nav.deckAt(u.x, u.y);
     if (deck && deck !== u) {
       this.s.groundMarks.addSurfaceWreck(tex, u.x, u.y, deck.z + heightOf(deck.kind), rot, hp.x, hp.y);
