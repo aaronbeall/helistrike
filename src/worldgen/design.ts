@@ -137,13 +137,14 @@ function loosePosition(
   throw Error("No room for squad at " + center.x + ", " + center.y);
 }
 
+/** A null raw grid resolves placements against existing terrain without modifying it. */
 export function layOut(
   plan: Design,
   spawn: Point,
   settlements: Settlement[],
   height: Float32Array,
   water: Float32Array,
-  raw: Float32Array,
+  raw: Float32Array | null,
   spawns: Spawn[],
   hv: HvSpec[]
 ): Layout {
@@ -189,6 +190,58 @@ export function layOut(
   }
   if (Object.hasOwn(plan.anchors, "spawn")) throw Error("The generated spawn anchor is reserved");
   for (const id of Object.keys(plan.anchors)) resolve(id);
+  if (raw) applyTerrain(plan, resolve, settlements, height, water, raw);
+  const placements: Record<string, Spawn[]> = Object.create(null);
+  const fixed: Point[] = [];
+  if (plan.groups.some(g => g.formation === "loose")) {
+    for (const g of plan.groups) {
+      if (g.formation === "loose") continue;
+      const origin = resolve(g.at);
+      for (let i = 0; i < Math.min(g.count ?? 1, 256); i++) fixed.push(position(g, origin, i));
+    }
+  }
+  for (const g of plan.groups) {
+    if (!g.id || placements[g.id] || !Number.isInteger(g.count ?? 1) || (g.count ?? 1) < 1 || (g.count ?? 1) > 256)
+      throw Error("Invalid group " + g.id);
+    const list: Spawn[] = (placements[g.id] = []);
+    const objective = plan.objectives.find((o) => "group" in o && (o.group === g.id || (o.type === "destroy" && o.also?.includes(g.id))));
+    for (const id of g.route ?? []) resolve(id);
+    const center = resolve(g.at);
+    const rng = g.formation === "loose" ? new Rng(Math.imul(center.x, 73856093) ^ Math.imul(center.y, 19349663)) : undefined;
+    const nearby = rng && fixed.filter(p => Math.hypot(p.x - center.x, p.y - center.y) < 200);
+    for (let i = 0; i < (g.count ?? 1); i++) {
+      const p = rng && nearby ? loosePosition(center, g.spacing ?? 35, list, nearby, rng, height, water) : position(g, center, i);
+      const angle = rng ? (g.angle ?? 0) + rng.range(-1.3, 1.3) : g.angle;
+      list.push({ ...p, kind: g.kind, mount: g.mount, angle, hv: objective?.id, group: g.id });
+    }
+    // Preserve the seeded scatter of every other member.
+    if (rng && g.offsets) for (let i = 0; i < list.length; i++) {
+      if (g.offsets[i]) Object.assign(list[i]!, position(g, center, i));
+    }
+    if (!g.reserve) spawns.push(...list);
+  }
+  for (const line of plan.powerLines ?? []) {
+    const a = placements[line[0]!]?.[0], b = placements[line[line.length - 1]!]?.[0];
+    if (!a || !b) continue;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
+    for (const id of line) {
+      const node = placements[id]?.[0];
+      if (node?.kind === "military_pylon" || node?.kind === "pylon") node.angle ??= angle;
+    }
+  }
+  for (const o of plan.objectives) {
+    const target = "group" in o ? placements[o.group]?.[0] : undefined;
+    const p = "at" in o ? resolve(o.at) : target;
+    if (!p) throw Error("Missing target " + o.id);
+    hv.push({ id: o.id, name: o.label, kind: "objective", x: p.x, y: p.y });
+  }
+  return { plan, points, placements };
+}
+
+function applyTerrain(
+  plan: Design, resolve: (id: string) => Point, settlements: Settlement[],
+  height: Float32Array, water: Float32Array, raw: Float32Array
+): void {
   // Keep procedural buildings out of scripted vehicle lanes, including their turning room.
   const lane = plan.roadClearance;
   if (lane) for (const road of plan.roads ?? []) {
@@ -271,49 +324,4 @@ export function layOut(
     }
     settlements.push({ kind: "airfield", x, y, parts: [{ kind: "runway", x, y, rot, w, l, apron }] });
   }
-  const placements: Record<string, Spawn[]> = Object.create(null);
-  const fixed: Point[] = [];
-  if (plan.groups.some(g => g.formation === "loose")) {
-    for (const g of plan.groups) {
-      if (g.formation === "loose") continue;
-      const origin = resolve(g.at);
-      for (let i = 0; i < Math.min(g.count ?? 1, 256); i++) fixed.push(position(g, origin, i));
-    }
-  }
-  for (const g of plan.groups) {
-    if (!g.id || placements[g.id] || !Number.isInteger(g.count ?? 1) || (g.count ?? 1) < 1 || (g.count ?? 1) > 256)
-      throw Error("Invalid group " + g.id);
-    const list: Spawn[] = (placements[g.id] = []);
-    const objective = plan.objectives.find((o) => "group" in o && (o.group === g.id || (o.type === "destroy" && o.also?.includes(g.id))));
-    for (const id of g.route ?? []) resolve(id);
-    const center = resolve(g.at);
-    const rng = g.formation === "loose" ? new Rng(Math.imul(center.x, 73856093) ^ Math.imul(center.y, 19349663)) : undefined;
-    const nearby = rng && fixed.filter(p => Math.hypot(p.x - center.x, p.y - center.y) < 200);
-    for (let i = 0; i < (g.count ?? 1); i++) {
-      const p = rng && nearby ? loosePosition(center, g.spacing ?? 35, list, nearby, rng, height, water) : position(g, center, i);
-      const angle = rng ? (g.angle ?? 0) + rng.range(-1.3, 1.3) : g.angle;
-      list.push({ ...p, kind: g.kind, mount: g.mount, angle, hv: objective?.id, group: g.id });
-    }
-    // Preserve the seeded scatter of every other member.
-    if (rng && g.offsets) for (let i = 0; i < list.length; i++) {
-      if (g.offsets[i]) Object.assign(list[i]!, position(g, center, i));
-    }
-    if (!g.reserve) spawns.push(...list);
-  }
-  for (const line of plan.powerLines ?? []) {
-    const a = placements[line[0]!]?.[0], b = placements[line[line.length - 1]!]?.[0];
-    if (!a || !b) continue;
-    const angle = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
-    for (const id of line) {
-      const node = placements[id]?.[0];
-      if (node?.kind === "military_pylon" || node?.kind === "pylon") node.angle ??= angle;
-    }
-  }
-  for (const o of plan.objectives) {
-    const target = "group" in o ? placements[o.group]?.[0] : undefined;
-    const p = "at" in o ? resolve(o.at) : target;
-    if (!p) throw Error("Missing target " + o.id);
-    hv.push({ id: o.id, name: o.label, kind: "objective", x: p.x, y: p.y });
-  }
-  return { plan, points, placements };
 }

@@ -9,7 +9,7 @@ import { missionOf } from "../sim/mission";
 import { checkDesign, designGrid } from "../sim/checkDesign";
 import { LAND_MODE, NAV_CELL, NAV_N, NavGrid } from "../sim/navGrid";
 import { generateWorldAsync, WORLD, TEX, type WorldData } from "../worldgen/world";
-import type { Design, Point } from "../worldgen/design";
+import { layOut, type Design, type Point } from "../worldgen/design";
 import { extractBiomeTiles } from "../art/sprites";
 
 import { handles, hitTest, moveHandle, overlay, type Drag, type Handle, type Picked } from "./mapHandles";
@@ -72,7 +72,7 @@ export function openMapEditor(s: MissionScene): void {
     section,aside{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
     nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
     strong{color:#ffc653;letter-spacing:2px}button,select,input,textarea{background:#27271f;color:inherit;border:1px solid #6a644e;padding:7px;font:inherit}
-    button,select{cursor:pointer}button:hover,button:focus,#play{background:#e8b84a;color:#13110f}
+    button,select{cursor:pointer}button:hover,button:focus,#play:enabled,#preview.dirty{background:#e8b84a;color:#13110f}
     button:disabled{opacity:.45}textarea{flex:1;resize:none;white-space:pre;line-height:1.45;user-select:text}
     #view{flex:1;overflow:auto;min-height:0}canvas{display:block;margin:auto;width:min(100%,calc(100vh - 185px));cursor:crosshair}
     output{color:#ffcd70;overflow-wrap:anywhere}small{line-height:1.6;color:#c6bda2}
@@ -86,7 +86,7 @@ export function openMapEditor(s: MissionScene): void {
     label>*{min-width:0;padding:5px;color:#fff}input[type=checkbox]{justify-self:start;accent-color:#ffc653}
     h4{color:#aaa78f;letter-spacing:2px;font-size:11px;margin:16px 0 7px}
     #inspect button{margin:2px}#inspect small{display:block}
-    #template,#anchor{max-width:47%}#raw{margin:0}#raw[open]{height:40%}textarea{width:100%;height:85%;box-sizing:border-box}
+    #template{max-width:47%}#raw{margin:0}#raw[open]{height:40%}textarea{width:100%;height:85%;box-sizing:border-box}
     canvas{touch-action:none;width:min(100%,calc(100vh - 240px))}#hover{position:fixed;pointer-events:none;background:#131510f7;color:#ebdfbb;border:1px solid #af9757;padding:10px;box-shadow:0 3px 16px #0009;white-space:pre-line;max-width:310px;line-height:1.5;z-index:5;overflow-wrap:anywhere}
     #hover b{color:#7deaff;display:block}
     #key{font-size:12px;color:#ddd4b9;gap:12px}#key b{color:#7eeaff}#key em{color:#ffcb52;font-style:normal}
@@ -98,17 +98,31 @@ export function openMapEditor(s: MissionScene): void {
     #layers nav{grid-column:1/-1;margin-bottom:6px}
     #layers label{display:flex;cursor:pointer;font-size:13px;margin:0;padding:3px;color:#eee6d0}
     #layers label:hover{background:#464336}#layers input{margin:1px}
+    #preview.dirty{font-weight:bold;border-color:#ffde89}
+    #preview.dirty::before{content:"● "}
+    #autoLabel{display:flex;cursor:pointer;padding:4px}
+    #toolbar{gap:5px}#toolbar button[aria-pressed=true]{background:#ffc653;color:#171610}
+    #toolbar button{min-width:70px}#toolbar select,#toolbar input{max-width:165px}
+    #undo{margin-left:auto}#toolbar button:disabled{cursor:default;background:#27271f;color:#aaa78f}
+    #finder{position:relative}#finder input,#finder select{box-sizing:border-box;width:100%}
+    #finder select{position:absolute;left:0;top:100%;z-index:6;box-shadow:0 8px 20px #0009}
+    #finder option{padding:5px}#finder input{user-select:text}
     </style>
     <section><nav><strong>MAP EDITOR</strong><details id="layers"><summary>Layers</summary></details><select id="layer"><option>terrain</option><option>height</option><option>source</option></select>
     <button id="zoom">2×</button><button id="fit">Fit</button><select id="filter"><option value="all">Pick all</option><option value="anchors">Anchors only</option><option value="objects">Objects only</option><option value="objectives">Objectives only</option></select><span id="xy"></span></nav>
     <div id="view"><canvas width="1200" height="1200"></canvas></div>
-    <div id="hover" hidden></div><nav id="key"><span>＋ Anchor</span><span>● Infantry</span><span>▬ Vehicle</span><span>▲ Air</span><span>▼ Boat</span><span>■ Building</span><b>◇ Objective</b><em>◇ Bonus</em><span style="color:#ffad49">Reserve</span></nav><nav>Anchor <select id="anchor"></select><button id="add">New anchor</button><button id="undo">Undo</button></nav>
-    <nav><select id="tool"><option value="move">Select / drag</option><option value="unit">Place unit</option><option value="target">Destroy target</option><option value="zone">Hold zone</option><option value="pad">Level ground</option><option value="start">Player start</option></select><select id="kind"></select></nav>
-    <small>Drag a crosshair arm to move the anchor, or drag an icon to offset one object. Hover for details. Zoom with the wheel.</small></section>
+    <div id="hover" hidden></div><nav id="key"><span>＋ Anchor</span><span>● Infantry</span><span>▬ Vehicle</span><span>▲ Air</span><span>▼ Boat</span><span>■ Building</span><b>◇ Objective</b><em>◇ Bonus</em><span style="color:#ffad49">Reserve</span></nav>
+    <nav id="toolbar" aria-label="Map tools"><button id="select">Select</button><button id="add">+ Add</button>
+    <select id="tool" aria-label="Add to map" hidden><option value="anchor">Empty anchor</option><option value="unit">Place unit</option><option value="target">Destroy target</option><option value="zone">Hold zone</option><option value="pad">Level ground</option><option value="start">Player start</option></select><select id="kind" aria-label="Unit type" hidden></select>
+    <input id="name" aria-label="New anchor name" placeholder="Name (optional)" hidden>
+    <button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)" disabled>↷ Redo</button></nav>
+    <small id="hint">Drag a crosshair arm to move the anchor, or drag an icon to offset one object. Hover for details. Zoom with the wheel.</small></section>
     <aside><nav><select id="template"></select><button id="load">Use template</button><button id="close">Close [F8]</button></nav>
+    <div id="finder"><input type="search" id="query" placeholder="Search anchors…" aria-label="Search anchors" autocomplete="off">
+    <select id="anchor" aria-label="Matching anchors" size="7" hidden></select></div>
     <div id="inspect"></div>
     <details id="raw"><summary>Advanced · mission JSON</summary><textarea spellcheck="false" aria-label="Mission JSON"></textarea></details>
-    <output></output><nav><button id="preview">Preview</button><button id="search">Find seed</button><button id="play">Play draft</button>
+    <output></output><nav><button id="preview">Regenerate</button><label id="autoLabel"><input type="checkbox" id="auto">Auto</label><button id="search">Find seed</button><button id="play">Play draft</button>
     <button id="save">Export</button><button id="import">Import</button><input hidden type="file" accept=".json"></nav></aside>`;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => shadow.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("#view canvas"),
@@ -117,16 +131,33 @@ export function openMapEditor(s: MissionScene): void {
     layer = el<HTMLSelectElement>("#layer"),
     templates = el<HTMLSelectElement>("#template");
   const status = el("output"),
+    regenerate = el<HTMLButtonElement>("#preview"),
+    auto = el<HTMLInputElement>("#auto"),
     play = el<HTMLButtonElement>("#play"),
     source = new Image();
   const tool = el<HTMLSelectElement>("#tool"),
     kind = el<HTMLSelectElement>("#kind");
   for (const id of Object.keys(UNIT_SPECS).sort()) kind.add(new Option(id, id));
   kind.value = "radar";
-  kind.hidden = true;
-  tool.onchange = () => {
-    kind.hidden = tool.value !== "unit" && tool.value !== "target";
-  };
+  const name = el<HTMLInputElement>("#name"),
+    query = el<HTMLInputElement>("#query");
+  const hint = el("#hint"),
+    guidance = hint.textContent;
+  let adding = false;
+  function setAdding(on: boolean) {
+    adding = on;
+    el("#select").setAttribute("aria-pressed", String(!on));
+    el("#add").setAttribute("aria-pressed", String(on));
+    tool.hidden = !on;
+    kind.hidden = !on || (tool.value !== "unit" && tool.value !== "target");
+    name.hidden = !on || tool.value !== "anchor";
+    hint.textContent = on
+      ? "Click the map to place a new anchor. Use Attach here in the inspector to add to an existing anchor. Esc cancels."
+      : guidance;
+    canvas.style.cursor = on ? "crosshair" : "default";
+  }
+  tool.onchange = () => setAdding(true);
+  setAdding(false);
   const mission = missionOf();
   const empty: Design = {
     title: "CUSTOM",
@@ -154,7 +185,38 @@ export function openMapEditor(s: MissionScene): void {
     grid = s.nav.grid,
     busy = false,
     revision = 0;
-  const history: string[] = [];
+  let generated = world;
+  let validated = world.layout ? JSON.stringify(current, null, 2) : "";
+  let autoTimer = 0;
+  type Snapshot = { text: string; selection: Picked };
+  const history: Snapshot[] = [],
+    future: Snapshot[] = [];
+  const snapshot = (): Snapshot => ({ text: json.value, selection: { ...picked } });
+  function syncHistory() {
+    el<HTMLButtonElement>("#undo").disabled = busy || !history.length;
+    el<HTMLButtonElement>("#redo").disabled = busy || !future.length;
+  }
+  function checkpoint() {
+    history.push(snapshot());
+    if (history.length > 100) history.shift();
+    future.length = 0;
+    syncHistory();
+  }
+  function resetHistory() {
+    history.length = future.length = 0;
+    syncHistory();
+    setAdding(false);
+  }
+  function travel(from: Snapshot[], to: Snapshot[]) {
+    if (busy) return;
+    const entry = from.pop();
+    if (!entry) return;
+    to.push(snapshot());
+    picked = entry.selection;
+    setAdding(false);
+    edit(JSON.parse(entry.text));
+    syncHistory();
+  }
   const draftKey = "helistrike.mapEditor.draft";
   const restore = document.createElement("button");
   restore.textContent = "Restore draft";
@@ -166,6 +228,7 @@ export function openMapEditor(s: MissionScene): void {
       status.textContent = "No saved preview yet.";
       return;
     }
+    resetHistory();
     json.value = saved;
     invalidate();
     void preview();
@@ -199,14 +262,42 @@ export function openMapEditor(s: MissionScene): void {
     status.textContent = "Apply or revert inspector edits first.";
     return true;
   }
+  let anchorIds: string[] = [];
+  function dismissSearch() {
+    anchor.hidden = true;
+    query.value = "";
+  }
+  function matchAnchors() {
+    const text = query.value.trim().toLowerCase();
+    const ids = anchorIds.filter((id) => id.toLowerCase().includes(text));
+    anchor.replaceChildren(...ids.map((id) => new Option(id, id)));
+    if (!ids.length) anchor.add(new Option("No matching anchors", ""));
+    anchor.selectedIndex = Math.max(
+      0,
+      ids.findIndex((id) => id.toLowerCase() === text),
+    );
+    anchor.hidden = false;
+  }
+  function chooseAnchor() {
+    const id = anchor.value;
+    if (!id || busy || pending()) return;
+    setAdding(false);
+    select({ at: id });
+    query.blur();
+    const p = world.layout?.points[id];
+    if (p) centerMap(p);
+  }
+  function centerMap(p: Point) {
+    const view = el("#view");
+    view.scrollTo(
+      (p.x * canvas.clientWidth) / WORLD - view.clientWidth / 2,
+      (p.y * canvas.clientHeight) / WORLD - view.clientHeight / 2,
+    );
+  }
   function select(next: Picked) {
-    if (pending() || busy) {
-      anchor.value = picked.at;
-      return;
-    }
-    if (!Object.hasOwn(read().profile!.design!.anchors, next.at)) return;
+    if (pending() || busy || !anchorIds.includes(next.at)) return;
+    dismissSearch();
     picked = next;
-    anchor.value = next.at;
     inspector.scrollTop = 0;
     refresh();
     paint();
@@ -215,10 +306,9 @@ export function openMapEditor(s: MissionScene): void {
     const draft = read();
     inspect(inspector, draft.profile!.design!, world.layout, picked, select, (next) => {
       if (busy) return;
-      history.push(json.value);
+      checkpoint();
       picked = next;
-      write(draft);
-      void preview();
+      edit(draft);
     });
   }
   function read(): Draft {
@@ -238,24 +328,55 @@ export function openMapEditor(s: MissionScene): void {
   }
   function invalidate() {
     revision++;
-    play.disabled = true;
-    status.textContent = "Draft changed. Preview to validate.";
+    window.clearTimeout(autoTimer);
+    const dirty = json.value !== validated;
+    regenerate.classList.toggle("dirty", dirty);
+    regenerate.title = dirty ? "Rebuild terrain and validate the edited draft" : "Regenerate the current map";
+    play.disabled = dirty;
+    status.textContent = dirty ? "Draft changed · Regenerate to validate" : "Validated seed " + generated.seed;
   }
   function write(draft: Draft) {
     json.value = JSON.stringify(draft, null, 2);
     invalidate();
-    const last = anchor.value;
+    anchorIds = Object.keys(draft.profile!.design!.anchors);
+    if (!anchorIds.includes(picked.at)) picked = { at: anchorIds[0] ?? "" };
     anchor.disabled = false;
-    anchor.replaceChildren();
-    for (const id of Object.keys(draft.profile!.design!.anchors)) anchor.add(new Option(id, id));
-    anchor.value = Object.hasOwn(draft.profile!.design!.anchors, picked.at) ? picked.at : last;
-    if (!anchor.value) anchor.selectedIndex = 0;
-    if (picked.at !== anchor.value) picked = { at: anchor.value };
+    query.disabled = busy;
+    dismissSearch();
     refresh();
   }
+  function edit(draft: Draft) {
+    let error: unknown;
+    try {
+      if (JSON.stringify(draft, null, 2) === validated) {
+        world = generated;
+      } else {
+        const { settlements, height, water, spawnX, spawnY } = generated;
+        const origin = generated.layout?.points.spawn ?? { x: spawnX, y: spawnY };
+        const spawns: WorldData["spawns"] = [],
+          hv: WorldData["hv"] = [];
+        const layout = layOut(draft.profile!.design!, origin, settlements, height, water, null, spawns, hv);
+        world = { ...generated, layout, spawns, hv };
+      }
+      render();
+    } catch (e) {
+      error = e;
+    }
+    write(draft);
+    if (error) status.textContent = String(error) + " · Regenerate or undo";
+    if (auto.checked && play.disabled) void preview();
+  }
+  auto.onchange = () => {
+    window.clearTimeout(autoTimer);
+    if (auto.checked && play.disabled && !pending()) void preview();
+  };
   async function preview(search = false) {
     if (busy) return;
+    window.clearTimeout(autoTimer);
     busy = true;
+    auto.disabled = true;
+    query.disabled = true;
+    anchor.hidden = true;
     inspector.inert = true;
     for (const b of shadow.querySelectorAll<HTMLButtonElement>("aside>nav button:not(#close),section button"))
       b.disabled = true;
@@ -279,12 +400,13 @@ export function openMapEditor(s: MissionScene): void {
           );
           if (!root.isConnected || revision !== rev) return;
           const nav = designGrid(candidate);
-          world = candidate;
+          checkDesign(candidate, nav);
+          generated = world = candidate;
           grid = nav;
           source.removeAttribute("src");
           if (profile.shapeImage) source.src = profile.shapeImage.url;
           render();
-          checkDesign(candidate, nav);
+          validated = JSON.stringify(draft, null, 2);
           write(draft);
           status.textContent = "Validated seed " + draft.seed + " / " + world.spawns.length + " initial units";
           play.disabled = false;
@@ -303,30 +425,66 @@ export function openMapEditor(s: MissionScene): void {
       status.textContent = String(e);
     } finally {
       busy = false;
+      auto.disabled = false;
+      query.disabled = anchor.disabled;
       inspector.inert = false;
       json.readOnly = false;
       for (const b of shadow.querySelectorAll<HTMLButtonElement>("aside>nav button:not(#close,#play),section button"))
         b.disabled = false;
+      syncHistory();
     }
   }
   function close() {
     window.removeEventListener("keydown", key, true);
     s.events.off("shutdown", close);
+    window.clearTimeout(autoTimer);
     resize.disconnect();
     root.remove();
     if (s.scene.isPaused()) s.scene.resume();
   }
   function key(e: KeyboardEvent) {
+    e.stopImmediatePropagation();
+    const focused = shadow.activeElement;
+    if (e.key !== "F8" && !anchor.hidden && (focused === query || focused === anchor)) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        dismissSearch();
+        query.blur();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        chooseAnchor();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        anchor.selectedIndex = Math.max(
+          0,
+          Math.min(anchor.length - 1, anchor.selectedIndex + (e.key === "ArrowDown" ? 1 : -1)),
+        );
+        anchor.selectedOptions[0]?.scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && !(focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement)) {
+      const key = e.key.toLowerCase();
+      if (key === "z" || key === "y") {
+        e.preventDefault();
+        el<HTMLButtonElement>(key === "y" || e.shiftKey ? "#redo" : "#undo").click();
+        return;
+      }
+    }
+    if (e.repeat && e.key === "Escape") return;
+    if (e.key === "Escape" && adding && !panel.open) {
+      e.preventDefault();
+      setAdding(false);
+      return;
+    }
     if (e.key === "Escape" && panel.open) {
       panel.open = false;
-      e.stopImmediatePropagation();
       return;
     }
     if (e.key === "F8" || e.key === "Escape") {
       e.preventDefault();
       if (!e.repeat) close();
     }
-    e.stopImmediatePropagation();
   }
   function action(id: string, fn: () => void) {
     el(id).onclick = () => {
@@ -340,6 +498,7 @@ export function openMapEditor(s: MissionScene): void {
   }
   action("#close", close);
   action("#load", () => {
+    resetHistory();
     picked = { at: options[templates.selectedIndex]!.profile!.design!.start };
     write(options[templates.selectedIndex]!);
     void preview();
@@ -351,33 +510,13 @@ export function openMapEditor(s: MissionScene): void {
     const p = items.find(
       (h) => h.at === picked.at && h.group === picked.group && h.index === picked.index && h.grove === picked.grove,
     );
-    if (p) {
-      const view = el("#view");
-      view.scrollTo(
-        (p.x * canvas.clientWidth) / WORLD - view.clientWidth / 2,
-        (p.y * canvas.clientHeight) / WORLD - view.clientHeight / 2,
-      );
-    }
+    if (p) centerMap(p);
   });
   action("#fit", () => (canvas.style.width = ""));
-  action("#add", () => {
-    const draft = read(),
-      anchors = draft.profile!.design!.anchors;
-    const id = prompt("Anchor name");
-    if (!id || !/^[a-z][\w-]*$/i.test(id) || id === "spawn" || Object.hasOwn(anchors, id)) return;
-    history.push(json.value);
-    anchors[id] = { from: "spawn" };
-    write(draft);
-    select({ at: id });
-    void preview();
-  });
-  action("#undo", () => {
-    const prev = history.pop();
-    if (prev) {
-      write(JSON.parse(prev));
-      void preview();
-    }
-  });
+  action("#select", () => setAdding(false));
+  action("#add", () => setAdding(true));
+  action("#undo", () => travel(history, future));
+  action("#redo", () => travel(future, history));
   action("#play", () => {
     const draft = read();
     close();
@@ -394,6 +533,7 @@ export function openMapEditor(s: MissionScene): void {
   action("#import", () => file.click());
   file.onchange = async () => {
     if (!file.files?.[0]) return;
+    resetHistory();
     json.value = await file.files[0].text();
     invalidate();
     await preview();
@@ -455,11 +595,11 @@ export function openMapEditor(s: MissionScene): void {
       return;
     }
     const h = hit(p);
-    canvas.style.cursor = tool.value !== "move" ? "crosshair" : h ? "grab" : "default";
+    canvas.style.cursor = adding ? "crosshair" : h ? "grab" : "default";
     tooltip(e, h);
   };
   canvas.onpointerdown = (e) => {
-    if (busy || !e.isPrimary || e.button !== 0 || tool.value !== "move" || pending()) return;
+    if (busy || !e.isPrimary || e.button !== 0 || adding || pending()) return;
     const p = point(e),
       h = hit(p);
     if (!h) return;
@@ -479,8 +619,8 @@ export function openMapEditor(s: MissionScene): void {
     try {
       const draft = read(),
         plan = draft.profile!.design!,
-        mode = tool.value;
-      let id = anchor.value;
+        mode = adding ? tool.value : "move";
+      let id = picked.at;
       if (mode === "move") {
         if (!drag || !origin || !world.layout) return;
         const h = drag.hit,
@@ -500,6 +640,11 @@ export function openMapEditor(s: MissionScene): void {
           plan.groups.some((g) => g.id === id) ||
           plan.objectives.some((o) => o.id === id)
         );
+        if (mode === "anchor" && name.value.trim()) {
+          id = name.value.trim();
+          if (!/^[a-z][\w-]*$/i.test(id) || id === "spawn" || Object.hasOwn(plan.anchors, id))
+            throw Error("Choose a unique anchor name starting with a letter. Use letters, digits, - or _.");
+        }
         if (mode === "start") plan.start = id;
         if (mode === "pad" || mode === "start")
           plan.stamps.push({ at: id, radius: 72, flatten: true, clearBuildings: true });
@@ -512,11 +657,14 @@ export function openMapEditor(s: MissionScene): void {
           if (mode === "target") plan.objectives.push({ id, label: id.toUpperCase(), type: "destroy", group: id });
         }
         plan.anchors[id] = point(e);
-        picked = { at: id };
       }
-      history.push(json.value);
-      write(draft);
-      void preview();
+      checkpoint();
+      if (adding) {
+        picked = { at: id };
+        name.value = "";
+        setAdding(false);
+      }
+      edit(draft);
     } catch (err) {
       status.textContent = String(err);
     }
@@ -525,11 +673,15 @@ export function openMapEditor(s: MissionScene): void {
     invalidate();
     inspector.inert = true;
     items = [];
-    anchor.disabled = true;
+    anchor.disabled = query.disabled = true;
+    resetHistory();
+    if (auto.checked && play.disabled) autoTimer = window.setTimeout(() => void preview(), 750);
   };
-  anchor.onchange = () => {
-    select({ at: anchor.value });
-  };
+  query.onfocus = query.oninput = matchAnchors;
+  anchor.onclick = chooseAnchor;
+  el("#finder").addEventListener("focusout", (e) => {
+    if (!el("#finder").contains(e.relatedTarget as Node | null)) dismissSearch();
+  });
   filter.onchange = () => paint();
   layer.onchange = source.onload = render;
   document.body.append(root);
@@ -543,5 +695,5 @@ export function openMapEditor(s: MissionScene): void {
   if (world.layout) {
     play.disabled = false;
     status.textContent = "Current mission / seed " + world.seed;
-  } else status.textContent = "Preview to replace generated forces with the draft.";
+  } else status.textContent = "Regenerate to replace generated forces with the draft.";
 }
