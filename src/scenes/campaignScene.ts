@@ -6,7 +6,7 @@ import { available, newCampaign, validFlight, type CampaignFlight, type Debrief 
 import type { CraftKind } from "../sim/crafts";
 
 import { drawPaintOptions } from "../ui/paintOptions";
-import { campaignPage, levels, type CampaignPage } from "../ui/campaignPages";
+import { bindBriefingHighlights, campaignPage, levels, type CampaignPage } from "../ui/campaignPages";
 import { FieldManual } from "../ui/fieldManual";
 import css from "../ui/campaign.css?inline";
 
@@ -108,6 +108,7 @@ export class CampaignScene extends Phaser.Scene {
     const focused = (this.panel.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
     this.page = page;
     this.panel.innerHTML = campaignPage(page, campaignSave() ?? newCampaign("regular"), this.flight, this.report);
+    if (page === "briefing") bindBriefingHighlights(this.panel);
     if (page === "hangar") drawPaintOptions(this.panel, this.textures, this.flight.craft);
     if (refresh) {
       this.panel.querySelector("main")!.classList.add("refresh");

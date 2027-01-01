@@ -69,6 +69,13 @@ export function checkDesign(world: WorldData, grid = designGrid(world)): void {
     if (g.formation && !["line", "column", "ring", "loose"].includes(g.formation)) throw Error("Invalid formation " + g.id);
     if (!specOf(g.kind)) throw Error("Unknown unit " + g.kind);
     if (g.mount && !partsRollPickIds(g.kind).includes(g.mount)) throw Error("Invalid mount " + g.id);
+    if (g.escort) {
+      const convoy = group(g.escort);
+      const behavior = specOf(g.kind).behavior;
+      if ((behavior !== "orbit_attack_heli" && behavior !== "kite_attack_heli") ||
+          !isGroundVehicle(convoy.kind) || !convoy.route?.length)
+        throw Error("Air escort needs a helicopter and routed convoy: " + g.id);
+    }
     const roster = campaignEnemies(plan.chapter);
     roster?.check(g.kind, g.mount);
     const { launch, deploy } = specOf(g.kind);

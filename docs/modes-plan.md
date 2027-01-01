@@ -52,7 +52,7 @@ Wildlands is playable. Scorched Earth schedules the remaining existing enemies. 
 |---|---|---|---|---|---|---|
 | 1 | First Light | River Run | Ambush trucks and tanks, break the SAM and radar line, evade the scout and land | Apache | Little Bird | Riflemen, trucks, explosive fuel tankers, tanks, mobile SAMs, artillery and SAM towers, radar, power station, pylons, scout helicopter |
 | 2 | Low and Fast | Pine Lakes | Find two scouts under canopy, kill the officer, hand off to the courier and escape three interceptors | Little Bird | Cobra | Pickups, gunners, RPG teams, marked officer, cannon boats, lookout |
-| 3 | Bridge Out | Blackwater Delta | Stop both convoys, destroy four FOBs, the lookout, AA tower and ammo dump | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Returning scout helicopters cover the convoys |
+| 3 | Bridge Out | Blackwater Delta | Knock out the radar, stop two simultaneous convoys and destroy the fortified ridge sites | Cobra | Black Hawk | Motorcycles, LAVs, FOBs, AA towers, explosive fuel tanks and ammo depots with cookoffs. Gunships join scout helicopters to cover the convoys |
 | 4 | Dustoff | Red Rock Wash | Destroy two mesa SAMs and radars, extract pilots and medics, return to base | Black Hawk | Chinook | Tents near the rescue sites |
 | 5 | Heavy Lift | Coastal Strike | Deploy a Humvee, break the flak defense, secure the port and destroy the southern FOB and west lookout | Chinook | Osprey | Mounted machine guns, PT boats, bunkers, troop-deploying APCs and close-range flak cannons |
 | 6 | Island Hopper | Island Chain | Sink the patrol leader and dismantle the airfield, defenses and command network | Osprey | Wildlands paint | AA and SAM patrol boats, hangars, control towers, parked bombers and operational helicopter pads beside the runway |
@@ -64,7 +64,7 @@ New strategic sites, trains, jets, VTOLs, carriers and swarm trucks are planned 
 
 | # | Mission | Theater | Objective | Built for | Unlocks | Enemy introductions and returning threats |
 |---|---|---|---|---|---|---|
-| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Gunships and satellite arrays and returning scout launch pads |
+| 1 | Sand Curtain | Desert Flats | Destroy a radar network guarded by scout helis | Viper | Warthog | Satellite arrays, returning gunships and scout launch pads |
 | 2 | Can Opener | Golden Scar | Clear zone: every armored vehicle on the rift floor | Warthog | Lightning II | AA LAVs, mechanics, barns and armored trains along the rift |
 | 3 | Shell Game | Desert Flats | Timed strike: four SAM sites before they relocate in 4 minutes | Lightning II | Gunship | Stinger infantry and missile silos |
 | 4 | Overwatch | Golden Scar | Defend a friendly convoy; orbit and call artillery on ambushes | Gunship | Reaper | Jets, VTOL aircraft and an enemy carrier supporting convoy ambushes |

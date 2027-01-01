@@ -184,6 +184,13 @@ for (const map of DESIGNED_MAPS) {
       if (!route?.nodes.some(n => n.water)) throw Error("Officer route needs a river crossing");
       if (world.spawns.some(p => p.kind === "tank") || world.spawns.filter(p => p.kind === "sam").length !== 2 ||
           !world.spawns.some(p => p.kind === "rpg")) throw Error("Check Little Bird opposition");
+      for (const id of ["listen", "east"]) {
+        const p = world.layout.points[id];
+        const guards = world.spawns.filter(u => (u.kind === "soldier" || u.kind === "gunner") &&
+          Math.hypot(u.x - p.x, u.y - p.y) < 300);
+        if (guards.length < 6 || guards.some(u => Math.hypot(u.x - p.x, u.y - p.y) < 80))
+          throw Error("Check perimeter and landing clearance at " + id);
+      }
       for (const id of ["listen", "east", "post"]) {
         const p = world.layout.points[id];
         const trees = world.trees.filter(t => Math.hypot(t.x - p.x, t.y - p.y) < 60);
@@ -194,13 +201,30 @@ for (const map of DESIGNED_MAPS) {
       throw Error("Missing delta crossings");
     if (map.id === "s1m3") {
       const { plan, points } = world.layout;
-      for (const objective of ["dish", "column"]) {
-        if (!plan.triggers.some(t => t.when.objective === objective && plan.groups.some(g =>
-            g.id === t.spawn && g.kind === "heli_small" && g.reserve)))
-          throw Error("Missing scout cover after " + objective);
+      if (world.spawns.filter(p => p.kind === "tower" && Math.hypot(p.x - points.dish.x, p.y - points.dish.y) < 300).length < 2)
+        throw Error("Missing radar defenses");
+      if (!isWater(world, (points.depot.x + points.magazine.x) / 2, (points.depot.y + points.magazine.y) / 2))
+        throw Error("Expected a channel between the southern FOB and ammo dump");
+      for (const convoy of ["column", "west"]) {
+        if (!plan.triggers.some(t => t.when.objective === "dish" && t.spawn === convoy))
+          throw Error("Radar must launch both convoys");
+        for (const kind of ["heli_small", "heli"])
+          if (!plan.triggers.some(t => t.when.objective === "dish" && plan.groups.some(g =>
+              g.id === t.spawn && g.kind === kind && g.reserve && g.escort === convoy)))
+            throw Error("Missing " + kind + " cover for " + convoy);
+      }
+      for (const o of plan.objectives.filter(o => o.type === "destroy" && o.id !== "dish")) {
+        if (!["column", "west"].every(id => o.after?.includes(id))) throw Error("Premature strike phase");
+        const site = points[o.group];
+        for (const kind of ["tank", "lav", "pickup"]) {
+          const guard = world.spawns.find(p => p.kind === kind && Math.hypot(site.x - p.x, site.y - p.y) < 150);
+          if (!guard) throw Error("Missing " + kind + " near " + o.id);
+          for (const dx of [-35, 0, 35]) for (const dy of [-35, 0, 35])
+            if (groundZ(world, guard.x + dx, guard.y + dy) < 110) throw Error(kind + " off ridge near " + o.id);
+        }
       }
       const convoys = plan.objectives.filter(o => o.type === "intercept");
-      if (convoys.length !== 2) throw Error("Expected both delta convoys");
+      if (convoys.length !== 2 || convoys.some(o => o.after !== "dish")) throw Error("Expected both delta convoys");
       for (const objective of convoys) {
         const group = plan.groups.find(g => g.id === objective.group);
         const end = points[group.route.at(-1)];
@@ -216,12 +240,14 @@ for (const map of DESIGNED_MAPS) {
       }
       const sites = plan.objectives.filter(o => o.type === "destroy");
       const landing = plan.objectives.find(o => o.type === "land");
-      if (plan.objectives.some(o => o.type === "clear") || sites.length < 7 ||
-          !Array.isArray(landing?.after) || sites.some(o => o.after === "west" && !landing.after.includes(o.id)))
+      if (plan.objectives.some(o => o.type === "clear") || sites.length !== 8 ||
+          !Array.isArray(landing?.after) || sites.some(o => o.id !== "dish" && !landing.after.includes(o.id)))
         throw Error("Delta landing must require every strike site");
       for (const road of world.roads) {
         for (const end of [road.nodes[0], road.nodes.at(-1)]) {
           if (Math.min(end.x, end.y, WORLD - end.x, WORLD - end.y) <= 1) continue;
+          if (!end.water && world.roads.some(other => other !== road &&
+              other.nodes.some(n => !n.water && Math.hypot(n.x - end.x, n.y - end.y) < 1))) continue;
           if (!sites.some(o => Math.hypot(points[o.group].x - end.x, points[o.group].y - end.y) < 1))
             throw Error("Unconnected delta road at " + end.x + ", " + end.y);
         }

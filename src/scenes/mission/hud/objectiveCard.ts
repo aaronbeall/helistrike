@@ -20,6 +20,7 @@ export class FlightChecklist {
   private frame: Phaser.GameObjects.Rectangle;
   private ring: Phaser.GameObjects.Graphics;
   private counter: Text;
+  private displayed: number[] = [];
   private rows: Text[];
   private bonus?: Text;
   private action: Text;
@@ -77,8 +78,9 @@ export class FlightChecklist {
     if (!feed.defense && !s.campaign)
       this.count = line(12, 9, "", MUTED).setOrigin(1, 0).setX(WIDTH - 12);
     let y = 30;
-    this.rows = feed.objectives.map((label) => {
-      const row = line(12, y, "◇ " + label, MUTED);
+    this.rows = feed.objectives.map((_, i) => {
+      this.displayed.push(0);
+      const row = line(12, y, "◇ " + feed.label(i), MUTED);
       y += row.height + 5;
       return row;
     });
@@ -162,17 +164,13 @@ export class FlightChecklist {
     }
     for (let i = 0; i < this.rows.length; i++) {
       const row = this.rows[i]!;
-      let complete = true,
-        active = false;
-      for (const id of this.feed.steps[i]!) {
-        if (!done.has(id)) complete = false;
-        if (this.feed.active(id)) active = true;
-      }
+      const { active, complete, count } = this.feed.rows[i]!;
       const color = complete ? GREEN : active ? WHITE : MUTED;
-      if (row.style.color !== color) {
+      if (row.style.color !== color || this.displayed[i] !== count) {
+        this.displayed[i] = count;
         this.reveal(now);
         setTextColor(this.icons[i]!, complete ? GREEN : active ? GOLD : MUTED).setText(complete ? "◆" : active ? "◈" : "◇");
-        setTextColor(row, color).setText((complete ? "◆ " : "◇ ") + this.feed.objectives[i]);
+        setTextColor(row, color).setText((complete ? "◆ " : "◇ ") + this.feed.label(i));
       }
     }
     if (!this.bonus || !this.star) return;

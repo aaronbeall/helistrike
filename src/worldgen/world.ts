@@ -1009,7 +1009,7 @@ export function generateWorld(
         nodes.push({ x, y, water: waterAtTex(biome, x / SCALE, y / SCALE) });
       }
     }
-    roads.push({ nodes, width: 18, paved: true, bankClearance: layout.plan.roadClearance, fromHv: route[0]!, toHv: route[route.length - 1]! });
+    roads.push({ nodes, width: 18, paved: true, bankClearance: layout.plan.gradeConvoyRoads ? undefined : layout.plan.roadClearance, fromHv: route[0]!, toHv: route[route.length - 1]! });
   }
   roads.push(...townStreets(settlements, water));
   const bridges = placeBridges(prior ? roads.slice(prior) : roads, height, water);
@@ -3240,8 +3240,7 @@ function placeBridges(roads: Road[], height: Float32Array, water: Float32Array):
       const za = topZ(a.x, a.y);
       const zb = topZ(b.x, b.y);
       // End to end at exactly one segment length, centred on the crossing (the ends run onto the banks).
-      // Carry paved approaches past steep banks onto level ground.
-      const count = Math.max(1, Math.ceil((len + 2 * (road.bankClearance ?? 0)) / segL)) + (road.paved && len > 3 * segL ? 2 : 0);
+      const count = Math.max(1, Math.ceil((len + 2 * (road.bankClearance ?? 0)) / segL));
       const extra = (count * segL - len) / (2 * len);
       const dx = (b.x - a.x) * extra, dy = (b.y - a.y) * extra;
       const approach = road.bankClearance ? Math.max(topZ(a.x - dx, a.y - dy), topZ(b.x + dx, b.y + dy)) : -Infinity;

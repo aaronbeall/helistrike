@@ -2,7 +2,7 @@ import type { Group, Point } from "../worldgen/design";
 import { Rng } from "../util/rng";
 
 // Approach roads, fire support positions and offshore patrols, in flight order.
-type Detachment = "rockets" | "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
+type Detachment = "sentries" | "motorcycle" | "tank" | "lav" | "rockets" | "supply" | "truck" | "couriers" | "convoy" | "motor" | "rifles" | "patrol" | "armor" | "pickup" | "boat" | "ptboat";
 type Site = [number, number, Detachment, number];
 const sites: Record<string, Site[]> = {
   s1m1: [
@@ -39,16 +39,22 @@ const sites: Record<string, Site[]> = {
     [4710, 1900, "rifles", 4.8],
     [4060, 2350, "rifles", 4.3],
     [1320, 5350, "rockets", 6.2],
+    [1040, 4370, "sentries", 0.8],
+    [1355, 4330, "rifles", 2.2],
+    [1240, 4670, "sentries", 4.9],
+    [4275, 3945, "rifles", 5.7],
+    [4480, 3745, "sentries", 1.3],
+    [4645, 4000, "sentries", 3.6],
   ],
   s1m3: [
     [4830, 1180, "patrol", 6],
     [3790, 1900, "motor", 1.6],
     [4010, 3550, "armor", 3.5],
-    [3480, 2720, "rifles", 5.4],
+    [3480, 2720, "motorcycle", 5.4],
     [2540, 1860, "couriers", 1],
     [1340, 950, "armor", 2.9],
     [650, 1750, "rifles", 4.8],
-    [1420, 1910, "rifles", 0.4],
+    [1420, 1910, "motorcycle", 0.4],
     [2070, 2990, "patrol", 2.3],
     [1050, 3110, "couriers", 4.2],
     [680, 4470, "armor", 6.1],
@@ -57,7 +63,45 @@ const sites: Record<string, Site[]> = {
     [3570, 3160, "rifles", 5.4],
     [3360, 1070, "patrol", 1.1],
     [3200, 4400, "boat", 2.9],
-    [4290, 3580, "boat", 4.8],
+    [4290, 3630, "boat", 4.8],
+    [2710, 790, "boat", 1.2],
+    [3130, 1290, "boat", 4.6],
+    [3260, 2070, "boat", 2.3],
+    [2970, 2530, "boat", 0.7],
+    [3100, 3250, "boat", 5.8],
+    [2515, 3590, "boat", 1.6],
+    [1125, 3540, "boat", 3.4],
+    [1340, 3975, "boat", 4.2],
+    [4830, 2965, "boat", 5.3],
+    [3770, 4490, "boat", 2.1],
+    [2830, 5120, "boat", 0.1],
+    [4740, 1920, "motorcycle", 3.1],
+    [3880, 1320, "motorcycle", 1.4],
+    [1920, 2510, "motorcycle", 5.3],
+    [1580, 4250, "motorcycle", 1.2],
+    [3640, 3480, "motorcycle", 2.7],
+    // Tank, LAV and a supporting vehicle on each ridge.
+    [1267, 719, "tank", 0.6],
+    [1101, 787, "lav", 1.9],
+    [1060, 580, "pickup", 3.8],
+    [813, 3339, "tank", 2.7],
+    [1020, 3200, "lav", 5.4],
+    [843, 3240, "pickup", 4.1],
+    [2713, 3991, "tank", 3.5],
+    [2879, 3923, "lav", 5.5],
+    [2895, 4130, "pickup", 0.8],
+    [2317, 4701, "tank", 5.8],
+    [2110, 4840, "lav", 2.4],
+    [2200, 4623, "pickup", 4.6],
+    [1440, 4160, "lav", 5.6],
+    [1285, 4340, "tank", 2.1],
+    [1440, 4340, "pickup", 0.9],
+    [4403, 1699, "tank", 3.5],
+    [4610, 1740, "lav", 0.9],
+    [4637, 1601, "pickup", 5.9],
+    [3943, 3970, "tank", 3.2],
+    [4160, 4060, "lav", 0.8],
+    [4070, 3843, "pickup", 4.6],
   ],
   s1m4: [
     [3420, 760, "rifles", 2.7],
@@ -184,6 +228,9 @@ export function addGarrisons(id: string, anchors: Record<string, Point>, groups:
         place("truck", -10, 6);
         place(fuel ? "tanker" : "truck", -64, -6);
         fuel = false;
+        break;
+      case "sentries":
+        place("soldier", 0, 0, 2);
         break;
       case "rockets":
       case "rifles":

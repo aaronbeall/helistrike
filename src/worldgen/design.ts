@@ -23,6 +23,7 @@ export interface Group {
   reserve?: boolean;
   speed?: number;
   route?: string[];
+  escort?: string;
 }
 /** Parallel objectives may be completed in any order. */
 export type Prerequisite = string | string[];
@@ -70,6 +71,7 @@ export interface Design {
   towns?: string[];
   roads?: string[][];
   roadClearance?: number;
+  gradeConvoyRoads?: boolean;
   runways?: { at: string; angle: number; width: number; length: number; apron?: number }[];
   powerLines?: string[][];
   airbase?: { guards: string[]; buildingClearance?: number };
@@ -186,11 +188,12 @@ export function layOut(
   // Keep procedural buildings out of scripted vehicle lanes, including their turning room.
   const lane = plan.roadClearance;
   if (lane) for (const road of plan.roads ?? []) {
+    const grade = plan.gradeConvoyRoads && resolve(road[road.length - 1]!).exit;
     for (let i = 1; i < road.length; i++) {
       const a = resolve(road[i - 1]!), b = resolve(road[i]!);
       const dx = b.x - a.x, dy = b.y - a.y;
-      // Grade the final stretch where outbound vehicles steer straight to the border.
-      if (b.exit) {
+      // Grade convoy lanes across steep banks without extending the deck inland.
+      if (b.exit || grade) {
         const cell = (v: number) => Math.max(0, Math.min(TEX - 1, Math.floor(v / SCALE)));
         const start = cell(a.y) * TEX + cell(a.x), end = cell(b.y) * TEX + cell(b.x);
         const x1 = cell(Math.max(a.x, b.x) + lane), y1 = cell(Math.max(a.y, b.y) + lane);

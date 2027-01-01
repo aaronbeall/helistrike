@@ -167,6 +167,30 @@ export class UnitSim {
     u.y += u.vy * dt;
   }
 
+  /** Hold the authored offset while the convoy is outside contact. */
+  private coverConvoy(u: Unit, dt: number, h: Craft, dist: number, vision: number): boolean {
+    const station = u.escort!;
+    const lead = this.s.designed?.live(station.group);
+    if (!lead) return false;
+    const reach = specOf(u.kind).behavior === "kite_attack_heli" ? REACT_SCOUT : REACT_ORBIT;
+    if (vision > 0 && dist < this.s.targeting.enemyScaledReach(reach, vision, h) && h.phase === "flight") return false;
+    const x = Phaser.Math.Clamp(lead.x + station.dx, 100, WORLD - 100);
+    const y = Phaser.Math.Clamp(lead.y + station.dy, 100, WORLD - 100);
+    const vx = lead.vx + (x - u.x) * 0.9, vy = lead.vy + (y - u.y) * 0.9;
+    const speed = Math.hypot(vx, vy);
+    const scale = 125 / Math.max(125, speed);
+    const blend = 1 - Math.exp(-3 * dt);
+    u.vx += (vx * scale - u.vx) * blend;
+    u.vy += (vy * scale - u.vy) * blend;
+    if (speed > 2) u.angle = steerUnitAngle(u.angle, Math.atan2(vy, vx), 2, dt);
+    u.x += u.vx * dt;
+    u.y += u.vy * dt;
+    u.aiState = "ESCORT";
+    u.aiTx = x;
+    u.aiTy = y;
+    return true;
+  }
+
   driveScoutHeli(u: Unit, dt: number, h: Craft, dist: number, dx: number, dy: number, vision = 1): void {
     u.moodT = (u.moodT ?? 0) - dt;
     if ((u.moodT ?? 0) <= 0 && u.aiMood === "flee") u.aiMood = undefined;
@@ -941,8 +965,10 @@ export class UnitSim {
       sp.behavior === "suicide_attack_heli"
     ) {
       if (sp.behavior === "suicide_attack_heli") this.driveDrone(u, dt, h, dist, dx, dy, vision);
-      else if (sp.behavior === "kite_attack_heli") this.driveScoutHeli(u, dt, h, dist, dx, dy, vision);
-      else this.driveOrbitHeli(u, dt, h, dist, dx, dy, vision);
+      else if (!u.escort || !this.coverConvoy(u, dt, h, dist, vision)) {
+        if (sp.behavior === "kite_attack_heli") this.driveScoutHeli(u, dt, h, dist, dx, dy, vision);
+        else this.driveOrbitHeli(u, dt, h, dist, dx, dy, vision);
+      }
       if (u.dead) return;
       const g = groundZ(this.s.world, u.x, u.y);
       if ((sp.behavior === "orbit_attack_heli" || sp.behavior === "kite_attack_heli")) {

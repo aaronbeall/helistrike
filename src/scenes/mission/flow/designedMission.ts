@@ -6,7 +6,7 @@ import type { MissionScene } from "../../missionScene";
 import type { Unit } from "../../../sim/combat";
 import { makeUnit, spawnCrewFor } from "../../../sim/units";
 import { isNeutral } from "../../../sim/roster";
-import { objectivesMet, type Layout, type Objective, type Point, type Trigger } from "../../../worldgen/design";
+import { objectivesMet, type Group, type Layout, type Objective, type Point, type Trigger } from "../../../worldgen/design";
 import { groundZ, WORLD } from "../../../worldgen/world";
 import { SP_ANY } from "../world/spatial";
 
@@ -74,7 +74,7 @@ export class DesignedMission {
       if (p.group) this.groups.get(p.group)!.push(s.units[i]!);
     });
     for (const g of layout.plan.groups) {
-      if (!g.reserve && g.route?.length) for (const u of this.groups.get(g.id)!) this.order(u, g.route, g.speed);
+      if (!g.reserve) for (const u of this.groups.get(g.id)!) this.assignOrders(u, g);
     }
     for (const o of layout.plan.objectives) {
       if (o.type !== "intercept" || !o.pickup) continue;
@@ -131,6 +131,14 @@ export class DesignedMission {
     u.angle = Math.atan2(path[0]!.y - u.y, path[0]!.x - u.x);
   }
 
+  private assignOrders(u: Unit, g: Group): void {
+    if (g.route?.length) this.order(u, g.route, g.speed);
+    if (g.escort) {
+      const anchor = this.layout.placements[g.escort]![0]!;
+      u.escort = { group: g.escort, dx: u.x - anchor.x, dy: u.y - anchor.y };
+    }
+  }
+
   private spawn(id: string): void {
     if (this.groups.has(id)) return;
     const g = this.layout.plan.groups.find((g) => g.id === id)!;
@@ -144,12 +152,19 @@ export class DesignedMission {
         u.disabledGuns = 0;
       }
       if (p.angle != null) u.angle = u.turret = p.angle;
-      if (g.route?.length) this.order(u, g.route, g.speed);
+      this.assignOrders(u, g);
       units.push(u);
       crew.push(...spawnCrewFor(this.s.world, this.s.textures, u));
     }
     this.groups.set(id, units);
     this.s.addUnits(units.concat(crew));
+  }
+
+  deadCount(id: string): number {
+    const units = this.groups.get(id);
+    let count = 0;
+    if (units) for (const u of units) if (u.dead) count++;
+    return count;
   }
 
   live(id: string): Unit | undefined {
@@ -233,7 +248,7 @@ export class DesignedMission {
   escortAt(at: Point, radius: number): boolean {
     for (const r of this.s.remotes)
       if (
-        r.spec.kind === "ground_escort" &&
+        !r.post && r.spec.kind === "ground_escort" &&
         !r.dock &&
         !r.detonate &&
         r.health > 0 &&
@@ -471,6 +486,10 @@ export class DesignedMission {
       const focus = "group" in completed && strike?.hv === completed.id ? { x: strike.x, y: strike.y, z: strike.z + 36 } : undefined;
       s.flow.objectiveComplete(completed.label, focus);
     }
+  }
+
+  teamAt(index: number): FieldTeam | undefined {
+    return this.teams.get(index);
   }
 
   drawTeams(): void {

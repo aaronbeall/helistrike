@@ -49,6 +49,11 @@ export class FieldTeam {
     if (c.image.depth !== depth) c.image.setDepth(depth);
   }
 
+  visitContacts(visit: (x: number, y: number) => void): void {
+    if (this.truck) visit(this.truck.x, this.truck.y);
+    for (const person of this.people) if (person.image.visible) visit(person.x, person.y);
+  }
+
   draw(): void {
     if (this.truck) this.place(this.truck);
     for (const c of this.people) if (c.image.visible) this.place(c);

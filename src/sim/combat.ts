@@ -499,6 +499,7 @@ export interface Unit {
   deployed?: number;
   deployCd?: number;
   scriptHold?: boolean;
+  escort?: { group: string; dx: number; dy: number };
   orders?: { speed?: number; boarding?: boolean; path: Point[]; index: number };
   id: number;
   kind: UnitKind;

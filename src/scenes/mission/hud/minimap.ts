@@ -8,6 +8,8 @@ import { fillCircleFast, lineFast, strokeCircleFast } from "../../../render/fast
 
 /** Map disc radius (px) and the world diameter it shows (larger = zoomed out). */
 const MAP_R = 84;
+const CENTER_INSET = 18 + 88;
+const FRIENDLY = 0x81cbff;
 const MAP_SPAN = 2600;
 /** Screen px per world unit. */
 const MAP_SCALE = (MAP_R * 2) / MAP_SPAN;
@@ -60,9 +62,17 @@ export class Minimap {
 
   constructor(readonly s: MissionScene) {}
 
+  private readonly friendly = (x: number, y: number): void => {
+    const dx = (x - this.s.player.x) * MAP_SCALE, dy = (y - this.s.player.y) * MAP_SCALE;
+    if (dx * dx + dy * dy > MAP_R * MAP_R) return;
+    const mx = CENTER_INSET + dx, my = this.s.scale.height - CENTER_INSET + dy;
+    this.gfx.fillStyle(0x0a2034, 1).fillTriangle(mx - 4, my - 3, mx + 4, my - 3, mx, my + 4);
+    this.gfx.fillStyle(FRIENDLY, 1).fillTriangle(mx - 3, my - 2, mx + 3, my - 2, mx, my + 3);
+  };
+
   draw(): void {
-    const cx = 18 + 88;
-    const cy = this.s.scale.height - 18 - 88;
+    const cx = CENTER_INSET;
+    const cy = this.s.scale.height - CENTER_INSET;
     const mapR = MAP_R;
     const s = MAP_SCALE;
     this.terrain.setDisplaySize(WORLD * s, WORLD * s);
@@ -99,12 +109,11 @@ export class Minimap {
         strokeCircleFast(g,cx+dx*k,cy+dy*k,6,2,0xffcd54,1);
       }
       const base = plan.defense && designed.live(plan.defense.base);
-      if (base) {
-        const dx = (base.x-px)*s, dy = (base.y-py)*s;
-        const k = Math.min(1, rimR/Math.max(1,Math.hypot(dx,dy)));
-        this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,7,0x68ffff);
-      }
-      for (const o of plan.objectives) {
+      if (base) this.friendly(base.x, base.y);
+      for (let i = 0; i < plan.objectives.length; i++) {
+        const o = plan.objectives[i]!;
+        const team = o.board || o.handoff ? designed.teamAt(i) : undefined;
+        team?.visitContacts(this.friendly);
         if (!("at" in o) || !designed.active(o.id)) continue;
         const target = o.type === "clear" && designed.target(o.id);
         if (target) {
@@ -116,15 +125,18 @@ export class Minimap {
         if (o.radius === "map") continue;
         const p = points[o.at]!, dx = (p.x-px)*s, dy = (p.y-py)*s;
         const k = Math.min(1, rimR/Math.max(1,Math.hypot(dx,dy)));
-        this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,6,0x68ffff);
+        if (!team) this.s.drawMiniDiamond(cx+dx*k,cy+dy*k,6,0x68ffff);
         if (k === 1) strokeCircleFast(g,cx+dx,cy+dy,o.radius*s,2,0x68ffff,0.9);
       }
     }
     for (const u of hv) this.hvArrows(u, cx + (u.x - px) * s, cy + (u.y - py) * s, s);
     for (const r of this.s.remotes) {
       if (r.detonate || r.dock) continue;
-      // Yellow diamond — player drones / remotes only. Clamped onto the rim line when
-      // off-radar (continuous with the in-ring position, no shrink).
+      // Posted guards belong to the mission. Player remotes keep their rim marker on autopilot.
+      if (r.post) {
+        this.friendly(r.x, r.y);
+        continue;
+      }
       const dx = (r.x - px) * s;
       const dy = (r.y - py) * s;
       const d = Math.hypot(dx, dy);

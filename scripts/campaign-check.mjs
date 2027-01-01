@@ -91,7 +91,7 @@ for (const { id } of CHAPTERS) {
   }
 }
 for (const [chapter, kinds] of Object.entries({
-  s1m3: ["ammo_depot", "fuel_tank"], s1m5: ["apc", "flak"],
+  s1m3: ["ammo_depot", "fuel_tank", "heli"], s1m5: ["apc", "flak"],
   s1m6: ["parked_bomber", "military_heli_platform"], s1m7: ["destroyer"],
 })) {
   const previous = CHAPTERS[CHAPTERS.findIndex(c => c.id === chapter) - 1].id;
@@ -123,6 +123,7 @@ for (const chapter of CHAPTERS.slice(0, 7)) {
   assert.equal(shapeImage?.url, "maps/" + chapter.id + ".png");
   assert.equal(shapeImage.mode, "height");
   assert(plan.airbase, chapter.title + " needs a launch pad");
+  assert([1, 2].includes(plan.airbase.guards.length), chapter.title + " needs one or two base guards");
   assert(!plan.objectives.some(o => o.type === "hold"), chapter.title + " has a timed hold");
   let passengers = 0;
   for (const o of plan.objectives) {

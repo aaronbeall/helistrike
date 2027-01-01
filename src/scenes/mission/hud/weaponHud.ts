@@ -219,14 +219,16 @@ export class WeaponHud {
         : this.s.debugMenu.infAmmo || !Number.isFinite(a)
           ? "∞"
           : String(a | 0);
-      const liveRemotes =
-        !pov && payloadIsRemote(wp.payload)
-          ? this.s.remotes.filter(
-              (r) => !r.detonate && !r.dock && r.spec.kind === wp.payload!.remote!.kind
-            )
-          : [];
-      const liveRemote = liveRemotes[0];
-      const liveCount = liveRemotes.length;
+      let liveRemote;
+      let liveCount = 0;
+      if (!pov && payloadIsRemote(wp.payload)) {
+        const kind = wp.payload!.remote!.kind;
+        for (const r of this.s.remotes) {
+          if (r.post || r.detonate || r.dock || r.spec.kind !== kind) continue;
+          liveRemote ??= r;
+          liveCount++;
+        }
+      }
       const pilotingThis =
         !!liveRemote &&
         this.s.remoteFleet.remoteView &&

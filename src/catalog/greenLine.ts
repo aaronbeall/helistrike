@@ -3,6 +3,7 @@ import { addGarrisons } from "./greenLineForces";
 import type { TestMap } from "./testMaps";
 import type { Design, Group, Objective, Trigger, Point, Prerequisite } from "../worldgen/design";
 
+const CONVOYS = ["column", "west"];
 export const DELTA_TARGETS = ["northBase", "westBase", "depot", "southExit", "northExit", "relay", "magazine"];
 
 const eastMesa = { x: 3780, y: 2020, radius: 285 };
@@ -26,7 +27,7 @@ function sortie(
   bonus?: Design["bonus"],
   water: string[] = [],
   protectCivilians = false,
-  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "roadClearance" | "towns" | "groves" | "runways">
+  facilities?: Pick<Design, "airbase" | "powerLines" | "roads" | "roadClearance" | "gradeConvoyRoads" | "towns" | "groves" | "runways">
 ): TestMap {
   const stamps = Object.keys(anchors)
     .filter((at) => !water.includes(at))
@@ -72,7 +73,6 @@ function sortie(
       design: {
         commander: true,
         chapter: id,
-        airbase: { guards: [] },
         ...facilities,
         title,
         briefing,
@@ -256,6 +256,7 @@ export const GREEN_LINE = [
     "little_bird",
     {
       pad: { x: 650, y: 650 },
+      eastPost: { x: 753, y: 693 },
       listen: { x: 1200, y: 4450 },
       east: { x: 4475, y: 3900 },
       truck: { x: 4380, y: 350 },
@@ -316,6 +317,7 @@ export const GREEN_LINE = [
     ["shore"],
     false,
     {
+      airbase: { guards: ["eastPost"] },
       groves: ["listen", "east", "post", "picket"],
       towns: ["truck"],
       roadClearance: 73,
@@ -330,7 +332,11 @@ export const GREEN_LINE = [
     "cobra",
     {
       pad: { x: 4825, y: 525 },
+      southPost: { x: 4782, y: 628 },
+      westPost: { x: 4722, y: 482 },
       dish: { x: 4340, y: 2800 },
+      radarAA: { x: 4250, y: 2680 },
+      radarGuns: { x: 4150, y: 2600 },
       westBase: { x: 930, y: 3290 },
       northBase: { x: 1150, y: 670 },
       column: { x: 2530, y: 1650 },
@@ -343,30 +349,37 @@ export const GREEN_LINE = [
       northExit: { x: 4520, y: 1650 },
       bend: { x: 1600, y: 2660 },
       fork: { x: 2090, y: 2830 },
-      quay: { x: 3980, y: 2830 },
-      southExit: { x: 3980, y: 4610 },
+      quay: { x: 3650, y: 2845 },
+      levee: { x: 3750, y: 3490 },
+      southExit: { x: 4070, y: 3970 },
       depot: { x: 2200, y: 4750 },
-      magazine: { x: 2390, y: 4590 },
-      tanks: { x: 2290, y: 4560 },
-      airNorth: { x: 3160, y: 1240 },
-      airSouth: { x: 3090, y: 3370 },
+      magazine: { x: 2830, y: 4040 },
+      tanks: { x: 2810, y: 4150 },
+      airNorth: { x: 2980, y: 1400 },
+      gunNorth: { x: 2490, y: 1890 },
+      gunSouth: { x: 2420, y: 2540 },
+      airSouth: { x: 2830, y: 3060 },
       marsh: { x: 900, y: 1100 },
       west: { x: 2320, y: 2830 },
       jetty: { x: 3440, y: 2830 },
-      guard: { x: 2275, y: 4650 },
+      guard: { x: 2850, y: 3860 },
       gate: { x: 2100, y: 3200 },
       relay: { x: 1350, y: 4250 },
     },
     [
       unit("dish", "radar"),
+      unit("radarAA", "tower", { mount: "aa" }),
+      unit("radarGuns", "tower", { mount: "arty" }),
       unit("column", "pickup", { count: 3, spacing: 160, speed: 21, route: ["crossing", "northRoad", "northEscape"], reserve: true }),
       unit("west", "lav", { count: 3, spacing: 180, speed: 21, route: ["jetty", "southRoad", "southEscape"], reserve: true }),
       unit("northBase", "fob"),
       unit("westBase", "fob"),
       unit("magazine", "ammo_depot", { angle: -Math.PI / 2 }),
       unit("tanks", "fuel_tank", { count: 2, spacing: 84, angle: Math.PI / 2 }),
-      unit("airNorth", "heli_small", { reserve: true }),
-      unit("airSouth", "heli_small", { reserve: true }),
+      unit("airNorth", "heli_small", { reserve: true, escort: "column" }),
+      unit("gunNorth", "heli", { reserve: true, escort: "column" }),
+      unit("airSouth", "heli_small", { reserve: true, escort: "west" }),
+      unit("gunSouth", "heli", { reserve: true, escort: "west" }),
       unit("northExit", "lookout"),
       unit("southExit", "fob"),
       unit("depot", "fob"),
@@ -377,36 +390,44 @@ export const GREEN_LINE = [
     [
       strike("dish", "TRAFFIC RADAR"),
       { id: "column", type: "intercept", group: "column", label: "NORTH CONVOY", after: "dish" },
-      { id: "west", type: "intercept", group: "west", label: "SECOND COLUMN", after: "column" },
-      strike("depot", "SOUTH FOB", "west"),
-      strike("magazine", "AMMO DEPOT", "west"),
-      strike("westBase", "WEST FOB", "west"),
-      strike("northBase", "NORTH FOB", "west"),
-      strike("southExit", "SOUTHEAST FOB", "west"),
-      strike("northExit", "EAST LOOKOUT", "west"),
-      strike("relay", "SOUTHWEST AA", "west"),
+      { id: "west", type: "intercept", group: "west", label: "SOUTH CONVOY", after: "dish" },
+      strike("depot", "SOUTH FOB", CONVOYS),
+      strike("magazine", "AMMO DEPOT", CONVOYS),
+      strike("westBase", "WEST FOB", CONVOYS),
+      strike("northBase", "NORTH FOB", CONVOYS),
+      strike("southExit", "SOUTHEAST FOB", CONVOYS),
+      strike("northExit", "EAST LOOKOUT", CONVOYS),
+      strike("relay", "SOUTHWEST AA", CONVOYS),
       home(DELTA_TARGETS),
     ],
     [
       opening("Blind the radar on the east bank. Their couriers will run for the bridges."),
-      done("dish", "Three trucks heading east with a scout overhead. Cut them off at the north bridge.", "column"),
-      done("column", "Armored cars on the southern causeway. Another scout is inbound. Stop the column before it leaves the delta.", "west"),
+      {
+        ...done("dish", "Both convoys are moving east! Pickups on the north bridge, armor on the southern causeway. Watch for air cover.", "column"),
+        craftRadio: { cobra: "Both convoys are moving east! Pickups north, armor south. Use Sidewinders [3] against their air cover." },
+      },
+      { when: { objective: "dish" }, spawn: "west" },
+      { when: { objective: "dish" }, spawn: "gunNorth" },
+      { when: { objective: "dish" }, spawn: "gunSouth" },
       { when: { objective: "dish" }, spawn: "airNorth" },
-      { when: { objective: "column" }, spawn: "airSouth" },
-      done("west", "Columns stopped. Hit the bases, lookout and AA. At the southern ammo dump, shoot the fuel tanks and stay clear of the cookoff."),
+      { when: { objective: "dish" }, spawn: "airSouth" },
+      done(CONVOYS, "Both convoys stopped. Take out the installations on the ridges. Hit the fuel tanks beside the ammo dump and stay clear."),
       done(DELTA_TARGETS, "Delta secure. Return to the northeast pad."),
     ],
     first("relay", "dish", "TOWER BEFORE RADAR"),
-    ["airNorth", "airSouth"],
+    ["airNorth", "airSouth", "gunNorth", "gunSouth"],
     false,
     {
+      airbase: { guards: ["southPost", "westPost"] },
+      roadClearance: 84,
+      gradeConvoyRoads: true,
       roads: [
         ["northBase", "northBank", "crossing", "northRoad", "northEscape"],
         ["northBase", "marsh", "westBase"],
-        ["westBase", "bend", "fork", "jetty", "southRoad", "southEscape"],
+        ["westBase", "bend", "fork", "jetty", "quay", "southRoad", "southEscape"],
         ["westBase", "relay", "depot"],
-        ["northExit", "northRoad", "dish"],
-        ["southExit", "quay", "northExit"],
+        ["northRoad", "northExit", "dish", "southRoad"],
+        ["quay", "levee", "southExit"],
       ],
     }
   ),
@@ -418,6 +439,7 @@ export const GREEN_LINE = [
     "blackhawk",
     {
       pad: { x: 4300, y: 850 },
+      apronPost: { x: 4221, y: 929 },
       camp: { x: 1100, y: 4430 },
       westRockets: { x: 990, y: 4340 },
       eastRockets: { x: 3580, y: 3970 },
@@ -466,7 +488,10 @@ export const GREEN_LINE = [
       done("crash", "Two aboard. The medics crossed the wash. Look east behind the tall mesa."),
       done("rescue", "Five aboard. The hospital’s expecting us. Fly north and land on the pad."),
     ],
-    first("signal", "westSam", "LOOKOUT BEFORE WEST SAM")
+    first("signal", "westSam", "LOOKOUT BEFORE WEST SAM"),
+    [],
+    false,
+    { airbase: { guards: ["apronPost"] } }
   ),
   sortie(
     "s1m5",
@@ -476,6 +501,8 @@ export const GREEN_LINE = [
     "chinook",
     {
       pad: { x: 600, y: 4600 },
+      northPost: { x: 557, y: 4497 },
+      eastPost: { x: 703, y: 4643 },
       tower: { x: 950, y: 850 },
       aa: { x: 3400, y: 900 },
       drop: { x: 2650, y: 2750 },
@@ -528,7 +555,9 @@ export const GREEN_LINE = [
       done(["reserveBase", "relief"], "Harbor secured. Leave the garrison in place and fly southwest to base."),
     ],
     first("relief", "tower", "LOOKOUT BEFORE TOWER"),
-    ["patrol"]
+    ["patrol"],
+    false,
+    { airbase: { guards: ["northPost", "eastPost"] } }
   ),
   sortie(
     "s1m6",
@@ -538,6 +567,7 @@ export const GREEN_LINE = [
     "osprey",
     {
       pad: { x: 650, y: 875 },
+      eastPost: { x: 753, y: 832 },
       west: { x: 650, y: 3600 },
       south: { x: 4900, y: 4850 },
       east: { x: 4250, y: 1250 },
@@ -595,7 +625,7 @@ export const GREEN_LINE = [
     first("radar", "west", "RADAR BEFORE OUTPOST"),
     ["channel", "boat1", "boat3", "boat4", "boat5"],
     false,
-    { runways: [{ at: "strip", angle: 0, width: 55, length: 560, apron: 276 }] }
+    { airbase: { guards: ["eastPost"] }, runways: [{ at: "strip", angle: 0, width: 55, length: 560, apron: 276 }] }
   ),
   sortie(
     "s1m7",
@@ -605,6 +635,8 @@ export const GREEN_LINE = [
     "apache",
     {
       pad: { x: 575, y: 4600 },
+      westPost: { x: 463, y: 4600 },
+      northeastPost: { x: 654, y: 4521 },
       west: { x: 750, y: 750 },
       east: { x: 3650, y: 850 },
       dock: { x: 3875, y: 3075 },
@@ -657,6 +689,8 @@ export const GREEN_LINE = [
       { when: { bonus: false }, spawn: "reserve", radio: "Lookout called a second patrol. Watch your western flank." },
     ],
     first("lookout", "west", "LOOKOUT BEFORE RADAR"),
-    ["platform", "ship", "boat", "escort", "fleet", "reserve"]
+    ["platform", "ship", "boat", "escort", "fleet", "reserve"],
+    false,
+    { airbase: { guards: ["westPost", "northeastPost"] } }
   ),
 ];

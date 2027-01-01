@@ -427,6 +427,11 @@ button.link {
   flex-wrap: wrap;
   gap: 6px;
 }
+[data-links].dimmed { opacity: .25; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-links] { transition: opacity 150ms ease; }
+}
+.pin:hover { z-index: 1; }
 .pin.left span {
   transform: translateX(-17%);
 }
@@ -442,7 +447,7 @@ button.link {
 }
 .pin.above span {
   top: auto;
-  bottom: 30px;
+  bottom: 28px;
 }
 .pin {
   position: absolute;
@@ -454,7 +459,7 @@ button.link {
 .pin span {
   position: absolute;
   left: 50%;
-  top: 30px;
+  top: 28px;
   transform: translateX(-50%);
   font:
     15px "Share Tech Mono",

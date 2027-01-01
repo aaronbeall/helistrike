@@ -141,10 +141,18 @@ function sector(save: CampaignSave, f: CampaignFlight) {
 
 function tactical(c: Chapter) {
   const plan = c.sortie!.map.profile!.design!;
+  const links = new Map<string, string[]>();
   const pins = [
     [plan.start, "Pad", "pad"],
     ...plan.objectives.flatMap((o) => {
       const at = "group" in o ? plan.groups.find((g) => g.id === o.group)?.at : o.at;
+      if (at) {
+        const rows = links.get(at) ?? [];
+        c.sortie!.steps.forEach((ids, i) => {
+          if (ids.includes(o.id)) rows.push(String(i));
+        });
+        links.set(at, rows);
+      }
       return at && at !== plan.start ? [[at, o.label.split(/ [≤•]/)[0]!, ""]] : [];
     }),
   ];
@@ -152,6 +160,7 @@ function tactical(c: Chapter) {
   if (bonus && !pins.some((pin) => pin[0] === bonus.at))
     pins.push([bonus.at, plan.bonus!.label.split(" BEFORE ")[0]!.replace(" FIRST", ""), "bonus"]);
   if (bonus) {
+    links.set(bonus.at, [...(links.get(bonus.at) ?? []), "bonus"]);
     const pin = pins.find((pin) => pin[0] === bonus.at);
     if (pin) pin[2] = "bonus";
   }
@@ -160,14 +169,34 @@ function tactical(c: Chapter) {
       .map(([id, label, type], index) => {
         const p = plan.anchors[id!]!;
         if (!("x" in p)) return "";
-        return `<div class="pin ${type} ${p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards" ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="--index:${index};left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
+        return `<div data-links="${links.get(id!)?.join(" ") ?? ""}" class="pin ${type} ${p.y > 4200 || id === "ravine" || id === "battery" || id === "depot" || id === "guards" ? "above" : ""} ${p.x < 1100 ? "left" : p.x > 4450 ? "right" : ""}" style="--index:${index};left:${(p.x * 100) / WORLD}%;top:${(p.y * 100) / WORLD}%">${type === "pad" ? "⊕" : type ? "☆" : "◇"}<span>${label!.toUpperCase()}</span></div>`;
       })
       .join("")}</div></div>`;
 }
 function objectiveCard(m: NonNullable<Chapter["sortie"]>) {
   return `<div class="box stack objectives"><div class="row between"><small>Objectives</small><b>☆ Clean Sweep · 100% kills</b></div>
-    ${m.objectives.map((o) => '<div class="obj">' + o + "</div>").join("")}<b class="bonus">☆ ${m.bonus}</b></div>`;
+    ${m.objectives.map((o, i) => `<div class="obj" data-links="${i}">${o}</div>`).join("")}<b class="bonus" data-links="bonus">☆ ${m.bonus}</b></div>`;
 }
+/** Bind only to this briefing's DOM so leaving the page discards the listeners. */
+export function bindBriefingHighlights(panel: HTMLElement) {
+  const items = Array.from(panel.querySelectorAll<HTMLElement>("[data-links]"));
+  for (const item of items) {
+    if (!item.dataset.links) continue;
+    const keys = item.dataset.links.split(" ");
+    const dim = items.filter(other => {
+      if (item === other) return false;
+      if (item.classList.contains("pin") === other.classList.contains("pin")) return true;
+      return !other.dataset.links!.split(" ").some(key => keys.includes(key));
+    });
+    item.onmouseenter = () => {
+      for (const other of dim) other.classList.add("dimmed");
+    };
+    item.onmouseleave = () => {
+      for (const other of dim) other.classList.remove("dimmed");
+    };
+  }
+}
+
 function briefing(f: CampaignFlight) {
   const c = CHAPTERS[f.chapter]!,
     m = c.sortie!,
