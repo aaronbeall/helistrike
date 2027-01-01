@@ -25,7 +25,7 @@ export function preloadModes(scene: Phaser.Scene): void {
 
 export function showModes(
   scene: Phaser.Scene,
-  open: (target: "skirmish" | "tests" | "campaign" | TestMap) => void
+  open: (target: "skirmish" | "tests" | "inspector" | "campaign" | TestMap) => void
 ): void {
   const label = (x: number, y: number, text: string, size: number, color: string, heading = false) =>
     scene.add
@@ -93,7 +93,12 @@ export function showModes(
     }
   });
   label(60, 623, "[ENTER]  SKIRMISH", 17, "#fff0cd");
-  label(640, 623, "[F8]  MAP EDITOR DURING FLIGHT", 16, "#d6cebe").setOrigin(0.5, 0);
+  label(440, 623, "[F8]  MAP EDITOR IN FLIGHT", 16, "#d6cebe").setOrigin(0.5, 0);
+  label(825, 623, "[I]  CAMPAIGN INSPECTOR", 17, gold)
+    .setOrigin(0.5, 0)
+    .setInteractive({ useHandCursor: true })
+    .on("pointerdown", () => open("inspector"));
+  scene.input.keyboard?.on("keydown-I", () => open("inspector"));
   label(1220, 623, "[/]  TEST MAPS", 17, gold)
     .setOrigin(1, 0)
     .setInteractive({ useHandCursor: true })

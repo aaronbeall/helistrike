@@ -84,7 +84,7 @@ const MENU_BACKDROPS = [
 export class MenuScene extends Phaser.Scene {
   /** Texture key of this visit's backdrop (loaded on first use, then cached). */
   private backdropKey = "";
-  private nextScreen: "modes" | "skirmish" | "tests" = "modes";
+  private nextScreen: "modes" | "skirmish" | "tests" | "inspector" = "modes";
 
   constructor() {
     super("menu");
@@ -92,9 +92,11 @@ export class MenuScene extends Phaser.Scene {
 
   preload(): void {
     if (this.nextScreen === "modes") preloadModes(this);
-    else for (const craft of allCrafts()) {
-      const path = craftPortrait(craft.kind);
-      if (!this.textures.exists(path)) this.load.image(path, path);
+    else if (this.nextScreen !== "inspector") {
+      for (const craft of allCrafts()) {
+        const path = craftPortrait(craft.kind);
+        if (!this.textures.exists(path)) this.load.image(path, path);
+      }
     }
     if (this.backdropKey && this.textures.exists(this.backdropKey)) return;
     const file = MENU_BACKDROPS[Math.floor(Math.random() * MENU_BACKDROPS.length)]!;
@@ -231,6 +233,18 @@ export class MenuScene extends Phaser.Scene {
       onComplete: () => setGlitchPipeline(this.cameras.main, false),
     });
 
+    if (screen === "inspector") {
+      let closed = false;
+      let dispose: (() => void) | undefined;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        closed = true;
+        dispose?.();
+      });
+      void import("../ui/campaignInspector").then(({ showInspector }) => {
+        if (!closed) dispose = showInspector(() => this.scene.restart());
+      });
+      return;
+    }
     if (screen === "modes") {
       showModes(this, (target) => {
         if (rigsAnyOpen(this)) return;
