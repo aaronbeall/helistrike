@@ -298,15 +298,15 @@ export class Fx {
     }
   }
 
-  /** A rolling fireball shared by rig detonations and fuel cook-offs. */
-  infernoBurst(x: number, y: number, z: number, spread: number, phase: "rig" | "ignition" | "secondary"): void {
-    const rig = phase === "rig", ignition = phase === "ignition";
-    this.heFireBurst(x, y, z, 0, 0, 1, spread, false, rig ? 2.4 : ignition ? 1.6 : 1, rig ? 1 : ignition ? 0.9 : 0.48);
+  /** A rolling fireball shared by large hulls, platforms and cook-offs. */
+  infernoBurst(x: number, y: number, z: number, spread: number, phase: "large" | "ignition" | "secondary"): void {
+    const large = phase === "large", ignition = phase === "ignition";
+    this.heFireBurst(x, y, z, 0, 0, 1, spread, false, large ? 2.4 : ignition ? 1.6 : 1, large ? 1 : ignition ? 0.9 : 0.48);
     this.spawnToonBlast(x, y, z, {
-      building: true, size01: rig ? 1 : ignition ? 0.72 : 0.35, waveMul: rig ? 1.5 : ignition ? 0.85 : 0.65,
+      building: true, size01: large ? 1 : ignition ? 0.72 : 0.35, waveMul: large ? 1.5 : ignition ? 0.85 : 0.65,
     });
-    this.emitBigBoomSparks(x, y, z + 10, rig ? 1 : ignition ? 0.7 : 0.35, 0, 0, 1);
-    this.s.camera.shake = Math.min(14, this.s.camera.shake + (rig ? 4 : ignition ? 2 : 0.5));
+    this.emitBigBoomSparks(x, y, z + 10, large ? 1 : ignition ? 0.7 : 0.35, 0, 0, 1);
+    this.s.camera.shake = Math.min(14, this.s.camera.shake + (large ? 4 : ignition ? 2 : 0.5));
   }
 
   /**

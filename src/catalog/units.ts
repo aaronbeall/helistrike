@@ -232,7 +232,7 @@ const ENEMY_UNITS = {
     ...MILITARY, deathFx: "inferno", volatile: { radius: 164, damage: 345, cookoff: 3 },
   }),
   ammo_depot: building("ammo_depot", "AMMO DEPOT", 160, 42, 55, 29, {
-    ...MILITARY, volatile: { radius: 118, damage: 210, cookoff: 5 },
+    ...MILITARY, deathFx: "magazine", volatile: { radius: 118, damage: 210, cookoff: 5 },
   }),
   parked_bomber: building("parked_bomber", "PARKED BOMBER", 110, 57, 63, 15, {
     ...MILITARY, debris: "mech", volatile: { radius: 125, damage: 170 },
@@ -383,6 +383,7 @@ const ENEMY_UNITS = {
     rotors: []
   },
   destroyer: {
+    deathFx: "warship",
     label: "DESTROYER", health: 580, radius: 59, box: { halfW: 21, halfL: 94 }, height: 34,
     texture: "enemy_destroyer", hulk: "enemy_destroyer_hulk", debris: "mech", rotOff: Math.PI / 2,
     behavior: "patrol_boat", boatSpeed: 25, boatYaw: 0.56, boatReact: { seen: "retreat" },
@@ -394,6 +395,7 @@ const ENEMY_UNITS = {
     rotors: [],
   },
   battleship: {
+    deathFx: "warship",
     label: "BATTLESHIP",
     health: 1120,
     radius: 92,

@@ -290,10 +290,11 @@ export interface UnitSpec {
   roof?: { tex: string; hulk?: string; noBody?: boolean };
   /**
    * Death spectacle: `inferno` = chained fireballs (fuel); `sparks` = normal blast + electrical short;
+   * `magazine` and `warship` add fireballs and ejecta to cook-offs and hull destruction.
    * `zap` = no HE fireball — a metal structure shorting out (zaps, sparks, dirt kick, a little fire).
    * `collapse` = light structure coming down: modest fire, heavy dust, slow low debris, no fireball or spark shower.
    */
-  deathFx?: "inferno" | "sparks" | "zap" | "collapse";
+  deathFx?: "inferno" | "magazine" | "warship" | "sparks" | "zap" | "collapse";
   aerial?: boolean;
   water?: boolean;
   organic?: boolean;
